@@ -240,6 +240,9 @@ phase_7_user_system() {
     
     run_setup_script "15-system-optimization.sh" "System optimization" "optional"
     run_setup_script "16-user-setup.sh" "Final user setup" "optional"
+    run_setup_script "17-setup-claude-code.sh" "Claude Code development setup" "optional"
+    run_setup_script "18-deploy-scripts.sh" "Deploy utility scripts" "optional"
+    run_setup_script "19-setup-dashboard.sh" "Evil Space dashboard setup" "optional"
 }
 
 # Show installation summary
