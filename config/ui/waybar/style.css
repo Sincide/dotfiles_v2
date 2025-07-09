@@ -19,11 +19,11 @@
 /* ═══════════════════════════════════════════════════════════ */
 
 window#waybar {
-    background: alpha(@surface, 0.9);
-    border: 1px solid @outline;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px @shadow;
-    color: @onSurface;
+    background: #1a1111;
+    border: 1px solid #9f8c8c;
+    border-radius: 0;
+    box-shadow: 0 2px 8px #000000;
+    color: #f0dede;
     transition: all 200ms ease;
 }
 
@@ -38,38 +38,38 @@ window#waybar.hidden {
 #workspaces {
     margin: 0 4px;
     padding: 2px 6px;
-    background: @surfaceVariant;
-    border-radius: 8px;
-    border: 1px solid @outline;
+    background: #524343;
+    border-radius: 0;
+    border: 1px solid #9f8c8c;
 }
 
 #workspaces button {
     padding: 2px 8px;
     margin: 1px;
-    color: @onSurfaceVariant;
-    background: @surface;
-    border-radius: 6px;
-    border: 1px solid @outline;
+    color: #d7c1c1;
+    background: #1a1111;
+    border-radius: 0;
+    border: 1px solid #9f8c8c;
     transition: all 150ms ease;
 }
 
 #workspaces button:hover {
-    background: @secondaryContainer;
-    color: @onSecondaryContainer;
-    border: 1px solid @secondary;
+    background: #5d3f40;
+    color: #ffdada;
+    border: 1px solid #e6bdbd;
 }
 
 #workspaces button.active {
-    background: #87aff6;
-    color: @onPrimaryContainer;
-    border: 1px solid @primary;
-    box-shadow: 0 1px 3px @shadow;
+    background: #723338;
+    color: #ffdada;
+    border: 1px solid #ffb3b5;
+    box-shadow: 0 1px 3px #000000;
 }
 
 #workspaces button.urgent {
-    background: #BA1A1A;
-    color: @onErrorContainer;
-    border: 1px solid @error;
+    background: #93000a;
+    color: #ffdad6;
+    border: 1px solid #ffb4ab;
 }
 
 /* ═══════════════════════════════════════════════════════════ */
@@ -77,6 +77,7 @@ window#waybar.hidden {
 /* ═══════════════════════════════════════════════════════════ */
 
 #custom-launcher,
+#custom-quicksettings,
 #window,
 #custom-weather,
 #clock,
@@ -85,13 +86,13 @@ window#waybar.hidden {
 #pulseaudio,
 #tray,
 #custom-power {
-    background: @surface;
-    border: 1px solid @outline;
-    border-radius: 6px;
+    background: #1a1111;
+    border: 1px solid #9f8c8c;
+    border-radius: 0;
     padding: 3px 8px;
     margin: 2px 1px;
-    color: @onSurface;
-    box-shadow: 0 2px 8px @shadow;
+    color: #f0dede;
+    box-shadow: 0 2px 8px #000000;
     transition: all 150ms ease;
 }
 
@@ -100,15 +101,16 @@ window#waybar.hidden {
 /* ═══════════════════════════════════════════════════════════ */
 
 #custom-launcher:hover,
+#custom-quicksettings:hover,
 #custom-weather:hover,
 #clock:hover,
 #custom-system-stats:hover,
 #network:hover,
 #pulseaudio:hover,
 #custom-power:hover {
-    background: @surfaceVariant;
-    border: 1px solid @primary;
-    color: @onSurfaceVariant;
+    background: #524343;
+    border: 1px solid #ffb3b5;
+    color: #d7c1c1;
 }
 
 /* ═══════════════════════════════════════════════════════════ */
@@ -116,72 +118,85 @@ window#waybar.hidden {
 /* ═══════════════════════════════════════════════════════════ */
 
 #custom-launcher {
-    background: @primaryContainer;
-    color: @onPrimaryContainer;
+    background: #723338;
+    color: #ffdada;
     font-size: 13px;
     font-weight: 500;
-    border: 1px solid @primary;
+    border: 1px solid #ffb3b5;
 }
 
 #custom-launcher:hover {
-    background: @primary;
-    color: @onPrimary;
+    background: #ffb3b5;
+    color: #561d23;
 }
 
+#custom-quicksettings {
+    background: #5d3f40;
+    color: #ffdada;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid #e6bdbd;
+}
 
+#custom-quicksettings:hover {
+    background: #e6bdbd;
+    color: #44292a;
+    box-shadow: 0 2px 12px #000000;
+    border: 1px solid #ffb3b5;
+}
 
 #window {
-    background: @surfaceVariant;
-    color: @onSurfaceVariant;
+    background: #524343;
+    color: #d7c1c1;
     font-style: italic;
 }
 
 #custom-weather {
-    background: @secondaryContainer;
-    color: @onSecondaryContainer;
-    border: 1px solid @secondary;
+    background: #5d3f40;
+    color: #ffdada;
+    border: 1px solid #e6bdbd;
 }
 
 #clock {
-    background: @primaryContainer;
-    color: @onPrimaryContainer;
-    border: 1px solid @primary;
+    background: #723338;
+    color: #ffdada;
+    border: 1px solid #ffb3b5;
     font-weight: 500;
 }
 
 #custom-system-stats {
-    background: @tertiaryContainer;
-    color: @onTertiaryContainer;
-    border: 1px solid @tertiary;
+    background: #5c421a;
+    color: #ffddb1;
+    border: 1px solid #e6c08d;
 }
 
 #network {
-    background: @secondaryContainer;
-    color: @onSecondaryContainer;
-    border: 1px solid @secondary;
+    background: #5d3f40;
+    color: #ffdada;
+    border: 1px solid #e6bdbd;
 }
 
 #network.disconnected {
-    background: @errorContainer;
-    color: @onErrorContainer;
-    border: 1px solid @error;
+    background: #93000a;
+    color: #ffdad6;
+    border: 1px solid #ffb4ab;
 }
 
 #pulseaudio {
-    background: @tertiaryContainer;
-    color: @onTertiaryContainer;
-    border: 1px solid @tertiary;
+    background: #5c421a;
+    color: #ffddb1;
+    border: 1px solid #e6c08d;
 }
 
 #pulseaudio.muted {
-    background: @surfaceVariant;
-    color: @onSurfaceVariant;
-    border: 1px solid @outline;
+    background: #524343;
+    color: #d7c1c1;
+    border: 1px solid #9f8c8c;
 }
 
 #tray {
-    background: @surface;
-    border: 1px solid @outline;
+    background: #1a1111;
+    border: 1px solid #9f8c8c;
 }
 
 #tray > .passive {
@@ -189,45 +204,40 @@ window#waybar.hidden {
 }
 
 #tray > .needs-attention {
-    background: @errorContainer;
-    color: @onErrorContainer;
-    border-radius: 6px;
-    border: 1px solid @error;
+    background: #93000a;
+    color: #ffdad6;
+    border-radius: 0;
+    border: 1px solid #ffb4ab;
 }
 
 #custom-power {
-    background: @errorContainer;
-    color: @onErrorContainer;
-    border: 1px solid @error;
+    background: #93000a;
+    color: #ffdad6;
+    border: 1px solid #ffb4ab;
     font-weight: 500;
 }
 
 #custom-power:hover {
-    background: @error;
-    color: @onError;
+    background: #ffb4ab;
+    color: #690005;
+    border: 1px solid #ffb3b5;
 }
 
 /* ═══════════════════════════════════════════════════════════ */
-/*                    COSMIC ANIMATIONS                       */
+/*                      COSMIC EFFECTS (GTK-safe)             */
 /* ═══════════════════════════════════════════════════════════ */
-
-@keyframes cosmic-glow {
-    0% { opacity: 0.8; }
-    50% { opacity: 1.0; }
-    100% { opacity: 0.8; }
-}
 
 window#waybar:hover {
-    background: rgba(247, 242, 250, 0.9);
+    box-shadow: 0 4px 16px #ffb3b550;
 }
 
 /* ═══════════════════════════════════════════════════════════ */
-/*                     TOOLTIP STYLING                        */
+/*                        TOOLTIPS                            */
 /* ═══════════════════════════════════════════════════════════ */
 
 tooltip {
-    border-radius: 8px;
-    background: @surface;
-    border: 1px solid @outline;
-    color: @onSurface;
-}
+    background: #524343;
+    border: 1px solid #9f8c8c;
+    border-radius: 0;
+    color: #d7c1c1;
+} 

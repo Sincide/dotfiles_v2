@@ -17,7 +17,7 @@
 window#waybar {
     background: @surface;
     border: 1px solid @outline;
-    border-radius: 12px;
+    border-radius: 0;
     box-shadow: 0 -2px 8px @shadow;
     color: @onSurface;
     transition: all 200ms ease;
@@ -46,7 +46,7 @@ window#waybar.hidden {
 #custom-system-info {
     background: @surface;
     border: 1px solid @outline;
-    border-radius: 6px;
+    border-radius: 0;
     padding: 3px 8px;
     margin: 2px 1px;
     color: @onSurface;
@@ -237,7 +237,7 @@ window#waybar.hidden {
 
 /* Tooltip styling */
 tooltip {
-    border-radius: 8px;
+    border-radius: 0;
     background: @surface;
     border: 1px solid @outline;
     color: @onSurface;

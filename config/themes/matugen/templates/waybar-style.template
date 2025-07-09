@@ -21,7 +21,7 @@
 window#waybar {
     background: #{{colors.surface.default.hex_stripped}};
     border: 1px solid #{{colors.outline.default.hex_stripped}};
-    border-radius: 12px;
+    border-radius: 0;
     box-shadow: 0 2px 8px #{{colors.shadow.default.hex_stripped}};
     color: #{{colors.on_surface.default.hex_stripped}};
     transition: all 200ms ease;
@@ -39,7 +39,7 @@ window#waybar.hidden {
     margin: 0 4px;
     padding: 2px 6px;
     background: #{{colors.surface_variant.default.hex_stripped}};
-    border-radius: 8px;
+    border-radius: 0;
     border: 1px solid #{{colors.outline.default.hex_stripped}};
 }
 
@@ -48,7 +48,7 @@ window#waybar.hidden {
     margin: 1px;
     color: #{{colors.on_surface_variant.default.hex_stripped}};
     background: #{{colors.surface.default.hex_stripped}};
-    border-radius: 6px;
+    border-radius: 0;
     border: 1px solid #{{colors.outline.default.hex_stripped}};
     transition: all 150ms ease;
 }
@@ -88,7 +88,7 @@ window#waybar.hidden {
 #custom-power {
     background: #{{colors.surface.default.hex_stripped}};
     border: 1px solid #{{colors.outline.default.hex_stripped}};
-    border-radius: 6px;
+    border-radius: 0;
     padding: 3px 8px;
     margin: 2px 1px;
     color: #{{colors.on_surface.default.hex_stripped}};
@@ -206,7 +206,7 @@ window#waybar.hidden {
 #tray > .needs-attention {
     background: #{{colors.error_container.default.hex_stripped}};
     color: #{{colors.on_error_container.default.hex_stripped}};
-    border-radius: 6px;
+    border-radius: 0;
     border: 1px solid #{{colors.error.default.hex_stripped}};
 }
 
@@ -224,16 +224,11 @@ window#waybar.hidden {
 }
 
 /* ═══════════════════════════════════════════════════════════ */
-/*                      COSMIC ANIMATIONS                     */
+/*                      COSMIC EFFECTS (GTK-safe)             */
 /* ═══════════════════════════════════════════════════════════ */
 
-@keyframes cosmic-glow {
-    0%, 100% { box-shadow: 0 2px 8px #{{colors.shadow.default.hex_stripped}}; }
-    50% { box-shadow: 0 4px 16px #{{colors.primary.default.hex_stripped}}50; }
-}
-
 window#waybar:hover {
-    animation: cosmic-glow 2s ease-in-out infinite;
+    box-shadow: 0 4px 16px #{{colors.primary.default.hex_stripped}}50;
 }
 
 /* ═══════════════════════════════════════════════════════════ */
@@ -243,6 +238,6 @@ window#waybar:hover {
 tooltip {
     background: #{{colors.surface_variant.default.hex_stripped}};
     border: 1px solid #{{colors.outline.default.hex_stripped}};
-    border-radius: 8px;
+    border-radius: 0;
     color: #{{colors.on_surface_variant.default.hex_stripped}};
 } 

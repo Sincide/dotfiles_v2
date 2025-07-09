@@ -16,6 +16,10 @@ output_path = "~/dotfiles/config/wm/hypr/conf/colors.conf"
 input_path = "~/dotfiles/config/themes/matugen/templates/waybar.template"
 output_path = "~/dotfiles/config/ui/waybar/colors.css"
 
+[templates.waybar-style]
+input_path = "/home/martin/dotfiles/config/themes/matugen/templates/waybar-style.template"
+output_path = "/home/martin/.config/waybar/style.css"
+
 [templates.waybar-config]
 input_path = "~/dotfiles/config/themes/matugen/templates/waybar-config.template"
 output_path = "~/dotfiles/config/ui/waybar/config"

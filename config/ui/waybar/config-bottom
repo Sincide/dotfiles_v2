@@ -2,7 +2,7 @@
     "layer": "top",
     "position": "bottom",
     "height": 32,
-    "margin-bottom": 4,
+    "margin-bottom": 8,
     "margin-left": 8,
     "margin-right": 8,
     "spacing": 4,
@@ -36,7 +36,7 @@
     "custom/claude": {
         "format": "{}",
         "interval": 5,
-        "exec": "~/dotfiles/waybar/scripts/claude-status.fish",
+        "exec": "~/dotfiles/config/ui/waybar/scripts/claude-status.fish",
         "tooltip": true,
         "tooltip-format": "🤖 Claude Code Monitor\n⚡ Real-time token usage tracking\n💀 Dynamic burn rate analysis\n🌌 Evil Space AI Power\n\n🖱️ Left Click: Open full monitor\n🖱️ Right Click: Refresh status",
         "on-click": "kitty -e python3 ~/dotfiles/scripts/ai/claude_monitor.py",
@@ -105,7 +105,7 @@
         "format": "📋",
         "tooltip": true,
         "tooltip-format": "🗒️ Quick Reference Guide\n\n🔥 Key Commands:\n• organize-media     → FileBot auto-rename (your video files!)\n• vaapi-convert      → GPU video encoding\n• log-analyzer live  → AI system monitoring\n• dashboard          → Web monitoring interface\n• appwall            → Wallpaper + auto-theming\n• claude-commit      → AI commit messages\n\n🖱️ Left Click: Full reference popup\n🖱️ Right Click: Quick command list",
-        "on-click": "kitty --class=quick-reference --title='Evil Space Quick Reference' --override font_size=11 --override background_opacity=0.95 --override window_padding_width=20 -e ~/dotfiles/waybar/scripts/quick-reference.fish",
+        "on-click": "kitty --class=quick-reference --title='Evil Space Quick Reference' --override font_size=11 --override background_opacity=0.95 --override window_padding_width=20 -e ~/dotfiles/config/ui/waybar/scripts/quick-reference.fish",
         "on-click-right": "notify-send '📋 Quick Commands' 'organize-media → FileBot auto-rename\nvaapi-convert → GPU encoding\nlog-analyzer live → AI monitoring\ndashboard → Web interface\nappwall → Wallpaper theming\nSuper+W → Wallpaper selector\nSuper+D → App launcher' -t 5000"
     },
 
