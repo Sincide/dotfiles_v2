@@ -170,10 +170,51 @@ install_claude_code() {
     
     log_info "Installing Claude Code CLI via npm..."
     
-    # Install Claude Code globally
-    if npm install -g @anthropic/claude-code; then
-        log_success "Claude Code CLI installed successfully"
+    # Try multiple installation methods
+    local install_success=false
+    
+    # Method 1: Try global installation with user prefix
+    log_info "Trying global installation with user prefix..."
+    if npm install -g @anthropic-ai/claude-code --prefix ~/.npm-global 2>/dev/null; then
+        log_success "Claude Code CLI installed successfully with user prefix"
+        install_success=true
         
+        # Add to PATH if not already there
+        if ! echo "$PATH" | grep -q "~/.npm-global/bin"; then
+            echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.profile
+            export PATH="$HOME/.npm-global/bin:$PATH"
+            log_info "Added npm global bin to PATH"
+        fi
+    else
+        log_warning "Global installation with user prefix failed"
+        
+        # Method 2: Try local installation
+        log_info "Trying local installation..."
+        if npm install @anthropic-ai/claude-code; then
+            log_success "Claude Code CLI installed locally"
+            install_success=true
+            
+            # Create symlink to make it available globally
+            local bin_dir="$HOME/.local/bin"
+            mkdir -p "$bin_dir"
+            if ln -sf "$(pwd)/node_modules/.bin/claude" "$bin_dir/claude"; then
+                log_success "Created symlink in $bin_dir"
+                
+                # Add to PATH if not already there
+                if ! echo "$PATH" | grep -q "$HOME/.local/bin"; then
+                    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
+                    export PATH="$HOME/.local/bin:$PATH"
+                    log_info "Added local bin to PATH"
+                fi
+            else
+                log_warning "Failed to create symlink, but local installation succeeded"
+            fi
+        else
+            log_error "Local installation also failed"
+        fi
+    fi
+    
+    if [[ "$install_success" == "true" ]]; then
         # Verify installation
         sleep 2
         if command -v claude &>/dev/null; then
@@ -181,18 +222,34 @@ install_claude_code() {
             claude_version=$(claude --version 2>/dev/null || echo "unknown")
             log_success "Claude Code version: $claude_version"
         else
-            log_error "Claude Code installation verification failed"
-            return 1
+            log_warning "Claude Code installed but not in PATH"
+            log_info "Try running: source ~/.profile"
+            log_info "Or manually add the installation directory to your PATH"
         fi
     else
-        log_error "Failed to install Claude Code CLI"
-        log_info "Trying alternative installation method..."
+        log_error "All installation methods failed"
+        log_info "Trying AUR package installation..."
         
-        # Alternative: Try installing locally and linking
-        if npm install @anthropic/claude-code && npm link @anthropic/claude-code; then
-            log_success "Claude Code CLI installed via local installation"
+        # Method 3: Try AUR package
+        if command -v yay &>/dev/null; then
+            log_info "Installing via AUR package..."
+            if yay -S claude-code --noconfirm; then
+                log_success "Claude Code CLI installed via AUR package"
+                install_success=true
+            else
+                log_error "AUR installation also failed"
+            fi
         else
+            log_error "yay not found, cannot try AUR installation"
+        fi
+        
+        if [[ "$install_success" != "true" ]]; then
             log_error "All installation methods failed"
+            log_info "You may need to:"
+            log_info "1. Configure npm to use a different global directory"
+            log_info "2. Use sudo (not recommended): sudo npm install -g @anthropic-ai/claude-code"
+            log_info "3. Install via package manager: yay -S claude-code"
+            log_info "4. Install yay first: sudo pacman -S yay"
             return 1
         fi
     fi
@@ -766,7 +823,7 @@ fi
 # Get commit message from Claude
 if ! command -v claude >/dev/null 2>&1; then
     echo -e "${RED}Error: Claude Code not found${NC}"
-    echo "Install with: npm install -g @anthropic/claude-code"
+    echo "Install with: npm install -g @anthropic-ai/claude-code"
     exit 1
 fi
 
@@ -833,7 +890,7 @@ esac
 
 if ! command -v claude >/dev/null 2>&1; then
     echo "Error: Claude Code not found"
-    echo "Install with: npm install -g @anthropic/claude-code"
+    echo "Install with: npm install -g @anthropic-ai/claude-code"
     exit 1
 fi
 

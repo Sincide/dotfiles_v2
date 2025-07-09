@@ -119,8 +119,8 @@ window#waybar.hidden {
 }
 
 #custom-claude:hover {
-    background: @inversePrimary;
-    color: @surface;
+    background: @primary;
+    color: @onPrimary;
     border: 1px solid @primary;
     box-shadow: 0 4px 16px @shadow;
 }
@@ -166,7 +166,7 @@ window#waybar.hidden {
 #custom-quick-reference:hover {
     background: @tertiary;
     color: @onTertiary;
-    border: 1px solid @onTertiary;
+    border: 1px solid @tertiary;
     box-shadow: 0 4px 12px @shadow;
 }
 
@@ -213,19 +213,20 @@ window#waybar.hidden {
 
 /* System info - special accent */
 #custom-system-info {
-    background: @inverseSurface;
-    color: @inverseOnSurface;
-    border: 1px solid @inversePrimary;
+    background: @surfaceVariant;
+    color: @onSurfaceVariant;
+    border: 1px solid @outline;
     font-weight: 500;
 }
 
 #custom-system-info:hover {
-    background: @inversePrimary;
-    color: @inverseOnSurface;
+    background: @surface;
+    color: @onSurface;
+    border: 1px solid @primary;
 }
 
-/* Simple pulse animation for critical states */
-@keyframes critical-pulse {
+/* Critical temperature animation */
+@keyframes temperature-critical {
     0% { 
         box-shadow: 0 2px 8px @shadow;
     }
