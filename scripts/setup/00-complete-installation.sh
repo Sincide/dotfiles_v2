@@ -184,7 +184,43 @@ phase_1_prerequisites() {
 phase_2_packages() {
     log_section "Phase 2: Package Installation"
     
-    run_setup_script "03-install-packages.sh" "Core package installation" "required"
+    # Build arguments for package installation based on minimal mode
+    local script_args=()
+    [[ "$SKIP_CONFIRMATION" == "true" ]] && script_args+=("--yes")
+    [[ "$DRY_RUN" == "true" ]] && script_args+=("--dry-run")
+    
+    # For minimal install, skip optional package categories
+    if [[ "$MINIMAL_INSTALL" == "true" ]]; then
+        script_args+=("--no-gaming")
+        script_args+=("--no-optional")
+        script_args+=("--no-multimedia")
+        log_info "Minimal install mode: Skipping gaming, optional, and multimedia packages"
+    fi
+    
+    # Run package installation with appropriate arguments
+    local script_path="$SETUP_DIR/03-install-packages.sh"
+    
+    if [[ ! -f "$script_path" ]]; then
+        log_error "Required script not found: 03-install-packages.sh"
+        return 1
+    fi
+    
+    if [[ ! -x "$script_path" ]]; then
+        chmod +x "$script_path"
+    fi
+    
+    if [[ "$DRY_RUN" == "true" ]]; then
+        log_info "[DRY RUN] Would execute: 03-install-packages.sh with args: ${script_args[*]}"
+        return 0
+    fi
+    
+    if "$script_path" "${script_args[@]}"; then
+        log_success "Completed: 03-install-packages.sh"
+        return 0
+    else
+        log_error "Required script failed: 03-install-packages.sh"
+        return 1
+    fi
 }
 
 # Phase 3: Dotfiles and Configuration
