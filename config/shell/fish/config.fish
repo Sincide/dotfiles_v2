@@ -49,6 +49,11 @@ alias ....='cd ../../..'
 alias theme='~/dotfiles/scripts/theming/dynamic_theme_switcher.sh'
 alias wall='swww img'
 
+# Media organization shortcuts
+alias organize='~/dotfiles/scripts/media/organize_media_enhanced.fish'
+alias organize-preview='~/dotfiles/scripts/media/organize_media_enhanced.fish --preview'
+alias organize-debug='~/dotfiles/scripts/media/organize_media_enhanced.fish --debug'
+
 # Simple functions
 function mkcd
     mkdir -p $argv[1]; and cd $argv[1]

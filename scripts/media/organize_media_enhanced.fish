@@ -137,7 +137,11 @@ function cleanup_junk_files
                 end
             else
                 debug_log "Deleting junk file: $junk"
-                rm -f "$junk"
+                # Try normal delete first, then sudo if needed
+                if not rm -f "$junk" 2>/dev/null
+                    debug_log "Permission denied, trying with sudo: $junk"
+                    sudo rm -f "$junk" 2>/dev/null
+                end
             end
             set junk_count (math "$junk_count + 1")
         end
@@ -158,7 +162,11 @@ function cleanup_junk_files
                 end
             else
                 debug_log "Deleting junk file: $junk"
-                rm -f "$junk"
+                # Try normal delete first, then sudo if needed
+                if not rm -f "$junk" 2>/dev/null
+                    debug_log "Permission denied, trying with sudo: $junk"
+                    sudo rm -f "$junk" 2>/dev/null
+                end
             end
             set junk_count (math "$junk_count + 1")
         end

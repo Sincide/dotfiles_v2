@@ -1,14 +1,14 @@
 #!/bin/bash
 set -eo pipefail
 
-# Emby Server Interactive Setup Script for Arch Linux with Hyprland
-# Version: 2.0 (Bash conversion)
+# Emby Server & qBittorrent-nox Interactive Setup Script for Arch Linux with Hyprland
+# Version: 2.1 (Bash conversion)
 # Author: System Administrator
-# Description: Comprehensive installation and setup script with backup/restore functionality
+# Description: Comprehensive installation and setup script with backup/restore functionality for both Emby and qBittorrent-nox
 
 # Configuration
-readonly SCRIPT_NAME="Emby Server Setup"
-readonly SCRIPT_VERSION="2.0"
+readonly SCRIPT_NAME="Emby & qBittorrent-nox Setup"
+readonly SCRIPT_VERSION="2.1"
 readonly LOG_FILE="/tmp/emby_setup_$(date +%Y%m%d_%H%M%S).log"
 EMBY_DATA_DIR="/var/lib/emby"  # Default, will be auto-detected
 readonly MEDIA_DIR="/mnt/Media"
@@ -508,6 +508,14 @@ configure_emby_server() {
             log_message WARNING "emby user not found yet - will be added after service creation"
         fi
         
+        # Check if qbittorrent user exists and add to media group
+        if getent passwd qbittorrent >/dev/null 2>&1; then
+            sudo usermod -aG media qbittorrent
+            log_message SUCCESS "Added qbittorrent user to media group"
+        else
+            log_message WARNING "qbittorrent user not found yet - will be added after service creation"
+        fi
+        
         # Set permissions on media directory
         if [[ -d "$MEDIA_DIR" ]]; then
             sudo chgrp -R media "$MEDIA_DIR"
@@ -543,6 +551,250 @@ EOF
     fi
     
     log_message SUCCESS "Emby Server configuration completed"
+    return 0
+}
+
+# Install qBittorrent-nox
+install_qbittorrent_nox() {
+    log_message INFO "Installing qBittorrent-nox..."
+    
+    # Check if already installed
+    if pacman -Qi qbittorrent-nox >/dev/null 2>&1; then
+        log_message INFO "qBittorrent-nox already installed"
+        if confirm "Reinstall qBittorrent-nox?"; then
+            log_message INFO "Reinstalling qBittorrent-nox..."
+        else
+            return 0
+        fi
+    fi
+    
+    # Install qbittorrent-nox
+    log_message INFO "Installing qBittorrent-nox from official repository..."
+    if sudo pacman -S --needed --noconfirm qbittorrent-nox; then
+        log_message SUCCESS "qBittorrent-nox installed successfully"
+        return 0
+    else
+        log_message ERROR "Failed to install qBittorrent-nox"
+        return 1
+    fi
+}
+
+# Configure qBittorrent-nox
+configure_qbittorrent_nox() {
+    log_message INFO "Configuring qBittorrent-nox..."
+    
+    # Create qbittorrent user and group if they don't exist
+    if ! getent passwd qbittorrent >/dev/null 2>&1; then
+        if should_fix "qbittorrent user doesn't exist" "Create qbittorrent user and group"; then
+            log_message INFO "Creating qbittorrent user and group..."
+            sudo groupadd -r qbittorrent
+            sudo useradd -r -g qbittorrent -d /var/lib/qbittorrent -s /usr/bin/nologin qbittorrent
+            log_message SUCCESS "qbittorrent user and group created"
+        else
+            log_message ERROR "qbittorrent user is required"
+            return 1
+        fi
+    fi
+    
+    # Add qbittorrent user to media group
+    if ! groups qbittorrent | grep -q media; then
+        log_message INFO "Adding qbittorrent user to media group..."
+        if sudo usermod -aG media qbittorrent; then
+            log_message SUCCESS "Added qbittorrent user to media group"
+        else
+            log_message ERROR "Failed to add qbittorrent user to media group"
+            return 1
+        fi
+    else
+        log_message INFO "qbittorrent user already in media group"
+    fi
+    
+    # Create qbittorrent data directory
+    local qbt_data_dir="/var/lib/qbittorrent"
+    if [[ ! -d "$qbt_data_dir" ]]; then
+        if should_fix "qBittorrent data directory doesn't exist" "Create data directory"; then
+            log_message INFO "Creating qBittorrent data directory: $qbt_data_dir"
+            if sudo mkdir -p "$qbt_data_dir"; then
+                sudo chown qbittorrent:qbittorrent "$qbt_data_dir"
+                sudo chmod 755 "$qbt_data_dir"
+                log_message SUCCESS "qBittorrent data directory created"
+            else
+                log_message ERROR "Failed to create qBittorrent data directory"
+                return 1
+            fi
+        fi
+    fi
+    
+    # Create Downloads directory in Media folder
+    local downloads_dir="$MEDIA_DIR/Downloads"
+    if [[ ! -d "$downloads_dir" ]]; then
+        if should_fix "Downloads directory doesn't exist in Media folder" "Create Downloads directory"; then
+            log_message INFO "Creating Downloads directory: $downloads_dir"
+            if sudo mkdir -p "$downloads_dir"; then
+                sudo chown qbittorrent:media "$downloads_dir"
+                sudo chmod 775 "$downloads_dir"
+                log_message SUCCESS "Downloads directory created"
+            else
+                log_message ERROR "Failed to create Downloads directory"
+                return 1
+            fi
+        fi
+    fi
+    
+    # Create systemd service file
+    local service_file="/etc/systemd/system/qbittorrent-nox.service"
+    if [[ ! -f "$service_file" ]] || should_fix "Configure qBittorrent-nox systemd service" "Create/update service file"; then
+        log_message INFO "Creating qBittorrent-nox systemd service..."
+        
+        sudo tee "$service_file" >/dev/null << EOF
+[Unit]
+Description=qBittorrent-nox service
+After=network.target
+
+[Service]
+User=qbittorrent
+Group=qbittorrent
+ExecStart=/usr/bin/qbittorrent-nox
+WorkingDirectory=/var/lib/qbittorrent
+Restart=on-failure
+TimeoutStopSec=30
+KillMode=process
+SupplementaryGroups=media
+UMask=0002
+
+[Install]
+WantedBy=multi-user.target
+EOF
+        
+        # Reload systemd
+        sudo systemctl daemon-reload
+        
+        log_message SUCCESS "qBittorrent-nox systemd service configured"
+    fi
+    
+    # Create user service file for convenience
+    local user_service_dir="$HOME/.config/systemd/user"
+    local user_service_file="$user_service_dir/qbittorrent-nox.service"
+    
+    if [[ ! -f "$user_service_file" ]] || should_fix "Create user service for qBittorrent-nox" "Create user service file"; then
+        log_message INFO "Creating user service file for qBittorrent-nox..."
+        
+        mkdir -p "$user_service_dir"
+        
+        cat > "$user_service_file" << EOF
+[Unit]
+Description=qBittorrent-nox (User Control)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sudo /usr/bin/systemctl start qbittorrent-nox.service
+ExecStop=/usr/bin/sudo /usr/bin/systemctl stop qbittorrent-nox.service
+RemainAfterExit=yes
+
+[Install]
+WantedBy=default.target
+EOF
+        
+        log_message SUCCESS "User service file created"
+    fi
+    
+    log_message SUCCESS "qBittorrent-nox configuration completed"
+    return 0
+}
+
+# Start and enable qBittorrent-nox service
+start_qbittorrent_service() {
+    log_message INFO "Starting and enabling qBittorrent-nox service..."
+    
+    # Check if service is already running
+    if sudo systemctl is-active qbittorrent-nox.service >/dev/null; then
+        log_message INFO "qBittorrent-nox is already running"
+        if confirm "Service is already active. Restart it?"; then
+            log_message INFO "Restarting qBittorrent-nox..."
+            if sudo systemctl restart qbittorrent-nox.service; then
+                log_message SUCCESS "qBittorrent-nox restarted successfully"
+            else
+                log_message ERROR "Failed to restart qBittorrent-nox"
+                return 1
+            fi
+        fi
+        return 0
+    fi
+    
+    # Check for port conflicts on port 9090
+    if netstat -tlnp 2>/dev/null | grep -q ":9090 "; then
+        local process_info
+        process_info=$(netstat -tlnp 2>/dev/null | grep ":9090 " | head -1)
+        log_message WARNING "Port 9090 is already in use:"
+        echo "  $process_info"
+        
+        if should_fix "Port 9090 conflict detected" "Kill process using port 9090"; then
+            local pid
+            pid=$(echo "$process_info" | awk '{print $7}' | cut -d'/' -f1)
+            if [[ -n "$pid" && "$pid" != "-" ]]; then
+                log_message INFO "Killing process $pid..."
+                if sudo kill "$pid"; then
+                    sleep 2
+                    log_message SUCCESS "Process killed"
+                else
+                    log_message ERROR "Failed to kill process"
+                    return 1
+                fi
+            else
+                log_message WARNING "Could not identify process ID"
+            fi
+        else
+            return 1
+        fi
+    fi
+    
+    # Enable service
+    if sudo systemctl enable qbittorrent-nox.service; then
+        log_message SUCCESS "qBittorrent-nox service enabled"
+    else
+        log_message ERROR "Failed to enable qBittorrent-nox service"
+        return 1
+    fi
+    
+    # Start service
+    if sudo systemctl start qbittorrent-nox.service; then
+        log_message SUCCESS "qBittorrent-nox service started"
+    else
+        if should_fix "Failed to start qBittorrent-nox service" "Check service status and logs"; then
+            log_message INFO "Service status:"
+            sudo systemctl status qbittorrent-nox.service
+            log_message INFO "Recent logs:"
+            sudo journalctl -u qbittorrent-nox.service --no-pager -n 20
+            
+            if confirm "Try starting service again?"; then
+                if sudo systemctl start qbittorrent-nox.service; then
+                    log_message SUCCESS "Service started successfully on retry"
+                else
+                    log_message ERROR "Service still failed to start"
+                    return 1
+                fi
+            else
+                return 1
+            fi
+        else
+            return 1
+        fi
+    fi
+    
+    # Wait for service to be fully started
+    log_message INFO "Waiting for qBittorrent-nox service to fully start..."
+    local attempts=0
+    while [[ $attempts -lt 30 ]]; do
+        if sudo systemctl is-active qbittorrent-nox.service >/dev/null; then
+            log_message SUCCESS "qBittorrent-nox is now running"
+            return 0
+        fi
+        sleep 1
+        ((attempts++))
+    done
+    
+    log_message WARNING "Service may not be fully started yet"
     return 0
 }
 
@@ -943,12 +1195,12 @@ restore_emby_data() {
 
 # Verify installation
 verify_installation() {
-    log_message INFO "Verifying Emby Server installation..."
+    log_message INFO "Verifying Emby Server and qBittorrent-nox installation..."
     
     # Auto-detect data directory
     detect_emby_data_dir
     
-    # Check if service is running
+    # Check Emby service
     if sudo systemctl is-active emby-server.service >/dev/null; then
         log_message SUCCESS "Emby Server service is running"
     else
@@ -956,36 +1208,73 @@ verify_installation() {
         return 1
     fi
     
-    # Check if service is enabled
+    # Check qBittorrent-nox service
+    if sudo systemctl is-active qbittorrent-nox.service >/dev/null; then
+        log_message SUCCESS "qBittorrent-nox service is running"
+    else
+        log_message WARNING "qBittorrent-nox service is not running"
+    fi
+    
+    # Check if services are enabled
     if sudo systemctl is-enabled emby-server.service >/dev/null; then
         log_message SUCCESS "Emby Server service is enabled"
     else
         log_message WARNING "Emby Server service is not enabled for autostart"
     fi
     
-    # Check if web interface is accessible
-    log_message INFO "Checking web interface accessibility..."
+    if sudo systemctl is-enabled qbittorrent-nox.service >/dev/null; then
+        log_message SUCCESS "qBittorrent-nox service is enabled"
+    else
+        log_message WARNING "qBittorrent-nox service is not enabled for autostart"
+    fi
+    
+    # Check if web interfaces are accessible
+    log_message INFO "Checking Emby web interface accessibility..."
     local attempts=0
     local max_attempts=10
-    local interface_ready=false
+    local emby_ready=false
     
     while [[ $attempts -lt $max_attempts ]]; do
         local http_code
         http_code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8096 2>/dev/null)
         if [[ "$http_code" =~ ^(200|302)$ ]]; then
-            interface_ready=true
+            emby_ready=true
             break
         fi
         sleep 2
         ((attempts++))
-        log_message DEBUG "Attempt $attempts/$max_attempts: HTTP $http_code"
+        log_message DEBUG "Emby attempt $attempts/$max_attempts: HTTP $http_code"
     done
     
-    if [[ "$interface_ready" == "true" ]]; then
-        log_message SUCCESS "Web interface is accessible at http://localhost:8096"
+    if [[ "$emby_ready" == "true" ]]; then
+        log_message SUCCESS "Emby web interface is accessible at http://localhost:8096"
     else
-        log_message WARNING "Web interface not ready after $max_attempts attempts (HTTP $http_code)"
+        log_message WARNING "Emby web interface not ready after $max_attempts attempts (HTTP $http_code)"
         log_message INFO "Try accessing http://localhost:8096 manually in a few minutes"
+    fi
+    
+    # Check qBittorrent-nox web interface
+    log_message INFO "Checking qBittorrent-nox web interface accessibility..."
+    attempts=0
+    local qbt_ready=false
+    
+    while [[ $attempts -lt $max_attempts ]]; do
+        local http_code
+        http_code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:9090 2>/dev/null)
+        if [[ "$http_code" =~ ^(200|302|401)$ ]]; then
+            qbt_ready=true
+            break
+        fi
+        sleep 2
+        ((attempts++))
+        log_message DEBUG "qBittorrent attempt $attempts/$max_attempts: HTTP $http_code"
+    done
+    
+    if [[ "$qbt_ready" == "true" ]]; then
+        log_message SUCCESS "qBittorrent-nox web interface is accessible at http://localhost:9090"
+    else
+        log_message WARNING "qBittorrent-nox web interface not ready after $max_attempts attempts (HTTP $http_code)"
+        log_message INFO "Try accessing http://localhost:9090 manually in a few minutes"
     fi
     
     # Check media directory
@@ -993,6 +1282,13 @@ verify_installation() {
         log_message SUCCESS "Media directory exists: $MEDIA_DIR"
     else
         log_message WARNING "Media directory not found: $MEDIA_DIR"
+    fi
+    
+    # Check Downloads directory
+    if [[ -d "$MEDIA_DIR/Downloads" ]]; then
+        log_message SUCCESS "Downloads directory exists: $MEDIA_DIR/Downloads"
+    else
+        log_message WARNING "Downloads directory not found: $MEDIA_DIR/Downloads"
     fi
     
     # Check backup directory
@@ -1003,11 +1299,56 @@ verify_installation() {
     fi
     
     # Check and fix permissions
-    if should_fix "Verify and fix Emby permissions" "Check media access permissions"; then
-        fix_emby_permissions || log_message ERROR "Failed to fix permissions"
+    if should_fix "Verify and fix media permissions" "Check media access permissions"; then
+        fix_emby_permissions || log_message ERROR "Failed to fix Emby permissions"
+        fix_qbittorrent_permissions || log_message ERROR "Failed to fix qBittorrent permissions"
     fi
     
     log_message SUCCESS "Installation verification completed"
+    return 0
+}
+
+# Fix qBittorrent permissions
+fix_qbittorrent_permissions() {
+    log_message INFO "Fixing qBittorrent user permissions..."
+    
+    # Check if qbittorrent user exists
+    if ! getent passwd qbittorrent >/dev/null 2>&1; then
+        log_message WARNING "qbittorrent user not found"
+        return 1
+    fi
+    
+    # Check if qbittorrent user is in media group
+    if ! groups qbittorrent | grep -q media; then
+        log_message INFO "Adding qbittorrent user to media group..."
+        if sudo usermod -aG media qbittorrent; then
+            log_message SUCCESS "Added qbittorrent user to media group"
+        else
+            log_message ERROR "Failed to add qbittorrent user to media group"
+            return 1
+        fi
+    else
+        log_message INFO "qbittorrent user already in media group"
+    fi
+    
+    # Test if qbittorrent user can access media directory
+    if [[ -d "$MEDIA_DIR" ]]; then
+        log_message INFO "Testing qbittorrent user access to media directory..."
+        if sudo -u qbittorrent test -w "$MEDIA_DIR"; then
+            log_message SUCCESS "qbittorrent user can write to media directory"
+        else
+            log_message WARNING "qbittorrent user cannot write to media directory - fixing permissions..."
+            # Fix permissions on media directory
+            sudo chgrp -R media "$MEDIA_DIR"
+            sudo chmod -R g+w "$MEDIA_DIR"
+            if sudo -u qbittorrent test -w "$MEDIA_DIR"; then
+                log_message SUCCESS "Media directory permissions fixed"
+            else
+                log_message ERROR "Still cannot write to media directory - manual intervention may be needed"
+            fi
+        fi
+    fi
+    
     return 0
 }
 
@@ -1040,9 +1381,9 @@ cleanup_existing_installation() {
 
 # Full installation process
 full_installation() {
-    log_message INFO "Starting full Emby Server installation..."
+    log_message INFO "Starting full Emby Server and qBittorrent-nox installation..."
     
-    init_progress 9
+    init_progress 12
     
     update_progress "Cleaning up existing installations"
     if ! cleanup_existing_installation; then
@@ -1086,9 +1427,27 @@ full_installation() {
         return 1
     fi
     
+    update_progress "Installing qBittorrent-nox"
+    if ! install_qbittorrent_nox; then
+        log_message ERROR "qBittorrent-nox installation failed"
+        return 1
+    fi
+    
+    update_progress "Configuring qBittorrent-nox"
+    if ! configure_qbittorrent_nox; then
+        log_message ERROR "qBittorrent-nox configuration failed"
+        return 1
+    fi
+    
     update_progress "Starting Emby service"
     if ! start_emby_service; then
         log_message ERROR "Emby service startup failed"
+        return 1
+    fi
+    
+    update_progress "Starting qBittorrent-nox service"
+    if ! start_qbittorrent_service; then
+        log_message ERROR "qBittorrent-nox service startup failed"
         return 1
     fi
     
@@ -1101,16 +1460,21 @@ full_installation() {
     echo ""
     echo "=== Installation Complete ==="
     echo "• Emby Server is now running"
-    echo "• Web interface: http://localhost:8096"
+    echo "• qBittorrent-nox is now running"
+    echo "• Emby web interface: http://localhost:8096"
+    echo "• qBittorrent web interface: http://localhost:9090"
     echo "• Media directory: $MEDIA_DIR"
+    echo "• Downloads directory: $MEDIA_DIR/Downloads"
     echo "• Backup directory: $BACKUP_DIR"
     echo "• Log file: $LOG_FILE"
     echo ""
     echo "Next steps:"
-    echo "1. Open http://localhost:8096 in your browser"
-    echo "2. Complete the initial setup wizard"
-    echo "3. Add your media libraries"
-    echo "4. Configure users and permissions"
+    echo "1. Open http://localhost:8096 in your browser to set up Emby"
+    echo "2. Complete the initial Emby setup wizard"
+    echo "3. Add your media libraries to Emby"
+    echo "4. Open http://localhost:9090 to configure qBittorrent-nox"
+    echo "5. Configure qBittorrent downloads to go to $MEDIA_DIR/Downloads"
+    echo "6. Configure users and permissions"
     echo ""
 }
 
@@ -1124,9 +1488,14 @@ service_management() {
         echo "3. Restart Emby Server"
         echo "4. Enable Emby Server (autostart)"
         echo "5. Disable Emby Server (no autostart)"
-        echo "6. View Service Status"
-        echo "7. View Service Logs"
-        echo "8. Fix Media Permissions"
+        echo "6. Start qBittorrent-nox"
+        echo "7. Stop qBittorrent-nox"
+        echo "8. Restart qBittorrent-nox"
+        echo "9. Enable qBittorrent-nox (autostart)"
+        echo "10. Disable qBittorrent-nox (no autostart)"
+        echo "11. View Service Status"
+        echo "12. View Service Logs"
+        echo "13. Fix Media Permissions"
         echo "0. Back to Main Menu"
         echo ""
         
@@ -1155,15 +1524,44 @@ service_management() {
                 sudo systemctl disable emby-server.service
                 ;;
             6)
-                echo ""
-                sudo systemctl status emby-server.service
+                log_message INFO "Starting qBittorrent-nox..."
+                sudo systemctl start qbittorrent-nox.service
                 ;;
             7)
-                echo ""
-                sudo journalctl -u emby-server.service --no-pager -n 50
+                log_message INFO "Stopping qBittorrent-nox..."
+                sudo systemctl stop qbittorrent-nox.service
                 ;;
             8)
-                fix_emby_permissions || log_message ERROR "Failed to fix permissions"
+                log_message INFO "Restarting qBittorrent-nox..."
+                sudo systemctl restart qbittorrent-nox.service
+                ;;
+            9)
+                log_message INFO "Enabling qBittorrent-nox for autostart..."
+                sudo systemctl enable qbittorrent-nox.service
+                ;;
+            10)
+                log_message INFO "Disabling qBittorrent-nox autostart..."
+                sudo systemctl disable qbittorrent-nox.service
+                ;;
+            11)
+                echo ""
+                echo "=== Emby Server Status ==="
+                sudo systemctl status emby-server.service
+                echo ""
+                echo "=== qBittorrent-nox Status ==="
+                sudo systemctl status qbittorrent-nox.service
+                ;;
+            12)
+                echo ""
+                echo "=== Emby Server Logs ==="
+                sudo journalctl -u emby-server.service --no-pager -n 25
+                echo ""
+                echo "=== qBittorrent-nox Logs ==="
+                sudo journalctl -u qbittorrent-nox.service --no-pager -n 25
+                ;;
+            13)
+                fix_emby_permissions || log_message ERROR "Failed to fix Emby permissions"
+                fix_qbittorrent_permissions || log_message ERROR "Failed to fix qBittorrent permissions"
                 ;;
             0)
                 return 0
