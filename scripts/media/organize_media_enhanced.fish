@@ -695,17 +695,44 @@ end
 debug_section "FIXING PERMISSIONS"
 notify "🔒 Fixing permissions for Emby compatibility..."
 
-function fix_media_permissions
+function fix_media_ownership
     if test $preview -eq 1; or test $dryrun -eq 1
         if test $preview -eq 1
-            preview_log "Would fix permissions for media files in $root_dir"
+            preview_log "Would fix ownership for media files in $root_dir"
         else
-            debug_log "DRY RUN: Would fix permissions for media files in $root_dir"
+            debug_log "DRY RUN: Would fix ownership for media files in $root_dir"
         end
         return 0
     end
     
-    debug_log "Setting 644 permissions for media files..."
+    debug_log "Fixing ownership for media files and directories..."
+    # Change ownership to current user and media group
+    set ownership_fixed (find "$root_dir" -type f \( \
+        -name "*.mkv" -o -name "*.mp4" -o -name "*.avi" -o -name "*.mov" -o \
+        -name "*.wmv" -o -name "*.flv" -o -name "*.webm" -o -name "*.m4v" -o \
+        -name "*.mpg" -o -name "*.mpeg" -o -name "*.ts" -o -name "*.m2ts" -o \
+        -name "*.mts" -o -name "*.srt" -o -name "*.sub" -o -name "*.ass" -o \
+        -name "*.ssa" -o -name "*.vtt" -o -name "*.mp3" -o -name "*.flac" -o \
+        -name "*.m4a" -o -name "*.aac" -o -name "*.ogg" -o -name "*.wav" \
+    \) -exec chown $USER:media {} \; -print | wc -l)
+    
+    set dir_ownership_fixed (find "$root_dir" -type d -exec chown $USER:media {} \; -print | wc -l)
+    
+    notify "✅ Fixed ownership: $ownership_fixed files, $dir_ownership_fixed directories"
+    debug_log "Media ownership fixed: $ownership_fixed files, $dir_ownership_fixed directories"
+end
+
+function fix_media_permissions
+    if test $preview -eq 1; or test $dryrun -eq 1
+        if test $preview -eq 1
+            preview_log "Would fix permissions for media files in $root_dir (777 for dirs, 666 for files)"
+        else
+            debug_log "DRY RUN: Would fix permissions for media files in $root_dir (777 for dirs, 666 for files)"
+        end
+        return 0
+    end
+    
+    debug_log "Setting 666 permissions for media files (read/write for everyone)..."
     set media_files_fixed (find "$root_dir" -type f \( \
         -name "*.mkv" -o -name "*.mp4" -o -name "*.avi" -o -name "*.mov" -o \
         -name "*.wmv" -o -name "*.flv" -o -name "*.webm" -o -name "*.m4v" -o \
@@ -713,15 +740,16 @@ function fix_media_permissions
         -name "*.mts" -o -name "*.srt" -o -name "*.sub" -o -name "*.ass" -o \
         -name "*.ssa" -o -name "*.vtt" -o -name "*.mp3" -o -name "*.flac" -o \
         -name "*.m4a" -o -name "*.aac" -o -name "*.ogg" -o -name "*.wav" \
-    \) -exec chmod 644 {} \; -print | wc -l)
+    \) -exec chmod 666 {} \; -print | wc -l)
     
-    debug_log "Setting 755 permissions for directories..."
-    set dirs_fixed (find "$root_dir" -type d -exec chmod 755 {} \; -print | wc -l)
+    debug_log "Setting 777 permissions for directories (read/write/execute for everyone)..."
+    set dirs_fixed (find "$root_dir" -type d -exec chmod 777 {} \; -print | wc -l)
     
-    notify "✅ Fixed permissions: $media_files_fixed files, $dirs_fixed directories"
-    debug_log "Media permissions fixed: $media_files_fixed files, $dirs_fixed directories"
+    notify "✅ Fixed permissions: $media_files_fixed files (666), $dirs_fixed directories (777)"
+    debug_log "Media permissions fixed: $media_files_fixed files (666), $dirs_fixed directories (777)"
 end
 
+fix_media_ownership
 fix_media_permissions
 
 # Final cleanup - run junk cleanup again after FileBot processing
