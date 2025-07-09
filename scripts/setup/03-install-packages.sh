@@ -331,8 +331,6 @@ get_theming_packages() {
         
         # Icon themes
         "papirus-icon-theme"
-        "breeze-icons"
-        "adwaita-icon-theme"
         
         # GTK themes
         "arc-gtk-theme"

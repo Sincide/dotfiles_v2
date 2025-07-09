@@ -25,8 +25,6 @@ declare -A THEME_DOWNLOADS=(
     ["Papirus-Dark"]="aur|papirus-icon-theme|icons"
     ["Papirus"]="aur|papirus-icon-theme|icons"
     ["Tela-circle-green"]="aur|tela-circle-icon-theme-green|icons"
-    ["Qogir-dark"]="aur|qogir-icon-theme|icons"
-    ["Numix-Circle"]="aur|numix-circle-icon-theme-git|icons"
     
     # Cursor Themes
     ["Bibata-Modern-Ice"]="aur|bibata-cursor-theme|cursors"

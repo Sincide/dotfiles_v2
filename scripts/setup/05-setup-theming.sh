@@ -179,8 +179,6 @@ install_additional_themes() {
     local additional_themes=(
         "orchis-theme"
         "tela-circle-icon-theme-all"
-        "numix-circle-icon-theme-git"
-        "qogir-icon-theme"
     )
     
     if [[ "$DRY_RUN" == "true" ]]; then
