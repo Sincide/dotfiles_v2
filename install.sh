@@ -135,7 +135,7 @@ quick_start() {
     # Run essential setup scripts
     "$DOTFILES_DIR/scripts/setup/01-prerequisites.sh" --yes
     "$DOTFILES_DIR/scripts/setup/02-setup-chaotic-aur.sh" --yes
-    "$DOTFILES_DIR/scripts/setup/03-install-packages.sh" --yes --minimal
+    "$DOTFILES_DIR/scripts/setup/03-install-packages.sh" --yes --no-gaming --no-optional --no-multimedia
     "$DOTFILES_DIR/scripts/setup/04-deploy-dotfiles.sh" --yes
     "$DOTFILES_DIR/scripts/setup/05-setup-theming.sh" --yes
     
