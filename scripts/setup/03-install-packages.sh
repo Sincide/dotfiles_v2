@@ -30,6 +30,9 @@ INSTALL_OPTIONAL=true
 DRY_RUN=false
 SKIP_CONFIRMATION=false
 
+# Add --only-gaming flag
+ONLY_GAMING=false
+
 # Initialize logging
 init_logging() {
     mkdir -p "$LOG_DIR"
@@ -525,6 +528,7 @@ OPTIONS:
     --no-multimedia         Skip multimedia packages
     --no-gaming             Skip gaming packages
     --no-optional           Skip optional packages
+    --only-gaming           Only install gaming packages
     --log-dir DIR           Custom log directory (default: ~/dotfiles/logs)
     --dotfiles-dir DIR      Custom dotfiles directory (default: auto-detect)
 
@@ -592,6 +596,16 @@ parse_args() {
                 ;;
             --no-optional)
                 INSTALL_OPTIONAL=false
+                shift
+                ;;
+            --only-gaming)
+                INSTALL_ESSENTIAL=false
+                INSTALL_DEVELOPMENT=false
+                INSTALL_THEMING=false
+                INSTALL_MULTIMEDIA=false
+                INSTALL_OPTIONAL=false
+                INSTALL_GAMING=true
+                ONLY_GAMING=true
                 shift
                 ;;
             --log-dir)
