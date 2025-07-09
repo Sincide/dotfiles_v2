@@ -98,7 +98,7 @@ install_yay() {
     
     # Install build dependencies
     log_info "Installing build dependencies..."
-    sudo pacman -S --needed --noconfirm base-devel git
+    sudo pacman -S --needed --noconfirm base-devel git wget
     
     # Build yay from AUR
     log_info "Building yay from AUR..."
@@ -142,6 +142,15 @@ install_other_prereqs() {
     else
         log_success "curl already installed"
     fi
+    
+    # Install wget if not present
+    if ! command -v wget &>/dev/null; then
+        log_info "Installing wget..."
+        sudo pacman -S --needed --noconfirm wget
+        log_success "wget installed"
+    else
+        log_success "wget already installed"
+    fi
 }
 
 # Show usage
@@ -162,7 +171,7 @@ DESCRIPTION:
     installation system:
     - System validation (Arch Linux, user privileges, internet)
     - yay AUR helper
-    - Basic tools (git, curl)
+    - Basic tools (git, curl, wget)
 
 EXAMPLES:
     $SCRIPT_NAME                    # Install prerequisites with defaults
