@@ -1,0 +1,233 @@
+@import url("colors.css");
+
+/* ╭─────────────────────────────────────────────────────────╮ */
+/* │               SPACE THEME WAYBAR (GTK)                  │ */
+/* │           🌌 Cosmic Status Bar Interface 🌌             │ */
+/* ╰─────────────────────────────────────────────────────────╯ */
+
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 11px;
+    font-weight: 400;
+    min-height: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*            CLEAN COSMIC WAYBAR WITH MATUGEN COLORS         */
+/* ═══════════════════════════════════════════════════════════ */
+
+window#waybar {
+    background: alpha(@surface, 0.9);
+    border: 1px solid @outline;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px @shadow;
+    color: @onSurface;
+    transition: all 200ms ease;
+}
+
+window#waybar.hidden {
+    opacity: 0.2;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*                      WORKSPACE STYLING                     */
+/* ═══════════════════════════════════════════════════════════ */
+
+#workspaces {
+    margin: 0 4px;
+    padding: 2px 6px;
+    background: @surfaceVariant;
+    border-radius: 8px;
+    border: 1px solid @outline;
+}
+
+#workspaces button {
+    padding: 2px 8px;
+    margin: 1px;
+    color: @onSurfaceVariant;
+    background: @surface;
+    border-radius: 6px;
+    border: 1px solid @outline;
+    transition: all 150ms ease;
+}
+
+#workspaces button:hover {
+    background: @secondaryContainer;
+    color: @onSecondaryContainer;
+    border: 1px solid @secondary;
+}
+
+#workspaces button.active {
+    background: #87aff6;
+    color: @onPrimaryContainer;
+    border: 1px solid @primary;
+    box-shadow: 0 1px 3px @shadow;
+}
+
+#workspaces button.urgent {
+    background: #BA1A1A;
+    color: @onErrorContainer;
+    border: 1px solid @error;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*                       MODULE STYLING                       */
+/* ═══════════════════════════════════════════════════════════ */
+
+#custom-launcher,
+#window,
+#custom-weather,
+#clock,
+#custom-system-stats,
+#network,
+#pulseaudio,
+#tray,
+#custom-power {
+    background: @surface;
+    border: 1px solid @outline;
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin: 2px 1px;
+    color: @onSurface;
+    box-shadow: 0 2px 8px @shadow;
+    transition: all 150ms ease;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*                      HOVER EFFECTS                         */
+/* ═══════════════════════════════════════════════════════════ */
+
+#custom-launcher:hover,
+#custom-weather:hover,
+#clock:hover,
+#custom-system-stats:hover,
+#network:hover,
+#pulseaudio:hover,
+#custom-power:hover {
+    background: @surfaceVariant;
+    border: 1px solid @primary;
+    color: @onSurfaceVariant;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*                    SPECIFIC MODULES                        */
+/* ═══════════════════════════════════════════════════════════ */
+
+#custom-launcher {
+    background: @primaryContainer;
+    color: @onPrimaryContainer;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid @primary;
+}
+
+#custom-launcher:hover {
+    background: @primary;
+    color: @onPrimary;
+}
+
+
+
+#window {
+    background: @surfaceVariant;
+    color: @onSurfaceVariant;
+    font-style: italic;
+}
+
+#custom-weather {
+    background: @secondaryContainer;
+    color: @onSecondaryContainer;
+    border: 1px solid @secondary;
+}
+
+#clock {
+    background: @primaryContainer;
+    color: @onPrimaryContainer;
+    border: 1px solid @primary;
+    font-weight: 500;
+}
+
+#custom-system-stats {
+    background: @tertiaryContainer;
+    color: @onTertiaryContainer;
+    border: 1px solid @tertiary;
+}
+
+#network {
+    background: @secondaryContainer;
+    color: @onSecondaryContainer;
+    border: 1px solid @secondary;
+}
+
+#network.disconnected {
+    background: @errorContainer;
+    color: @onErrorContainer;
+    border: 1px solid @error;
+}
+
+#pulseaudio {
+    background: @tertiaryContainer;
+    color: @onTertiaryContainer;
+    border: 1px solid @tertiary;
+}
+
+#pulseaudio.muted {
+    background: @surfaceVariant;
+    color: @onSurfaceVariant;
+    border: 1px solid @outline;
+}
+
+#tray {
+    background: @surface;
+    border: 1px solid @outline;
+}
+
+#tray > .passive {
+    opacity: 0.6;
+}
+
+#tray > .needs-attention {
+    background: @errorContainer;
+    color: @onErrorContainer;
+    border-radius: 6px;
+    border: 1px solid @error;
+}
+
+#custom-power {
+    background: @errorContainer;
+    color: @onErrorContainer;
+    border: 1px solid @error;
+    font-weight: 500;
+}
+
+#custom-power:hover {
+    background: @error;
+    color: @onError;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*                    COSMIC ANIMATIONS                       */
+/* ═══════════════════════════════════════════════════════════ */
+
+@keyframes cosmic-glow {
+    0% { opacity: 0.8; }
+    50% { opacity: 1.0; }
+    100% { opacity: 0.8; }
+}
+
+window#waybar:hover {
+    background: rgba(247, 242, 250, 0.9);
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*                     TOOLTIP STYLING                        */
+/* ═══════════════════════════════════════════════════════════ */
+
+tooltip {
+    border-radius: 8px;
+    background: @surface;
+    border: 1px solid @outline;
+    color: @onSurface;
+}

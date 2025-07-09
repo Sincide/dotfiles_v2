@@ -1,0 +1,233 @@
+/*
+ * GTK-4/libadwaita Material You Theme Template
+ * Based on linkfrg's approach - adapted for MatYouAI
+ * 
+ * This template uses Jinja2 syntax for dynamic color injection
+ * All color variables are authentic Material You colors from Google's algorithm
+ */
+
+/* ===== CORE LIBADWAITA COLOR VARIABLES ===== */
+/* These @define-color variables are what libadwaita uses internally */
+
+@define-color accent_color #445e91;
+@define-color accent_bg_color #445e91;
+@define-color accent_fg_color #ffffff;
+
+@define-color destructive_color #ba1a1a;
+@define-color destructive_bg_color #ffdad6;
+@define-color destructive_fg_color #93000a;
+
+@define-color success_color #886b8a;
+@define-color success_bg_color #886b8a;
+@define-color success_fg_color #ffffff;
+
+@define-color warning_color #575e71;
+@define-color warning_bg_color #dbe2f9;
+@define-color warning_fg_color #3f4759;
+
+@define-color error_color #ba1a1a;
+@define-color error_bg_color #ffdad6;
+@define-color error_fg_color #93000a;
+
+/* ===== WINDOW AND SURFACE COLORS ===== */
+@define-color window_bg_color #f9f9ff;
+@define-color window_fg_color #1a1b20;
+@define-color view_bg_color #f9f9ff;
+@define-color view_fg_color #1a1b20;
+
+/* ===== HEADERBAR THEMING ===== */
+@define-color headerbar_bg_color #ededf4;
+@define-color headerbar_fg_color #1a1b20;
+@define-color headerbar_border_color #72747d;
+@define-color headerbar_backdrop_color #f3f3fa;
+@define-color headerbar_shade_color #72747d;
+
+/* ===== SIDEBAR AND NAVIGATION ===== */
+@define-color sidebar_bg_color #ededf4;
+@define-color sidebar_fg_color #1a1b20;
+@define-color sidebar_backdrop_color #f3f3fa;
+
+/* ===== CARDS AND CONTENT ===== */
+@define-color card_bg_color #e8e7ee;
+@define-color card_fg_color #1a1b20;
+@define-color card_shade_color #000000;
+
+/* ===== THUMBNAILS ===== */
+@define-color thumbnail_bg_color #ffffff;
+@define-color thumbnail_fg_color #1a1b20;
+
+/* ===== DIALOGS AND POPOVERS ===== */
+@define-color dialog_bg_color #f9f9ff;
+@define-color dialog_fg_color #1a1b20;
+@define-color popover_bg_color #ededf4;
+@define-color popover_fg_color #1a1b20;
+
+/* ===== UTILITY COLORS ===== */
+@define-color shade_color #000000;
+@define-color scrollbar_outline_color #72747d;
+
+/* ===== CUSTOM WIDGET THEMING ===== */
+/* Based on linkfrg's specific widget customizations */
+
+.navigation-sidebar {
+    background-color: #ededf4;
+    color: #1a1b20;
+}
+
+/* Switch theming with Material You colors */
+switch:checked {
+    background-color: #445e91;
+}
+
+switch:checked slider {
+    background-color: #ffffff;
+}
+
+/* Button theming */
+button.suggested-action {
+    background-color: #445e91;
+    color: #ffffff;
+}
+
+button.suggested-action:hover {
+    background-color: #d8e2ff;
+    color: #2b4678;
+}
+
+button.destructive-action {
+    background-color: #ba1a1a;
+    color: #ffffff;
+}
+
+button.destructive-action:hover {
+    background-color: #ffdad6;
+    color: #93000a;
+}
+
+/* Entry/Input theming */
+entry {
+    background-color: #ededf4;
+    color: #1a1b20;
+    border-color: #72747d;
+}
+
+entry:focus {
+    border-color: #445e91;
+    outline-color: #445e91;
+}
+
+/* Headerbar theming */
+headerbar {
+    background-color: #ededf4;
+    color: #1a1b20;
+}
+
+headerbar button {
+    color: #1a1b20;
+}
+
+headerbar button:hover {
+    background-color: #e8e7ee;
+}
+
+/* Notebook/Tab theming */
+notebook > header > tabs > tab {
+    background-color: #f3f3fa;
+    color: #1a1b20;
+}
+
+notebook > header > tabs > tab:checked {
+    background-color: #445e91;
+    color: #ffffff;
+}
+
+/* Treeview/Listview theming */
+treeview {
+    background-color: #f9f9ff;
+    color: #1a1b20;
+}
+
+treeview:selected {
+    background-color: #445e91;
+    color: #ffffff;
+}
+
+listview > row:selected {
+    background-color: #445e91;
+    color: #ffffff;
+}
+
+/* Menu theming */
+menu {
+    background-color: #ededf4;
+    color: #1a1b20;
+}
+
+menuitem:hover {
+    background-color: #e8e7ee;
+}
+
+/* Tooltip theming */
+tooltip {
+    background-color: #2f3036;
+    color: #f0f0f7;
+}
+
+/* Progress bar theming */
+progressbar > trough {
+    background-color: #f3f3fa;
+}
+
+progressbar > trough > progress {
+    background-color: #445e91;
+}
+
+/* Scrollbar theming */
+scrollbar > range > trough {
+    background-color: #ededf4;
+}
+
+scrollbar > range > slider {
+    background-color: #72747d;
+}
+
+scrollbar > range > slider:hover {
+    background-color: #445e91;
+}
+
+/* Check and radio button theming */
+checkbutton:checked {
+    background-color: #445e91;
+}
+
+radiobutton:checked {
+    background-color: #445e91;
+}
+
+/* 
+ * Dark mode conditional styling
+ * Uses Jinja2 conditional to apply dark-specific overrides
+ */
+
+
+/*
+ * MatYouAI Custom Theming
+ * Application-specific overrides for better integration
+ */
+
+/* File manager theming (Nemo, Nautilus, etc.) */
+.nautilus-window .sidebar {
+    background-color: #ededf4;
+}
+
+.nemo-window .sidebar {
+    background-color: #ededf4;
+}
+
+/* Text editor theming */
+textview {
+    background-color: #f9f9ff;
+    color: #1a1b20;
+    selection-background-color: #445e91;
+    selection-color: #ffffff;
+} 

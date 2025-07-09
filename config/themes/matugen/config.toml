@@ -1,0 +1,78 @@
+# Matugen Configuration
+# Material Design 3 color generation from wallpapers
+
+[config]
+# Global settings
+scheme = "material"
+mode = "dark"
+contrast = "standard"
+
+# Template definitions
+[templates.hyprland]
+input_path = "~/dotfiles/config/themes/matugen/templates/hyprland.template"
+output_path = "~/dotfiles/config/wm/hypr/conf/colors.conf"
+
+[templates.waybar]
+input_path = "~/dotfiles/config/themes/matugen/templates/waybar.template"
+output_path = "~/dotfiles/config/ui/waybar/colors.css"
+
+[templates.waybar-config]
+input_path = "~/dotfiles/config/themes/matugen/templates/waybar-config.template"
+output_path = "~/dotfiles/config/ui/waybar/config"
+
+[templates.fuzzel]
+input_path = "~/dotfiles/config/themes/matugen/templates/fuzzel.template"
+output_path = "~/dotfiles/config/ui/fuzzel/fuzzel.ini"
+
+[templates.dunst]
+input_path = "~/dotfiles/config/themes/matugen/templates/dunst.template"
+output_path = "~/dotfiles/config/ui/dunst/dunstrc"
+
+[templates.kitty]
+input_path = "~/dotfiles/config/themes/matugen/templates/kitty.template"
+output_path = "~/dotfiles/config/editors/kitty/theme-dynamic.conf"
+
+# GTK theming templates (unified adw-gtk-theme)
+[templates.adw-gtk]
+input_path = "~/dotfiles/config/themes/matugen/templates/adw-gtk.template"
+output_path = "~/dotfiles/config/themes/gtk/gtk-3.0/gtk.css"
+
+# AGS theming template
+[templates.ags]
+input_path = "~/.config/matugen/templates/ags.template"
+output_path = "~/.config/ags/style.scss"
+
+# Bottom Waybar templates
+[templates.waybar-bottom-config]
+input_path = "~/dotfiles/config/themes/matugen/templates/waybar-bottom-config.template"
+output_path = "~/dotfiles/config/ui/waybar/config-bottom"
+
+[templates.waybar-bottom-style]
+input_path = "~/dotfiles/config/themes/matugen/templates/waybar-bottom-style.template"
+output_path = "~/dotfiles/config/ui/waybar/style-bottom.css"
+
+# QuickShell theming
+[templates.quickshell]
+input_path = "~/dotfiles/config/themes/matugen/templates/quickshell.template"
+output_path = "~/.local/state/quickshell/user/generated/colors.json"
+
+# Fish shell theming
+[templates.fish-colors]
+input_path = "~/dotfiles/config/themes/matugen/templates/fish-colors.template"
+output_path = "~/dotfiles/config/shell/fish/theme-dynamic.fish"
+
+# Fish right prompt theming
+[templates.fish-right-prompt]
+input_path = "~/dotfiles/config/themes/matugen/templates/fish-right-prompt.template"
+output_path = "~/dotfiles/config/shell/fish/functions/fish_right_prompt.fish"
+
+# Starship removed - using native fish prompt
+# [templates.starship-dynamic]
+# input_path = "~/dotfiles/matugen/templates/starship.template"
+# output_path = "~/dotfiles/starship/starship-dynamic.toml"
+
+# Fabric Void Launcher theming
+[templates.fabric-void-launcher]
+input_path = "~/.config/matugen/templates/fabric-void-launcher.template"
+output_path = "~/.config/fabric/void-theme.py"
+

@@ -1,0 +1,50 @@
+# Log files
+*.log
+
+# Editor directories and files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Local development files
+.env
+.env.local
+
+# Temporary files
+/tmp/
+/temp/
+
+# Ignore the dotfiles log file specifically
+dotfiles.log
+
+# Ignore the scripts directory (if you don't want to track script changes)
+# /scripts/
+
+# Theme cache directory (large files, user-specific)
+themes/cached/*/
+
+# Additional temp files
+*.tmp
+*.swp
+
+# Backup files (prevent future accumulation)
+*.backup
+*.bak
+*.old
+*.save
+*backup*
+themegen-backups/
+
+# Large theme variants (keep only main themes)
+*-hdpi/
+*-xhdpi/
+
+# User-specific files
+.config/dotfiles-backups/
+.local/bin-backups/
