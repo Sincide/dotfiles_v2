@@ -462,8 +462,9 @@ configure_emby_server() {
             log_message INFO "Creating media directory: $MEDIA_DIR"
             if sudo mkdir -p "$MEDIA_DIR"; then
                 sudo chown "$USER:users" "$MEDIA_DIR"
-                sudo chmod 755 "$MEDIA_DIR"
-                log_message SUCCESS "Media directory created"
+                # Set directory to 777 (read/write/execute for everyone)
+                sudo chmod 777 "$MEDIA_DIR"
+                log_message SUCCESS "Media directory created with 777 permissions"
             else
                 log_message ERROR "Failed to create media directory"
                 return 1
@@ -516,12 +517,14 @@ configure_emby_server() {
             log_message WARNING "qbittorrent user not found yet - will be added after service creation"
         fi
         
-        # Set permissions on media directory
+        # Set permissions on media directory - make it read/write for everyone
         if [[ -d "$MEDIA_DIR" ]]; then
             sudo chgrp -R media "$MEDIA_DIR"
-            find "$MEDIA_DIR" -type d -exec sudo chmod 775 {} \;
-            find "$MEDIA_DIR" -type f -exec sudo chmod 664 {} \;
-            log_message SUCCESS "Media directory permissions configured"
+            # Set directories to 777 (read/write/execute for everyone)
+            find "$MEDIA_DIR" -type d -exec sudo chmod 777 {} \;
+            # Set files to 666 (read/write for everyone)
+            find "$MEDIA_DIR" -type f -exec sudo chmod 666 {} \;
+            log_message SUCCESS "Media directory permissions configured (777 for dirs, 666 for files)"
         fi
         
         log_message SUCCESS "Media group permissions configured"
@@ -632,8 +635,9 @@ configure_qbittorrent_nox() {
             log_message INFO "Creating Downloads directory: $downloads_dir"
             if sudo mkdir -p "$downloads_dir"; then
                 sudo chown qbittorrent:media "$downloads_dir"
-                sudo chmod 775 "$downloads_dir"
-                log_message SUCCESS "Downloads directory created"
+                # Set directory to 777 (read/write/execute for everyone)
+                sudo chmod 777 "$downloads_dir"
+                log_message SUCCESS "Downloads directory created with 777 permissions"
             else
                 log_message ERROR "Failed to create Downloads directory"
                 return 1
@@ -864,15 +868,17 @@ fix_emby_permissions() {
             if sudo -u emby test -r "$test_file"; then
                 log_message SUCCESS "emby user can access media files"
             else
-                log_message WARNING "emby user cannot access media files - fixing permissions..."
-                # Fix permissions on media directory
-                sudo chgrp -R media "$MEDIA_DIR"
-                sudo chmod -R g+r "$MEDIA_DIR"
-                if sudo -u emby test -r "$test_file"; then
-                    log_message SUCCESS "Media file permissions fixed"
-                else
-                    log_message ERROR "Still cannot access media files - manual intervention may be needed"
-                fi
+                            log_message WARNING "emby user cannot access media files - fixing permissions..."
+            # Fix permissions on media directory - make it read/write for everyone
+            sudo chgrp -R media "$MEDIA_DIR"
+            # Set directories to 777 and files to 666 for maximum compatibility
+            find "$MEDIA_DIR" -type d -exec sudo chmod 777 {} \;
+            find "$MEDIA_DIR" -type f -exec sudo chmod 666 {} \;
+            if sudo -u emby test -r "$test_file"; then
+                log_message SUCCESS "Media file permissions fixed (777 for dirs, 666 for files)"
+            else
+                log_message ERROR "Still cannot access media files - manual intervention may be needed"
+            fi
             fi
         else
             log_message INFO "No media files found to test access"
@@ -1300,6 +1306,7 @@ verify_installation() {
     
     # Check and fix permissions
     if should_fix "Verify and fix media permissions" "Check media access permissions"; then
+        ensure_media_permissions || log_message ERROR "Failed to ensure media permissions"
         fix_emby_permissions || log_message ERROR "Failed to fix Emby permissions"
         fix_qbittorrent_permissions || log_message ERROR "Failed to fix qBittorrent permissions"
     fi
@@ -1338,16 +1345,42 @@ fix_qbittorrent_permissions() {
             log_message SUCCESS "qbittorrent user can write to media directory"
         else
             log_message WARNING "qbittorrent user cannot write to media directory - fixing permissions..."
-            # Fix permissions on media directory
+            # Fix permissions on media directory - make it read/write for everyone
             sudo chgrp -R media "$MEDIA_DIR"
-            sudo chmod -R g+w "$MEDIA_DIR"
+            # Set directories to 777 and files to 666 for maximum compatibility
+            find "$MEDIA_DIR" -type d -exec sudo chmod 777 {} \;
+            find "$MEDIA_DIR" -type f -exec sudo chmod 666 {} \;
             if sudo -u qbittorrent test -w "$MEDIA_DIR"; then
-                log_message SUCCESS "Media directory permissions fixed"
+                log_message SUCCESS "Media directory permissions fixed (777 for dirs, 666 for files)"
             else
                 log_message ERROR "Still cannot write to media directory - manual intervention may be needed"
             fi
         fi
     fi
+    
+    return 0
+}
+
+# Ensure media directory has maximum permissions for everyone
+ensure_media_permissions() {
+    log_message INFO "Ensuring media directory has maximum permissions for everyone..."
+    
+    if [[ ! -d "$MEDIA_DIR" ]]; then
+        log_message WARNING "Media directory does not exist: $MEDIA_DIR"
+        return 1
+    fi
+    
+    # Set ownership to current user and media group
+    sudo chown -R "$USER:media" "$MEDIA_DIR"
+    
+    # Set directories to 777 (read/write/execute for everyone)
+    find "$MEDIA_DIR" -type d -exec sudo chmod 777 {} \;
+    
+    # Set files to 666 (read/write for everyone)
+    find "$MEDIA_DIR" -type f -exec sudo chmod 666 {} \;
+    
+    log_message SUCCESS "Media directory permissions set to maximum (777 for dirs, 666 for files)"
+    log_message INFO "All users can now read, write, and execute in $MEDIA_DIR"
     
     return 0
 }
@@ -1496,6 +1529,7 @@ service_management() {
         echo "11. View Service Status"
         echo "12. View Service Logs"
         echo "13. Fix Media Permissions"
+        echo "14. Set Maximum Media Permissions (777/666)"
         echo "0. Back to Main Menu"
         echo ""
         
@@ -1562,6 +1596,9 @@ service_management() {
             13)
                 fix_emby_permissions || log_message ERROR "Failed to fix Emby permissions"
                 fix_qbittorrent_permissions || log_message ERROR "Failed to fix qBittorrent permissions"
+                ;;
+            14)
+                ensure_media_permissions || log_message ERROR "Failed to set maximum media permissions"
                 ;;
             0)
                 return 0
