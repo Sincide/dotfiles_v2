@@ -61,3 +61,6 @@ config/editors/kitty/theme-dynamic.conf
 config/wm/hypr/conf/colors.conf
 config/themes/gtk/gtk-3.0/gtk.css
 config/themes/gtk/gtk-4.0/gtk.css
+config/themes/gtk/gtk-3.0/settings.ini
+config/themes/gtk/gtk-4.0/settings.ini
+config/wm/hypr/cursor-theme.conf
