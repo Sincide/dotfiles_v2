@@ -19,6 +19,9 @@ readonly YELLOW='\033[0;33m'
 readonly BLUE='\033[0;34m'
 readonly NC='\033[0m' # No Color
 
+# Flags
+SKIP_CONFIRMATION=false
+
 # Initialize logging
 init_logging() {
     mkdir -p "$LOG_DIR"
@@ -150,6 +153,7 @@ Prerequisites installation script for dotfiles setup.
 
 OPTIONS:
     -h, --help          Show this help message
+    -y, --yes           Skip confirmation prompts (for automation)
     --log-dir DIR       Custom log directory (default: ~/dotfiles/logs)
     --dotfiles-dir DIR  Custom dotfiles directory (default: auto-detect)
 
@@ -174,6 +178,10 @@ parse_args() {
             -h|--help)
                 show_usage
                 exit 0
+                ;;
+            -y|--yes)
+                SKIP_CONFIRMATION=true
+                shift
                 ;;
             --log-dir)
                 if [[ -n "${2:-}" ]]; then
