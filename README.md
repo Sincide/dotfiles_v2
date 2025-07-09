@@ -37,10 +37,26 @@ A complete Hyprland + Material Design 3 setup with dynamic theming, real-time GP
 - AMD GPU (recommended for full monitoring features)
 
 ### Installation
+
+**⚠️ Important**: Clone to `dotfiles` directory (without v2) for correct path resolution:
+
 ```bash
-git clone https://github.com/yourusername/dotfiles.git ~/dotfiles
-cd ~/dotfiles
+git clone https://gitlab.com/marerm/dotfiles_v2.git dotfiles
+cd dotfiles
 ./install.sh
+```
+
+**Why this matters**: All scripts and configurations expect the directory to be named `dotfiles`. Even though the repository is called `dotfiles_v2`, cloning it to `dotfiles` ensures all path references work correctly.
+
+**Alternative methods** (if you prefer):
+```bash
+# Clone and rename
+git clone https://gitlab.com/marerm/dotfiles_v2.git dotfiles_v2
+mv dotfiles_v2 dotfiles
+
+# Or clone and symlink
+git clone https://gitlab.com/marerm/dotfiles_v2.git dotfiles_v2
+ln -s dotfiles_v2 dotfiles
 ```
 
 The **interactive installer** will guide you through:
