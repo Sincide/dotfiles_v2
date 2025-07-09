@@ -6,38 +6,38 @@
 # Configuration file for theme mappings
 THEME_CONFIG="$HOME/.config/dynamic-themes.conf"
 
-# Theme mappings - Updated for unified Material You theming with adw-gtk3
+# Theme mappings - Updated for unified Material You theming with adw-gtk3 from adw-gtk-theme package
 declare -A THEMES=(
-    # All wallpapers use adw-gtk3-dark with Material You colors from matugen
+    # All wallpapers use adw-gtk3 with Material You colors from matugen
     # Icons and cursors still vary by category for variety
     
     # Space wallpapers - Dark, sleek, futuristic themes
-    ["space_gtk"]="adw-gtk3-dark"
+    ["space_gtk"]="adw-gtk3"
     ["space_icons"]="Papirus-Dark"
     ["space_cursor"]="Bibata-Modern-Ice"
     
     # Nature wallpapers - Organic, natural themes  
-    ["nature_gtk"]="adw-gtk3-dark"
+    ["nature_gtk"]="adw-gtk3"
     ["nature_icons"]="Tela-circle-green"
     ["nature_cursor"]="Bibata-Modern-Amber"
     
     # Gaming wallpapers - High contrast, RGB themes
-    ["gaming_gtk"]="adw-gtk3-dark"
+    ["gaming_gtk"]="adw-gtk3"
     ["gaming_icons"]="Papirus"
     ["gaming_cursor"]="Bibata-Modern-Classic"
     
     # Minimal wallpapers - Clean, simple themes
-    ["minimal_gtk"]="adw-gtk3-dark"
-    ["minimal_icons"]="WhiteSur"
+    ["minimal_gtk"]="adw-gtk3"
+    ["minimal_icons"]="Papirus"
     ["minimal_cursor"]="Capitaine-Cursors"
     
     # Dark wallpapers - Pure dark themes
-    ["dark_gtk"]="adw-gtk3-dark"
+    ["dark_gtk"]="adw-gtk3"
     ["dark_icons"]="Papirus-Dark"
     ["dark_cursor"]="Bibata-Modern-Classic"
     
     # Abstract wallpapers - Colorful, artistic themes
-    ["abstract_gtk"]="adw-gtk3-dark"
+    ["abstract_gtk"]="adw-gtk3"
     ["abstract_icons"]="Papirus"
     ["abstract_cursor"]="Bibata-Modern-Amber"
 )
@@ -223,8 +223,8 @@ icons=Papirus
 cursor=Bibata-Modern-Classic
 
 [minimal]
-gtk=WhiteSur-Light
-icons=WhiteSur
+gtk=adw-gtk3
+icons=Papirus
 cursor=Capitaine-Cursors
 
 [dark]

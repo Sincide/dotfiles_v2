@@ -139,8 +139,22 @@ quick_start() {
     "$DOTFILES_DIR/scripts/setup/04-deploy-dotfiles.sh" --yes
     "$DOTFILES_DIR/scripts/setup/05-setup-theming.sh" --yes
     
+    # Set fish as default shell
+    log_section "Setting Up Fish Shell"
+    if command -v fish >/dev/null 2>&1; then
+        log_info "Setting fish as default shell..."
+        if chsh -s "$(which fish)"; then
+            log_success "Fish shell set as default"
+            log_info "Fish configuration deployed to ~/.config/fish/"
+        else
+            log_warning "Failed to set fish as default shell - you may need to run: chsh -s \$(which fish)"
+        fi
+    else
+        log_warning "Fish shell not found - it should be installed but may need a reload"
+    fi
+    
     log_success "Quick start installation completed!"
-    log_info "You can now log out and log back in to use Hyprland"
+    log_info "You can now log out and log back in to use Hyprland with Fish shell"
     log_info "Run '$0' again to install additional components"
 }
 

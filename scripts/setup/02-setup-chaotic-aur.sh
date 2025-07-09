@@ -136,7 +136,7 @@ test_pacman() {
 setup_chaotic_aur() {
     log_info "Setting up Chaotic-AUR repository..."
     log_info "🔄 Chaotic-AUR provides pre-built binaries for faster installations"
-    log_info "📦 This can reduce WhiteSur installation from 25 minutes to 3 minutes"
+    log_info "📦 This can reduce package installation times significantly"
     
     # Step 1: Fix broken configuration
     fix_broken_chaotic_aur
@@ -233,7 +233,7 @@ DESCRIPTION:
     binaries for AUR packages, significantly reducing installation times.
     
     Benefits:
-    - Faster installations (WhiteSur: 25min → 3min)
+    - Faster installations (pre-built binaries)
     - Reduced compilation load
     - Pre-compiled popular packages
 

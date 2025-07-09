@@ -177,8 +177,6 @@ install_additional_themes() {
     
     # High-quality themes to install
     local additional_themes=(
-        "whitesur-gtk-theme"
-        "whitesur-icon-theme"
         "orchis-theme"
         "tela-circle-icon-theme-all"
         "numix-circle-icon-theme-git"
@@ -378,7 +376,7 @@ OPTIONS:
 DESCRIPTION:
     This script sets up the complete dynamic theming system including:
     - Theming directories and wallpaper collection
-    - Additional high-quality themes (WhiteSur, Orchis, etc.)
+    - Additional high-quality themes (Orchis, etc.)
     - Theme restart utilities
     - GTK theme integration
     - Testing of the dynamic theme system

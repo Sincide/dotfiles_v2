@@ -49,8 +49,8 @@ This dotfiles setup features a **comprehensive dynamic theming system** that aut
 - **Colors**: High contrast for optimal gaming visibility
 
 ### ⭕ **Minimal** (Clean, Simple)
-- **GTK**: WhiteSur-Light (macOS-inspired, clean)
-- **Icons**: WhiteSur (minimal, elegant)
+- **GTK**: adw-gtk3 (Material You, clean)
+- **Icons**: Papirus (minimal, elegant)
 - **Cursor**: Capitaine-Cursors (macOS-like, clean)
 - **Colors**: Minimal palette, focus on usability
 
@@ -221,7 +221,7 @@ yay -S matugen
 pacman -S starship
 
 # Theme packages
-# (Graphite, Orchis, WhiteSur themes as needed)
+# (Graphite, Orchis themes as needed)
 ```
 
 ### Optional Enhancements

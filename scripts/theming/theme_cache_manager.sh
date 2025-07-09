@@ -18,7 +18,6 @@ declare -A THEME_DOWNLOADS=(
     ["Nordic"]="aur|nordic-theme|gtk"
     ["Orchis-Green-Dark"]="aur|orchis-theme|gtk"
     ["Ultimate-Dark"]="aur|arc-gtk-theme|gtk"
-    ["WhiteSur-Light"]="aur|whitesur-gtk-theme|gtk"
     ["Graphite-Dark"]="aur|arc-gtk-theme|gtk"
     ["Yaru-Colors"]="aur|yaru-colors-git|gtk"
     
@@ -26,7 +25,6 @@ declare -A THEME_DOWNLOADS=(
     ["Papirus-Dark"]="aur|papirus-icon-theme|icons"
     ["Papirus"]="aur|papirus-icon-theme|icons"
     ["Tela-circle-green"]="aur|tela-circle-icon-theme-green|icons"
-    ["WhiteSur"]="aur|whitesur-icon-theme|icons"
     ["Qogir-dark"]="aur|qogir-icon-theme|icons"
     ["Numix-Circle"]="aur|numix-circle-icon-theme-git|icons"
     
