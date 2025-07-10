@@ -260,6 +260,7 @@ get_development_packages() {
     local packages=(
         # Programming languages
         "python"
+        "python-pytz"
         #"python-pip"
         "nodejs"
         "npm"
