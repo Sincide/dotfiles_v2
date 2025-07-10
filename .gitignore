@@ -12,6 +12,11 @@
 .DS_Store
 Thumbs.db
 
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
 # Local development files
 .env
 .env.local
