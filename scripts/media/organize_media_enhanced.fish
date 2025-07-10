@@ -371,11 +371,18 @@ if test $preview -eq 1; or test $dryrun -eq 1
 else
     for f in $found_files
         debug_log "Moving: $f -> $tmp_dir"
-        if mv -vn "$f" "$tmp_dir"
+        # Try normal move first, then sudo if needed
+        if mv -vn "$f" "$tmp_dir" 2>/dev/null
             set moved 1
             debug_log "✅ Successfully moved: $f"
         else
-            debug_log "❌ Failed to move: $f"
+            debug_log "Permission denied, trying with sudo: $f"
+            if sudo mv -vn "$f" "$tmp_dir" 2>/dev/null
+                set moved 1
+                debug_log "✅ Successfully moved with sudo: $f"
+            else
+                debug_log "❌ Failed to move: $f"
+            end
         end
     end
 end
@@ -574,6 +581,8 @@ if test (count $tv_files) -gt 0
         --action $action \
         --conflict auto \
         --db TheTVDB \
+        --q "Resident Alien" \
+        -non-strict \
         --format "TV Shows/{n}/Season {s}/{n} - {s00e00} - {t}" \
         --log-file "$logfile" \
         --apply prune
@@ -706,7 +715,7 @@ function fix_media_ownership
     end
     
     debug_log "Fixing ownership for media files and directories..."
-    # Change ownership to current user and media group
+    # Change ownership to current user and media group (using sudo)
     set ownership_fixed (find "$root_dir" -type f \( \
         -name "*.mkv" -o -name "*.mp4" -o -name "*.avi" -o -name "*.mov" -o \
         -name "*.wmv" -o -name "*.flv" -o -name "*.webm" -o -name "*.m4v" -o \
@@ -714,9 +723,9 @@ function fix_media_ownership
         -name "*.mts" -o -name "*.srt" -o -name "*.sub" -o -name "*.ass" -o \
         -name "*.ssa" -o -name "*.vtt" -o -name "*.mp3" -o -name "*.flac" -o \
         -name "*.m4a" -o -name "*.aac" -o -name "*.ogg" -o -name "*.wav" \
-    \) -exec chown $USER:media {} \; -print | wc -l)
+    \) -exec sudo chown $USER:media {} \; -print | wc -l)
     
-    set dir_ownership_fixed (find "$root_dir" -type d -exec chown $USER:media {} \; -print | wc -l)
+    set dir_ownership_fixed (find "$root_dir" -type d -exec sudo chown $USER:media {} \; -print | wc -l)
     
     notify "✅ Fixed ownership: $ownership_fixed files, $dir_ownership_fixed directories"
     debug_log "Media ownership fixed: $ownership_fixed files, $dir_ownership_fixed directories"
@@ -740,10 +749,10 @@ function fix_media_permissions
         -name "*.mts" -o -name "*.srt" -o -name "*.sub" -o -name "*.ass" -o \
         -name "*.ssa" -o -name "*.vtt" -o -name "*.mp3" -o -name "*.flac" -o \
         -name "*.m4a" -o -name "*.aac" -o -name "*.ogg" -o -name "*.wav" \
-    \) -exec chmod 666 {} \; -print | wc -l)
+    \) -exec sudo chmod 666 {} \; -print | wc -l)
     
     debug_log "Setting 777 permissions for directories (read/write/execute for everyone)..."
-    set dirs_fixed (find "$root_dir" -type d -exec chmod 777 {} \; -print | wc -l)
+    set dirs_fixed (find "$root_dir" -type d -exec sudo chmod 777 {} \; -print | wc -l)
     
     notify "✅ Fixed permissions: $media_files_fixed files (666), $dirs_fixed directories (777)"
     debug_log "Media permissions fixed: $media_files_fixed files (666), $dirs_fixed directories (777)"
