@@ -242,7 +242,6 @@ manage_user_service() {
 get_system_services() {
     cat << 'EOF'
 emby-server:Media server for movies, TV shows, music, and photos
-qbittorrent-nox:Headless torrent client with web interface (port 9090)
 libvirtd:KVM/QEMU virtualization daemon
 docker:Container platform daemon
 NetworkManager:Network connection management
@@ -255,7 +254,7 @@ get_user_services() {
 ollama:Local AI platform (user service)
 pipewire-pulse:PipeWire PulseAudio replacement
 wireplumber:PipeWire session manager
-qbittorrent-nox:Torrent client (user control wrapper, port 9090)
+qbittorrent-nox:Torrent client (user service, port 9090)
 EOF
 }
 
@@ -306,14 +305,22 @@ enable_essential_services() {
 enable_media_services() {
     log_section "Enabling Media Services"
     
-    local media_services=(
+    local media_system_services=(
         "emby-server:Media server"
+    )
+    
+    local media_user_services=(
         "qbittorrent-nox:Torrent client"
     )
     
-    for service_info in "${media_services[@]}"; do
+    for service_info in "${media_system_services[@]}"; do
         IFS=':' read -r service description <<< "$service_info"
         manage_system_service "$service" "enable" "$description"
+    done
+    
+    for service_info in "${media_user_services[@]}"; do
+        IFS=':' read -r service description <<< "$service_info"
+        manage_user_service "$service" "enable" "$description"
     done
 }
 

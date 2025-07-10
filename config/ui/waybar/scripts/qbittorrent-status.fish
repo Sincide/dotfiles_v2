@@ -5,7 +5,7 @@
 
 set -l api_url "http://127.0.0.1:9090/api/v2"
 set -l username "admin"
-set -l password "adminadmin"
+set -l password "admin"
 
 # Function to format bytes
 function format_bytes
@@ -27,7 +27,7 @@ function format_bytes
 end
 
 # Check if qbittorrent-nox is running
-if not systemctl is-active --quiet qbittorrent-nox.service
+if not systemctl --user is-active --quiet qbittorrent-nox.service
     echo "⚠️ qBT: OFF"
     exit 0
 end

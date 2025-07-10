@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # qBittorrent-nox Setup Script
-# Sets up qBittorrent headless client with proper systemd service
+# Sets up qBittorrent headless client with user systemd service
 
 set -euo pipefail
 
@@ -56,109 +56,34 @@ check_qbittorrent_installed() {
     log_success "qbittorrent-nox is installed"
 }
 
-# Create qbittorrent system user and group
-create_qbittorrent_user() {
-    log_info "Creating qbittorrent system user and group..."
+# Clean up any old system service and users
+cleanup_old_system_setup() {
+    log_info "Cleaning up old system service setup..."
     
-    # Check for existing qBittorrent users (common names: qbt, qbittorrent)
-    local existing_qbt_user=""
-    if getent passwd qbittorrent >/dev/null 2>&1; then
-        existing_qbt_user="qbittorrent"
-        log_info "Found existing qbittorrent user"
-    elif getent passwd qbt >/dev/null 2>&1; then
-        existing_qbt_user="qbt"
-        log_info "Found existing qbt user"
+    # Stop and disable old system service if it exists
+    if systemctl list-unit-files | grep -q "^qbittorrent-nox.service"; then
+        log_info "Found old system service, cleaning up..."
+        systemctl stop qbittorrent-nox.service 2>/dev/null || true
+        systemctl disable qbittorrent-nox.service 2>/dev/null || true
+        log_success "Cleaned up old system service"
     fi
     
-    # Create group if it doesn't exist
-    if ! getent group qbittorrent >/dev/null 2>&1; then
-        sudo groupadd -r qbittorrent
-        log_success "Created qbittorrent group"
-    else
-        log_info "qbittorrent group already exists"
-    fi
-    
-    # Create user if it doesn't exist, or ensure existing user is in qbittorrent group
-    if ! getent passwd qbittorrent >/dev/null 2>&1; then
-        if [[ -n "$existing_qbt_user" ]] && [[ "$existing_qbt_user" != "qbittorrent" ]]; then
-            log_info "Adding existing user $existing_qbt_user to qbittorrent group"
-            sudo usermod -a -G qbittorrent "$existing_qbt_user"
-            # Also create a qbittorrent user for consistency
-            sudo useradd -r -g qbittorrent -d /var/lib/qbittorrent -s /usr/bin/nologin -c "qBittorrent service user" qbittorrent
-            log_success "Created qbittorrent user and added $existing_qbt_user to group"
-        else
-            sudo useradd -r -g qbittorrent -d /var/lib/qbittorrent -s /usr/bin/nologin -c "qBittorrent service user" qbittorrent
-            log_success "Created qbittorrent user"
+    # Remove old user wrapper service if it exists
+    if [[ -f "$HOME/.config/systemd/user/qbittorrent-nox.service" ]]; then
+        local service_content=$(cat "$HOME/.config/systemd/user/qbittorrent-nox.service")
+        if [[ "$service_content" =~ "sudo" ]]; then
+            log_info "Found old user wrapper service, removing..."
+            systemctl --user stop qbittorrent-nox.service 2>/dev/null || true
+            systemctl --user disable qbittorrent-nox.service 2>/dev/null || true
+            rm -f "$HOME/.config/systemd/user/qbittorrent-nox.service"
+            log_success "Removed old user wrapper service"
         fi
-    else
-        log_info "qbittorrent user already exists"
     fi
 }
 
-# Create working directory with proper permissions
-setup_working_directory() {
-    log_info "Setting up qBittorrent working directory..."
-    
-    local work_dir="/var/lib/qbittorrent"
-    
-    # Create directory if it doesn't exist
-    if [[ ! -d "$work_dir" ]]; then
-        sudo mkdir -p "$work_dir"
-        log_success "Created $work_dir"
-    else
-        log_info "Working directory already exists"
-    fi
-    
-    # Always ensure proper ownership and permissions (fixes conflicts with existing users)
-    log_info "Ensuring proper ownership for qBittorrent service..."
-    sudo chown -R qbittorrent:qbittorrent "$work_dir"
-    sudo chmod 755 "$work_dir"
-    log_success "Set ownership and permissions for $work_dir"
-    
-    # Create config directory
-    local config_dir="$work_dir/.config/qBittorrent"
-    if [[ ! -d "$config_dir" ]]; then
-        sudo mkdir -p "$config_dir"
-        log_success "Created config directory"
-    fi
-    
-    # Ensure config directory has correct ownership
-    sudo chown -R qbittorrent:qbittorrent "$config_dir"
-    sudo chmod 755 "$config_dir"
-    log_success "Set config directory permissions"
-}
-
-# Create systemd service file
-create_systemd_service() {
-    log_info "Creating qBittorrent systemd service..."
-    
-    local service_file="/etc/systemd/system/qbittorrent-nox.service"
-    
-    # Create service file
-    sudo tee "$service_file" > /dev/null << 'EOF'
-[Unit]
-Description=qBittorrent-nox service
-After=network.target
-
-[Service]
-User=qbittorrent
-Group=qbittorrent
-ExecStart=/usr/bin/qbittorrent-nox
-WorkingDirectory=/var/lib/qbittorrent
-Restart=on-failure
-TimeoutStopSec=30
-KillMode=process
-
-[Install]
-WantedBy=multi-user.target
-EOF
-    
-    log_success "Created systemd service file"
-}
-
-# Create user service link for convenience
-create_user_service_link() {
-    log_info "Creating user service link..."
+# Create user systemd service
+create_user_service() {
+    log_info "Creating qBittorrent user service..."
     
     local user_service_dir="$HOME/.config/systemd/user"
     local user_service_file="$user_service_dir/qbittorrent-nox.service"
@@ -166,97 +91,45 @@ create_user_service_link() {
     # Create user systemd directory if it doesn't exist
     mkdir -p "$user_service_dir"
     
-    # Create user service file that starts the system service
+    # Create proper user service file
     cat > "$user_service_file" << 'EOF'
 [Unit]
-Description=qBittorrent-nox (User Control)
+Description=qBittorrent-nox service
 After=network.target
 
 [Service]
-Type=oneshot
-ExecStart=/usr/bin/sudo /usr/bin/systemctl start qbittorrent-nox.service
-ExecStop=/usr/bin/sudo /usr/bin/systemctl stop qbittorrent-nox.service
-RemainAfterExit=yes
+ExecStart=/usr/bin/qbittorrent-nox --webui-port=9090
+WorkingDirectory=%h/Downloads
+Restart=on-failure
+TimeoutStopSec=30
+KillMode=process
 
 [Install]
 WantedBy=default.target
 EOF
     
-    log_success "Created user service link"
-}
-
-# Setup sudo permissions for service control
-setup_sudo_permissions() {
-    log_info "Setting up sudo permissions for qBittorrent service control..."
-    
-    local sudoers_file="/etc/sudoers.d/qbittorrent-$(whoami)"
-    
-    # Create sudoers file for qbittorrent service control
-    sudo tee "$sudoers_file" > /dev/null << EOF
-# Allow $(whoami) to control qbittorrent-nox service without password
-$(whoami) ALL=(ALL) NOPASSWD: /usr/bin/systemctl start qbittorrent-nox.service
-$(whoami) ALL=(ALL) NOPASSWD: /usr/bin/systemctl stop qbittorrent-nox.service
-$(whoami) ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart qbittorrent-nox.service
-$(whoami) ALL=(ALL) NOPASSWD: /usr/bin/systemctl status qbittorrent-nox.service
-$(whoami) ALL=(ALL) NOPASSWD: /usr/bin/systemctl enable qbittorrent-nox.service
-$(whoami) ALL=(ALL) NOPASSWD: /usr/bin/systemctl disable qbittorrent-nox.service
-EOF
-    
-    log_success "Created sudo permissions for service control"
-}
-
-# Enable and start the service
-enable_and_start_service() {
-    log_info "Enabling and starting qBittorrent service..."
-    
-    # Reload systemd
-    sudo systemctl daemon-reload
-    
-    # Enable the service
-    sudo systemctl enable qbittorrent-nox.service
-    log_success "Enabled qbittorrent-nox.service"
-    
-    # Start the service
-    sudo systemctl start qbittorrent-nox.service
-    
-    # Check if service started successfully
-    if sudo systemctl is-active --quiet qbittorrent-nox.service; then
-        log_success "qBittorrent service started successfully"
-    else
-        log_warning "qBittorrent service failed to start. Check logs with: journalctl -u qbittorrent-nox.service"
-    fi
-}
-
-# Setup web UI access information
-show_access_info() {
-    log_section "qBittorrent Setup Complete"
-    
-    echo "qBittorrent Web UI Access:" | tee -a "$LOG_FILE"
-    echo "  URL: http://localhost:9090" | tee -a "$LOG_FILE"
-    echo "  Default Username: admin" | tee -a "$LOG_FILE"
-    echo "  Default Password: adminadmin" | tee -a "$LOG_FILE"
-    echo "" | tee -a "$LOG_FILE"
-    echo "Service Management:" | tee -a "$LOG_FILE"
-    echo "  Start:   sudo systemctl start qbittorrent-nox.service" | tee -a "$LOG_FILE"
-    echo "  Stop:    sudo systemctl stop qbittorrent-nox.service" | tee -a "$LOG_FILE"
-    echo "  Restart: sudo systemctl restart qbittorrent-nox.service" | tee -a "$LOG_FILE"
-    echo "  Status:  sudo systemctl status qbittorrent-nox.service" | tee -a "$LOG_FILE"
-    echo "  Logs:    journalctl -u qbittorrent-nox.service -f" | tee -a "$LOG_FILE"
-    echo "" | tee -a "$LOG_FILE"
-    echo "⚠️  Remember to change the default password after first login!" | tee -a "$LOG_FILE"
+    log_success "Created user service file"
 }
 
 # Setup qBittorrent configuration
 setup_qbittorrent_config() {
     log_info "Setting up qBittorrent configuration..."
     
-    local config_file="/var/lib/qbittorrent/.config/qBittorrent/qBittorrent.conf"
+    local config_dir="$HOME/.config/qBittorrent"
+    local config_file="$config_dir/qBittorrent.conf"
+    
+    # Create config directory
+    mkdir -p "$config_dir"
+    
+    # Create downloads directory
+    mkdir -p "$HOME/Downloads/qBittorrent"
+    mkdir -p "$HOME/Downloads/qBittorrent/temp"
     
     # Create initial configuration with port 9090
-    sudo tee "$config_file" > /dev/null << 'EOF'
+    cat > "$config_file" << 'EOF'
 [BitTorrent]
-Session\DefaultSavePath=/var/lib/qbittorrent/downloads
-Session\TempPath=/var/lib/qbittorrent/temp
+Session\DefaultSavePath=/home/martin/Downloads/qBittorrent
+Session\TempPath=/home/martin/Downloads/qBittorrent/temp
 
 [Core]
 AutoDeleteAddedTorrentFile=Never
@@ -277,8 +150,8 @@ Bittorrent\PeX=true
 Bittorrent\uTP=true
 Connection\PortRangeMin=6881
 Connection\UPnP=true
-Downloads\SavePath=/var/lib/qbittorrent/downloads
-Downloads\TempPath=/var/lib/qbittorrent/temp
+Downloads\SavePath=/home/martin/Downloads/qBittorrent
+Downloads\TempPath=/home/martin/Downloads/qBittorrent/temp
 General\Locale=
 Queueing\MaxActiveDownloads=3
 Queueing\MaxActiveTorrents=5
@@ -306,20 +179,6 @@ WebUI\UseUPnP=false
 WebUI\Username=admin
 EOF
     
-    # Set proper ownership
-    sudo chown qbittorrent:qbittorrent "$config_file"
-    sudo chmod 644 "$config_file"
-    
-    # Create download directories
-    sudo mkdir -p "/var/lib/qbittorrent/downloads"
-    sudo mkdir -p "/var/lib/qbittorrent/temp"
-    
-    # Ensure all directories have correct ownership (fixes any existing ownership conflicts)
-    sudo chown -R qbittorrent:qbittorrent "/var/lib/qbittorrent/downloads"
-    sudo chown -R qbittorrent:qbittorrent "/var/lib/qbittorrent/temp"
-    sudo chmod 755 "/var/lib/qbittorrent/downloads"
-    sudo chmod 755 "/var/lib/qbittorrent/temp"
-    
     log_success "Created qBittorrent configuration with port 9090"
 }
 
@@ -328,33 +187,54 @@ check_port_conflicts() {
     log_info "Checking for port conflicts on 9090..."
     
     if netstat -tuln 2>/dev/null | grep -q ":9090 "; then
-        log_warning "Port 9090 is already in use. You may need to configure qBittorrent to use a different port."
-        log_info "To change port: Web UI → Tools → Options → Web UI → Port"
+        log_warning "Port 9090 is already in use. You may need to stop the current service first."
+        log_info "Current processes using port 9090:"
+        netstat -tulpn 2>/dev/null | grep ":9090 " || true
     else
         log_success "Port 9090 is available"
     fi
 }
 
-# Final ownership verification and fix
-verify_and_fix_ownership() {
-    log_info "Performing final ownership verification..."
+# Enable and start the user service
+enable_and_start_service() {
+    log_info "Enabling and starting qBittorrent user service..."
     
-    local work_dir="/var/lib/qbittorrent"
+    # Reload systemd user daemon
+    systemctl --user daemon-reload
     
-    # Check if directory exists and get its owner
-    if [[ -d "$work_dir" ]]; then
-        local current_owner=$(stat -c '%U' "$work_dir")
-        if [[ "$current_owner" != "qbittorrent" ]]; then
-            log_warning "Directory owned by '$current_owner', fixing ownership..."
-            sudo chown -R qbittorrent:qbittorrent "$work_dir"
-            log_success "Fixed ownership of $work_dir"
-        else
-            log_success "Directory ownership is correct"
-        fi
+    # Enable the service
+    systemctl --user enable qbittorrent-nox.service
+    log_success "Enabled qbittorrent-nox user service"
+    
+    # Start the service
+    systemctl --user start qbittorrent-nox.service
+    
+    # Check if service started successfully
+    if systemctl --user is-active --quiet qbittorrent-nox.service; then
+        log_success "qBittorrent user service started successfully"
     else
-        log_error "Working directory $work_dir does not exist"
-        return 1
+        log_warning "qBittorrent service failed to start. Check logs with: journalctl --user -u qbittorrent-nox.service"
     fi
+}
+
+# Setup web UI access information
+show_access_info() {
+    log_section "qBittorrent Setup Complete"
+    
+    echo "qBittorrent Web UI Access:" | tee -a "$LOG_FILE"
+    echo "  URL: http://localhost:9090" | tee -a "$LOG_FILE"
+    echo "  Default Username: admin" | tee -a "$LOG_FILE"
+    echo "  Default Password: Check service logs for auto-generated password" | tee -a "$LOG_FILE"
+    echo "" | tee -a "$LOG_FILE"
+    echo "Service Management:" | tee -a "$LOG_FILE"
+    echo "  Start:   systemctl --user start qbittorrent-nox.service" | tee -a "$LOG_FILE"
+    echo "  Stop:    systemctl --user stop qbittorrent-nox.service" | tee -a "$LOG_FILE"
+    echo "  Restart: systemctl --user restart qbittorrent-nox.service" | tee -a "$LOG_FILE"
+    echo "  Status:  systemctl --user status qbittorrent-nox.service" | tee -a "$LOG_FILE"
+    echo "  Logs:    journalctl --user -u qbittorrent-nox.service -f" | tee -a "$LOG_FILE"
+    echo "" | tee -a "$LOG_FILE"
+    echo "⚠️  Get the auto-generated password from logs:" | tee -a "$LOG_FILE"
+    echo "   journalctl --user -u qbittorrent-nox.service | grep password" | tee -a "$LOG_FILE"
 }
 
 # Main execution
@@ -365,14 +245,10 @@ main() {
     
     check_root
     check_qbittorrent_installed
-    create_qbittorrent_user
-    setup_working_directory
+    cleanup_old_system_setup
     setup_qbittorrent_config
-    create_systemd_service
-    create_user_service_link
-    setup_sudo_permissions
+    create_user_service
     check_port_conflicts
-    verify_and_fix_ownership
     enable_and_start_service
     show_access_info
     

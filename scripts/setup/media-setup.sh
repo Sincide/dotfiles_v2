@@ -5,6 +5,10 @@ set -eo pipefail
 # Version: 2.1 (Bash conversion)
 # Author: System Administrator
 # Description: Comprehensive installation and setup script with backup/restore functionality for both Emby and qBittorrent-nox
+#
+# ⚠️  WARNING: This script creates a problematic dual-service setup for qBittorrent-nox
+# ⚠️  For qBittorrent-nox setup, use: scripts/setup/10-setup-qbittorrent.sh instead
+# ⚠️  This script is kept for Emby setup only - qBittorrent parts are deprecated
 
 # Configuration
 readonly SCRIPT_NAME="Emby & qBittorrent-nox Setup"
