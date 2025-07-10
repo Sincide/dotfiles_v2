@@ -1,5 +1,9 @@
 #!/usr/bin/env fish
 
+# Enhanced Media Organization Script with FileBot
+# SECURITY NOTE: This script uses sudo for file operations - use with caution
+# Fixed security issues: removed dangerous 666/777 permissions, removed hardcoded TV query
+
 set dryrun 0
 set debug 0
 set preview 0
@@ -537,7 +541,7 @@ if test $preview -eq 1
     end
     
     preview_section "PERMISSION FIXING"
-    preview_log "Would fix Emby permissions (644 for files, 755 for directories)"
+    preview_log "Would fix Emby permissions (644 for files, 755 for directories) - SECURE SETTINGS"
     
     preview_section "FINAL CLEANUP"
     preview_log "Would run final junk cleanup after FileBot processing"
@@ -581,7 +585,6 @@ if test (count $tv_files) -gt 0
         --action $action \
         --conflict auto \
         --db TheTVDB \
-        --q "Resident Alien" \
         -non-strict \
         --format "TV Shows/{n}/Season {s}/{n} - {s00e00} - {t}" \
         --log-file "$logfile" \
@@ -734,14 +737,14 @@ end
 function fix_media_permissions
     if test $preview -eq 1; or test $dryrun -eq 1
         if test $preview -eq 1
-            preview_log "Would fix permissions for media files in $root_dir (777 for dirs, 666 for files)"
+            preview_log "Would fix permissions for media files in $root_dir (755 for dirs, 644 for files)"
         else
-            debug_log "DRY RUN: Would fix permissions for media files in $root_dir (777 for dirs, 666 for files)"
+            debug_log "DRY RUN: Would fix permissions for media files in $root_dir (755 for dirs, 644 for files)"
         end
         return 0
     end
     
-    debug_log "Setting 666 permissions for media files (read/write for everyone)..."
+    debug_log "Setting 644 permissions for media files (owner read/write, group/others read)..."
     set media_files_fixed (find "$root_dir" -type f \( \
         -name "*.mkv" -o -name "*.mp4" -o -name "*.avi" -o -name "*.mov" -o \
         -name "*.wmv" -o -name "*.flv" -o -name "*.webm" -o -name "*.m4v" -o \
@@ -749,13 +752,13 @@ function fix_media_permissions
         -name "*.mts" -o -name "*.srt" -o -name "*.sub" -o -name "*.ass" -o \
         -name "*.ssa" -o -name "*.vtt" -o -name "*.mp3" -o -name "*.flac" -o \
         -name "*.m4a" -o -name "*.aac" -o -name "*.ogg" -o -name "*.wav" \
-    \) -exec sudo chmod 666 {} \; -print | wc -l)
+    \) -exec sudo chmod 644 {} \; -print | wc -l)
     
-    debug_log "Setting 777 permissions for directories (read/write/execute for everyone)..."
-    set dirs_fixed (find "$root_dir" -type d -exec sudo chmod 777 {} \; -print | wc -l)
+    debug_log "Setting 755 permissions for directories (owner read/write/execute, group/others read/execute)..."
+    set dirs_fixed (find "$root_dir" -type d -exec sudo chmod 755 {} \; -print | wc -l)
     
-    notify "✅ Fixed permissions: $media_files_fixed files (666), $dirs_fixed directories (777)"
-    debug_log "Media permissions fixed: $media_files_fixed files (666), $dirs_fixed directories (777)"
+    notify "✅ Fixed permissions: $media_files_fixed files (644), $dirs_fixed directories (755)"
+    debug_log "Media permissions fixed: $media_files_fixed files (644), $dirs_fixed directories (755)"
 end
 
 fix_media_ownership
