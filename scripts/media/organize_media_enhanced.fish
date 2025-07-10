@@ -8,26 +8,90 @@ set dryrun 0
 set debug 0
 set preview 0
 
-# Parse command line arguments
-for arg in $argv
-    switch $arg
-        case "--dry-run"
-            set dryrun 1
-        case "--debug"
-            set debug 1
-        case "--preview"
-            set preview 1
-            set dryrun 1  # Preview implies dry run
-        case "*"
-            echo "❌ Unknown argument: $arg"
-            echo "Usage: $argv[0] [--dry-run] [--debug] [--preview]"
-            exit 1
+# Validate and parse command line arguments
+function validate_arguments
+    for arg in $argv
+        switch $arg
+            case "--dry-run"
+                set dryrun 1
+                debug_log "Dry run mode enabled"
+            case "--debug"
+                set debug 1
+                debug_log "Debug mode enabled"
+            case "--preview"
+                set preview 1
+                set dryrun 1  # Preview implies dry run
+                debug_log "Preview mode enabled (includes dry run)"
+            case "--help" "-h"
+                echo "Enhanced Media Organization Script"
+                echo ""
+                echo "Usage: $argv[0] [OPTIONS]"
+                echo ""
+                echo "Options:"
+                echo "  --dry-run    Test mode - FileBot tests but doesn't move files"
+                echo "  --debug      Enable detailed debug logging"
+                echo "  --preview    Show what would happen without making any changes"
+                echo "  --help, -h   Show this help message"
+                echo ""
+                echo "Examples:"
+                echo "  $argv[0] --preview              # See what would happen"
+                echo "  $argv[0] --dry-run --debug      # Test run with debug info"
+                echo "  $argv[0]                        # Normal execution"
+                exit 0
+            case "--*"
+                echo "❌ Unknown option: $arg"
+                echo "Use --help for usage information"
+                exit 1
+            case "*"
+                echo "❌ Invalid argument: $arg"
+                echo "Use --help for usage information"
+                exit 1
+        end
     end
 end
 
+# Parse and validate arguments
+validate_arguments $argv
+
+# Configuration - can be customized
 set root_dir "/mnt/Media"
 set tmp_dir "$root_dir/.staging"
 set logfile "$HOME/filebot.log"
+
+# Configuration validation
+function validate_config
+    debug_log "Validating configuration..."
+    
+    # Validate root_dir is an absolute path
+    if not string match -q "/*" "$root_dir"
+        echo "❌ Error: root_dir must be an absolute path: $root_dir"
+        return 1
+    end
+    
+    # Validate tmp_dir is within root_dir or absolute
+    if not string match -q "/*" "$tmp_dir"; and not string match -q "$root_dir/*" "$tmp_dir"
+        echo "❌ Error: tmp_dir must be absolute or within root_dir: $tmp_dir"
+        return 1
+    end
+    
+    # Validate logfile directory exists or can be created
+    set log_dir (dirname "$logfile")
+    if not test -d "$log_dir"
+        if not mkdir -p "$log_dir" 2>/dev/null
+            echo "❌ Error: Cannot create log directory: $log_dir"
+            return 1
+        end
+    end
+    
+    debug_log "Configuration validation completed"
+    return 0
+end
+
+# Validate configuration
+if not validate_config
+    echo "❌ Configuration validation failed. Exiting."
+    exit 1
+end
 
 function log
     echo (date "+%F %T")" – $argv" >> $logfile
@@ -111,8 +175,87 @@ end
 
 debug_log "Dependency check completed. Missing libs: $missing_libs"
 
+# Environment validation function
+function validate_environment
+    debug_log "Validating environment..."
+    
+    # Check if root directory exists and is accessible
+    if not test -d "$root_dir"
+        echo "❌ Error: Root directory does not exist: $root_dir"
+        log "ERROR: Root directory does not exist: $root_dir"
+        return 1
+    end
+    
+    if not test -r "$root_dir"
+        echo "❌ Error: Root directory is not readable: $root_dir"
+        log "ERROR: Root directory is not readable: $root_dir"
+        return 1
+    end
+    
+    if not test -w "$root_dir"
+        echo "❌ Error: Root directory is not writable: $root_dir"
+        log "ERROR: Root directory is not writable: $root_dir"
+        return 1
+    end
+    
+    # Check available disk space (warn if less than 1GB)
+    set available_space (df "$root_dir" | tail -1 | awk '{print $4}')
+    if test $available_space -lt 1000000
+        echo "⚠️  Warning: Low disk space in $root_dir ($available_space KB available)"
+        log "WARNING: Low disk space in $root_dir ($available_space KB available)"
+    end
+    
+    debug_log "Environment validation completed successfully"
+    return 0
+end
+
+# Safe file move function with error handling
+function safe_move_file
+    set -l source "$argv[1]"
+    set -l dest_dir "$argv[2]"
+    
+    if not test -f "$source"
+        debug_log "❌ Error: Source file does not exist: $source"
+        return 1
+    end
+    
+    if not test -d "$dest_dir"
+        debug_log "❌ Error: Destination directory does not exist: $dest_dir"
+        return 1
+    end
+    
+    set -l dest_file "$dest_dir/"(basename "$source")
+    
+    # Check if destination file already exists
+    if test -f "$dest_file"
+        debug_log "⚠️  Warning: Destination file already exists, skipping: $dest_file"
+        return 2
+    end
+    
+    # Try normal move first
+    if mv "$source" "$dest_dir" 2>/dev/null
+        debug_log "✅ Successfully moved: $source -> $dest_dir"
+        return 0
+    else
+        debug_log "❌ Permission denied, trying with sudo: $source"
+        if sudo mv "$source" "$dest_dir" 2>&1
+            debug_log "✅ Successfully moved with sudo: $source -> $dest_dir"
+            return 0
+        else
+            debug_log "❌ Failed to move even with sudo: $source"
+            return 1
+        end
+    end
+end
+
 # Init
 log "Enhanced media organization starting..."
+
+# Validate environment before proceeding
+if not validate_environment
+    echo "❌ Environment validation failed. Exiting."
+    exit 1
+end
 if test $preview -eq 0; and test $dryrun -eq 0
     mkdir -p $tmp_dir
     debug_log "Created staging directory: $tmp_dir"
@@ -122,7 +265,7 @@ end
 
 # Enhanced junk file cleanup function
 function cleanup_junk_files
-    set junk_count 0
+    set -l junk_count 0
     
     preview_section "JUNK FILE CLEANUP"
     
@@ -142,9 +285,11 @@ function cleanup_junk_files
             else
                 debug_log "Deleting junk file: $junk"
                 # Try normal delete first, then sudo if needed
-                if not rm -f "$junk" 2>/dev/null
+                if not rm -f "$junk" 2>&1
                     debug_log "Permission denied, trying with sudo: $junk"
-                    sudo rm -f "$junk" 2>/dev/null
+                    if not sudo rm -f "$junk" 2>&1
+                        debug_log "❌ Failed to delete even with sudo: $junk"
+                    end
                 end
             end
             set junk_count (math "$junk_count + 1")
@@ -167,9 +312,11 @@ function cleanup_junk_files
             else
                 debug_log "Deleting junk file: $junk"
                 # Try normal delete first, then sudo if needed
-                if not rm -f "$junk" 2>/dev/null
+                if not rm -f "$junk" 2>&1
                     debug_log "Permission denied, trying with sudo: $junk"
-                    sudo rm -f "$junk" 2>/dev/null
+                    if not sudo rm -f "$junk" 2>&1
+                        debug_log "❌ Failed to delete even with sudo: $junk"
+                    end
                 end
             end
             set junk_count (math "$junk_count + 1")
@@ -192,18 +339,20 @@ function cleanup_junk_files
             end
         else
             debug_log "Deleting small text file: $small_file"
-            rm -f "$small_file"
+            if not rm -f "$small_file" 2>&1
+                debug_log "❌ Failed to delete small text file: $small_file"
+            end
         end
         set junk_count (math "$junk_count + 1")
     end
     
     notify "🗑️  Found $junk_count junk files"
-    return $junk_count
+    echo $junk_count
 end
 
 # Enhanced directory cleanup function  
 function cleanup_empty_directories
-    set dir_count 0
+    set -l dir_count 0
     
     preview_section "DIRECTORY CLEANUP"
     
@@ -228,14 +377,16 @@ function cleanup_empty_directories
                 end
             else
                 debug_log "Deleting empty directory: $empty_dir"
-                rmdir "$empty_dir" 2>/dev/null
+                if not rmdir "$empty_dir" 2>&1
+                    debug_log "❌ Failed to delete empty directory: $empty_dir"
+                end
             end
             set dir_count (math "$dir_count + 1")
         end
     end
     
     notify "📁 Found $dir_count empty directories"
-    return $dir_count
+    echo $dir_count
 end
 
 # Enhanced subtitle matching function
@@ -314,12 +465,10 @@ function match_subtitles_to_video
 end
 
 # Run initial junk cleanup
-cleanup_junk_files
-set junk_files_found $status
+set junk_files_found (cleanup_junk_files)
 
 # Run directory cleanup after junk removal
-cleanup_empty_directories  
-set empty_dirs_found $status
+set empty_dirs_found (cleanup_empty_directories)
 
 # Find and move new media files (min size 150MB) and subtitle files (any size)
 debug_section "SEARCHING FOR MEDIA FILES"
@@ -331,30 +480,30 @@ preview_section "MEDIA FILE DISCOVERY"
 debug_log "Searching for media files in: $root_dir (maxdepth 4)"
 debug_log "Excluding paths: Movies/*, TV Shows/*, $tmp_dir/*"
 
-# Find large media files (150MB+)
-for f in (find $root_dir -mindepth 1 -maxdepth 4 \
-    \( -iname "*.mkv" -o -iname "*.mp4" -o -iname "*.avi" -o -iname "*.mov" \
-     -o -iname "*.m4v" -o -iname "*.wmv" -o -iname "*.flv" -o -iname "*.webm" \
-     -o -iname "*.mpg" -o -iname "*.mpeg" -o -iname "*.ts" -o -iname "*.m2ts" \
-     -o -iname "*.mts" -o -iname "*.flac" -o -iname "*.mp3" \) \
-    -size +150M -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" 2>/dev/null)
-    
-    set found_files $found_files "$f"
-    debug_log "Found large media file: $f"
-    if test $preview -eq 1
-        preview_log "Would move to staging: "(basename "$f")
-    end
-end
-
-# Find subtitle files (any size) - more flexible search
-for f in (find $root_dir -mindepth 1 -maxdepth 4 \
-    \( -iname "*.srt" -o -iname "*.sub" -o -iname "*.ass" -o -iname "*.ssa" -o -iname "*.vtt" \) \
+# Optimized single find command for all media files
+set all_found_files (find $root_dir -mindepth 1 -maxdepth 4 \
+    \( \( -iname "*.mkv" -o -iname "*.mp4" -o -iname "*.avi" -o -iname "*.mov" \
+       -o -iname "*.m4v" -o -iname "*.wmv" -o -iname "*.flv" -o -iname "*.webm" \
+       -o -iname "*.mpg" -o -iname "*.mpeg" -o -iname "*.ts" -o -iname "*.m2ts" \
+       -o -iname "*.mts" -o -iname "*.flac" -o -iname "*.mp3" \) -size +150M \) \
+    -o \( -iname "*.srt" -o -iname "*.sub" -o -iname "*.ass" -o -iname "*.ssa" -o -iname "*.vtt" \) \
     -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" 2>/dev/null)
-    
+
+# Process found files
+for f in $all_found_files
     set found_files $found_files "$f"
-    debug_log "Found subtitle file: $f"
-    if test $preview -eq 1
-        preview_log "Would move to staging: "(basename "$f")
+    
+    # Determine file type for logging
+    if string match -rq '(?i)\.(srt|sub|ass|ssa|vtt)$' "$f"
+        debug_log "Found subtitle file: $f"
+        if test $preview -eq 1
+            preview_log "Would move to staging: "(basename "$f")" [subtitle]"
+        end
+    else
+        debug_log "Found large media file: $f"
+        if test $preview -eq 1
+            preview_log "Would move to staging: "(basename "$f")" [media]"
+        end
     end
 end
 
@@ -375,18 +524,16 @@ if test $preview -eq 1; or test $dryrun -eq 1
 else
     for f in $found_files
         debug_log "Moving: $f -> $tmp_dir"
-        # Try normal move first, then sudo if needed
-        if mv -vn "$f" "$tmp_dir" 2>/dev/null
+        set move_result (safe_move_file "$f" "$tmp_dir")
+        set move_status $status
+        
+        if test $move_status -eq 0
             set moved 1
-            debug_log "✅ Successfully moved: $f"
+        else if test $move_status -eq 2
+            # File already exists, count as moved
+            set moved 1
         else
-            debug_log "Permission denied, trying with sudo: $f"
-            if sudo mv -vn "$f" "$tmp_dir" 2>/dev/null
-                set moved 1
-                debug_log "✅ Successfully moved with sudo: $f"
-            else
-                debug_log "❌ Failed to move: $f"
-            end
+            debug_log "❌ Failed to move file: $f"
         end
     end
 end
