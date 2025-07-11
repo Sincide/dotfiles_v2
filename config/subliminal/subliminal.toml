@@ -1,0 +1,66 @@
+# Subliminal configuration file
+# This file configures subtitle providers and refiners
+
+[providers]
+# OpenSubtitles - most popular provider
+opensubtitles = true
+opensubtitlescom = true
+
+# Addic7ed - good for TV shows
+addic7ed = true
+
+# Other providers
+podnapisi = true
+napiprojekt = true
+gestdown = true
+bsplayer = true
+
+# Provider timeouts (in seconds)
+[provider.opensubtitles]
+timeout = 10
+
+[provider.opensubtitlescom]
+timeout = 20
+
+[provider.addic7ed]
+timeout = 20
+allow_searches = false
+
+[provider.podnapisi]
+timeout = 10
+
+[provider.napiprojekt]
+timeout = 10
+
+[provider.gestdown]
+timeout = 10
+
+[provider.bsplayer]
+timeout = 10
+
+# Refiners for better movie/show identification
+[refiners]
+# Use TMDB for movie identification (requires API key)
+tmdb = false
+
+# Use TVDB for TV show identification (requires API key)
+tvdb = false
+
+# Use OMDb for additional metadata (requires API key)
+omdb = false
+
+# Use metadata from video files
+metadata = true
+
+# Metadata provider settings
+[refiner.metadata]
+metadata_provider = "mediainfo"
+metadata_options = ""
+
+# Cache settings
+[cache]
+# Cache directory (relative to user home)
+cache_dir = "~/.cache/subliminal"
+
+# Cache expiration (in days)
+cache_expiration = 30 

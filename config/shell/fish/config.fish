@@ -53,6 +53,10 @@ alias wall='swww img'
 alias organize='~/dotfiles/scripts/media/organize_media_enhanced.fish'
 alias organize-preview='~/dotfiles/scripts/media/organize_media_enhanced.fish --preview'
 alias organize-debug='~/dotfiles/scripts/media/organize_media_enhanced.fish --debug'
+alias autosubsyncall='~/dotfiles/scripts/media/subdlsync.fish'
+
+# Quiz shortcuts
+alias clquiz='cd /mnt/Stuff/AI_creations/clquiz && ./cybersec-quiz'
 
 # Simple functions
 function mkcd

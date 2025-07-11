@@ -58,41 +58,7 @@ set root_dir "/mnt/Media"
 set tmp_dir "$root_dir/.staging"
 set logfile "$HOME/filebot.log"
 
-# Configuration validation
-function validate_config
-    debug_log "Validating configuration..."
-    
-    # Validate root_dir is an absolute path
-    if not string match -q "/*" "$root_dir"
-        echo "❌ Error: root_dir must be an absolute path: $root_dir"
-        return 1
-    end
-    
-    # Validate tmp_dir is within root_dir or absolute
-    if not string match -q "/*" "$tmp_dir"; and not string match -q "$root_dir/*" "$tmp_dir"
-        echo "❌ Error: tmp_dir must be absolute or within root_dir: $tmp_dir"
-        return 1
-    end
-    
-    # Validate logfile directory exists or can be created
-    set log_dir (dirname "$logfile")
-    if not test -d "$log_dir"
-        if not mkdir -p "$log_dir" 2>/dev/null
-            echo "❌ Error: Cannot create log directory: $log_dir"
-            return 1
-        end
-    end
-    
-    debug_log "Configuration validation completed"
-    return 0
-end
-
-# Validate configuration
-if not validate_config
-    echo "❌ Configuration validation failed. Exiting."
-    exit 1
-end
-
+# Define logging functions first
 function log
     echo (date "+%F %T")" – $argv" >> $logfile
 end
@@ -130,6 +96,41 @@ function preview_section
         echo "👁️  === PREVIEW: $argv ==="
         log "PREVIEW SECTION: $argv"
     end
+end
+
+# Configuration validation
+function validate_config
+    debug_log "Validating configuration..."
+    
+    # Validate root_dir is an absolute path
+    if not string match -q "/*" "$root_dir"
+        echo "❌ Error: root_dir must be an absolute path: $root_dir"
+        return 1
+    end
+    
+    # Validate tmp_dir is within root_dir or absolute
+    if not string match -q "/*" "$tmp_dir"; and not string match -q "$root_dir/*" "$tmp_dir"
+        echo "❌ Error: tmp_dir must be absolute or within root_dir: $tmp_dir"
+        return 1
+    end
+    
+    # Validate logfile directory exists or can be created
+    set log_dir (dirname "$logfile")
+    if not test -d "$log_dir"
+        if not mkdir -p "$log_dir" 2>/dev/null
+            echo "❌ Error: Cannot create log directory: $log_dir"
+            return 1
+        end
+    end
+    
+    debug_log "Configuration validation completed"
+    return 0
+end
+
+# Validate configuration
+if not validate_config
+    echo "❌ Configuration validation failed. Exiting."
+    exit 1
 end
 
 # Show mode info at start
@@ -199,8 +200,8 @@ function validate_environment
     end
     
     # Check available disk space (warn if less than 1GB)
-    set available_space (df "$root_dir" | tail -1 | awk '{print $4}')
-    if test $available_space -lt 1000000
+    set available_space (df -k "$root_dir" | tail -1 | awk '{print $4}')
+    if test -n "$available_space" && test $available_space -lt 1000000
         echo "⚠️  Warning: Low disk space in $root_dir ($available_space KB available)"
         log "WARNING: Low disk space in $root_dir ($available_space KB available)"
     end
@@ -263,17 +264,56 @@ else
     debug_log "Skipping staging directory creation (preview=$preview, dryrun=$dryrun)"
 end
 
+# Pre-process filenames for better FileBot matching
+function preprocess_filenames
+    if test $preview -eq 1; or test $dryrun -eq 1
+        debug_log "DRY RUN: Would preprocess filenames for better matching"
+        return 0
+    end
+    
+    debug_log "Preprocessing filenames for better FileBot matching..."
+    set processed_count 0
+    
+    # Find files that might need cleaning (in root and subdirectories, but not organized folders)
+    set files_to_clean (find "$root_dir" -mindepth 1 -maxdepth 4 \( -name "*.mp4" -o -name "*.mkv" -o -name "*.avi" -o -name "*.mov" \) -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" -not -path "$root_dir/Unorganized/*" 2>/dev/null)
+    
+    for file in $files_to_clean
+        set dir (dirname "$file")
+        set old_name (basename "$file")
+        set ext (string match -r '(\.[^.]*)$' "$old_name" | head -1)
+        
+        # Clean the filename
+        set clean_name (clean_filename_for_filebot "$old_name")
+        set new_name "$clean_name$ext"
+        
+        # Only rename if the name is significantly different and doesn't already exist
+        if test "$old_name" != "$new_name" -a ! -f "$dir/$new_name" -a test (string length "$clean_name") -gt 5
+            debug_log "Cleaning filename: $old_name -> $new_name"
+            if mv "$file" "$dir/$new_name"
+                set processed_count (math "$processed_count + 1")
+            end
+        end
+    end
+    
+    if test $processed_count -gt 0
+        notify "🧹 Preprocessed $processed_count filenames for better matching"
+    end
+end
+
+# Preprocess filenames for better FileBot matching
+preprocess_filenames
+
 # Enhanced junk file cleanup function
 function cleanup_junk_files
     set -l junk_count 0
     
     preview_section "JUNK FILE CLEANUP"
     
-    # Find junk files by extension
-    debug_log "Searching for junk files by extension..."
+    # Find junk files by extension (in root and subdirectories, but not organized folders)
+    debug_log "Searching for junk files by extension in root and subdirectories..."
     for pattern in $junk_extensions
         set found_files (find $root_dir -mindepth 1 -maxdepth 4 -iname "$pattern" \
-            -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" 2>/dev/null)
+            -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" -not -path "$root_dir/Unorganized/*" 2>/dev/null)
         
         for junk in $found_files
             if test $preview -eq 1; or test $dryrun -eq 1
@@ -296,11 +336,11 @@ function cleanup_junk_files
         end
     end
     
-    # Find junk files by exact filename
+    # Find junk files by exact filename (in root and subdirectories, but not organized folders)
     debug_log "Searching for junk files by filename..."
     for filename in $junk_filenames
         set found_files (find $root_dir -mindepth 1 -maxdepth 4 -name "$filename" \
-            -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" 2>/dev/null)
+            -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" -not -path "$root_dir/Unorganized/*" 2>/dev/null)
         
         for junk in $found_files
             if test $preview -eq 1; or test $dryrun -eq 1
@@ -328,7 +368,7 @@ function cleanup_junk_files
     set small_text_files (find $root_dir -mindepth 1 -maxdepth 4 \
         \( -iname "*.txt" -o -iname "*.nfo" -o -iname "*.diz" \) \
         -size -10k \
-        -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" 2>/dev/null)
+        -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" -not -path "$root_dir/Unorganized/*" 2>/dev/null)
     
     for small_file in $small_text_files
         if test $preview -eq 1; or test $dryrun -eq 1
@@ -361,7 +401,7 @@ function cleanup_empty_directories
         debug_log "Directory cleanup pass $pass"
         
         set empty_dirs (find $root_dir -mindepth 1 -maxdepth 4 -type d -empty \
-            -not -path "$root_dir/Movies" -not -path "$root_dir/TV Shows" -not -path "$tmp_dir" 2>/dev/null)
+            -not -path "$root_dir/Movies" -not -path "$root_dir/TV Shows" -not -path "$tmp_dir" -not -path "$root_dir/Unorganized" 2>/dev/null)
         
         if test (count $empty_dirs) -eq 0
             debug_log "No more empty directories found in pass $pass"
@@ -387,6 +427,24 @@ function cleanup_empty_directories
     
     notify "📁 Found $dir_count empty directories"
     echo $dir_count
+end
+
+# Enhanced filename cleaning function
+function clean_filename_for_filebot
+    set filename "$argv[1]"
+    
+    # Remove common release group tags and extra info
+    set cleaned (echo "$filename" | sed -E 's/ - [^-]+$//' | sed -E 's/ \([0-9]{4}\).*$//' | sed -E 's/ Part [0-9]+.*$//' | sed -E 's/ - Horror.*$//' | sed -E 's/ - [A-Za-z]+.*$//' | sed -E 's/ [0-9]{4}.*$//' | sed -E 's/ \[H264.*$//' | sed -E 's/ \[.*$//' | sed -E 's/ - Eng Rus Multi-Subs.*$//')
+    
+    # Extract year if present
+    set year (echo "$filename" | sed -nE 's/.*\(([0-9]{4})\).*/\1/p' | head -1)
+    
+    # Create clean filename
+    if test -n "$year"
+        echo "$cleaned ($year)"
+    else
+        echo "$cleaned"
+    end
 end
 
 # Enhanced subtitle matching function
@@ -470,24 +528,25 @@ set junk_files_found (cleanup_junk_files)
 # Run directory cleanup after junk removal
 set empty_dirs_found (cleanup_empty_directories)
 
-# Find and move new media files (min size 150MB) and subtitle files (any size)
-debug_section "SEARCHING FOR MEDIA FILES"
+# Find and move NEW media files from root and subdirectories (but not organized folders)
+debug_section "SEARCHING FOR NEW MEDIA FILES"
 set moved 0
 set found_files
 
 preview_section "MEDIA FILE DISCOVERY"
 
-debug_log "Searching for media files in: $root_dir (maxdepth 4)"
-debug_log "Excluding paths: Movies/*, TV Shows/*, $tmp_dir/*"
+debug_log "Searching for NEW media files in root and subdirectories: $root_dir"
+debug_log "Processing files in root and download folders (but not organized Movies/TV Shows)"
+debug_log "Excluding paths: Movies/*, TV Shows/*, $tmp_dir/*, Unorganized/*"
 
-# Optimized single find command for all media files
+# Find files in root and subdirectories (but exclude organized folders)
 set all_found_files (find $root_dir -mindepth 1 -maxdepth 4 \
     \( \( -iname "*.mkv" -o -iname "*.mp4" -o -iname "*.avi" -o -iname "*.mov" \
        -o -iname "*.m4v" -o -iname "*.wmv" -o -iname "*.flv" -o -iname "*.webm" \
        -o -iname "*.mpg" -o -iname "*.mpeg" -o -iname "*.ts" -o -iname "*.m2ts" \
        -o -iname "*.mts" -o -iname "*.flac" -o -iname "*.mp3" \) -size +150M \) \
     -o \( -iname "*.srt" -o -iname "*.sub" -o -iname "*.ass" -o -iname "*.ssa" -o -iname "*.vtt" \) \
-    -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" 2>/dev/null)
+    -not -path "$root_dir/Movies/*" -not -path "$root_dir/TV Shows/*" -not -path "$tmp_dir/*" -not -path "$root_dir/Unorganized/*" 2>/dev/null)
 
 # Process found files
 for f in $all_found_files
@@ -760,6 +819,7 @@ if test (count $movie_files) -gt 0
         --action $action \
         --conflict auto \
         --db TheMovieDB \
+        -non-strict \
         --format "Movies/{n} ({y})/{n} ({y})" \
         --log-file "$logfile" \
         --apply prune
@@ -818,6 +878,7 @@ if test (count $unmatched_subtitles) -gt 0
         --action $action \
         --conflict skip \
         --db TheTVDB \
+        -non-strict \
         --format "TV Shows/{n}/Season {s}/{n} - {s00e00} - {t}" \
         --log-file "$logfile" \
         --apply prune
@@ -839,6 +900,7 @@ if test (count $unmatched_subtitles) -gt 0
             --action $action \
             --conflict skip \
             --db TheMovieDB \
+            -non-strict \
             --format "Movies/{n} ({y})/{n} ({y})" \
             --log-file "$logfile" \
             --apply prune
@@ -918,15 +980,18 @@ notify "🧹 Running final cleanup..."
 cleanup_junk_files
 cleanup_empty_directories
 
-# Cleanup staging directory
-if test $dryrun -eq 1
-    debug_log "DRY RUN: Would check for staging directory cleanup"
-    if test -d "$tmp_dir"
-        debug_log "DRY RUN: Staging directory exists, would remove it if empty"
-    else
-        debug_log "DRY RUN: No staging directory to clean up"
+# Handle unmatched files in staging directory
+function handle_unmatched_files
+    if test $dryrun -eq 1
+        debug_log "DRY RUN: Would check for unmatched files in staging"
+        return 0
     end
-else if test -d "$tmp_dir"
+    
+    if not test -d "$tmp_dir"
+        debug_log "No staging directory to check"
+        return 0
+    end
+    
     set remaining_files (find "$tmp_dir" -mindepth 1 2>/dev/null)
     debug_log "Files remaining in staging: "(count $remaining_files)
     
@@ -936,17 +1001,56 @@ else if test -d "$tmp_dir"
         rm -rf "$tmp_dir"
         notify "✅ Staging directory cleaned"
         debug_log "Staging directory removed successfully"
-    else
-        notify "⚠️  Staging not empty – left untouched: $tmp_dir"
-        debug_log "Staging directory not empty, leaving it untouched"
-        for f in $remaining_files
-            debug_log "  Remaining file: "(basename "$f")
+        return 0
+    end
+    
+    # Create Unorganized folder for unmatched files
+    set unorganized_dir "$root_dir/Unorganized"
+    if not test -d "$unorganized_dir"
+        mkdir -p "$unorganized_dir"
+        debug_log "Created unorganized directory: $unorganized_dir"
+    end
+    
+    # Move unmatched files to Unorganized folder
+    set moved_count 0
+    for f in $remaining_files
+        set filename (basename "$f")
+        set dest "$unorganized_dir/$filename"
+        
+        # Handle filename conflicts
+        if test -f "$dest"
+            set name (string replace -r '(\.[^.]*)$' '' "$filename")
+            set ext (string match -r '(\.[^.]*)$' "$filename" | head -1)
+            set counter 1
+            while test -f "$dest"
+                set dest "$unorganized_dir/$name"_"$counter$ext"
+                set counter (math "$counter + 1")
+            end
+        end
+        
+        debug_log "Moving unmatched file: $filename -> $dest"
+        if mv "$f" "$dest"
+            set moved_count (math "$moved_count + 1")
+        else
+            debug_log "❌ Failed to move: $filename"
         end
     end
-else
-    notify "✅ Staging directory already cleaned up"
-    debug_log "Staging directory doesn't exist (already cleaned)"
+    
+    if test $moved_count -gt 0
+        notify "📁 Moved $moved_count unmatched files to $unorganized_dir"
+    end
+    
+    # Remove staging directory if now empty
+    if test (count (find "$tmp_dir" -mindepth 1 2>/dev/null)) -eq 0
+        rm -rf "$tmp_dir"
+        notify "✅ Staging directory cleaned"
+    else
+        notify "⚠️  Some files could not be moved from staging"
+    end
 end
+
+# Cleanup staging directory
+handle_unmatched_files
 
 debug_section "SCRIPT COMPLETION"
 
