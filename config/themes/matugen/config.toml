@@ -12,6 +12,7 @@ contrast = "standard"
 input_path = "~/dotfiles/config/themes/matugen/templates/hyprland.template"
 output_path = "~/dotfiles/config/wm/hypr/conf/colors.conf"
 
+
 [templates.waybar]
 input_path = "~/dotfiles/config/themes/matugen/templates/waybar.template"
 output_path = "~/dotfiles/config/ui/waybar/colors.css"
@@ -79,4 +80,8 @@ output_path = "~/dotfiles/config/shell/fish/functions/fish_right_prompt.fish"
 [templates.fabric-void-launcher]
 input_path = "~/.config/matugen/templates/fabric-void-launcher.template"
 output_path = "~/.config/fabric/void-theme.py"
+
+[templates.niri]
+input_path = "~/dotfiles/config/themes/matugen/templates/niri.template"
+output_path = "~/dotfiles/config/wm/niri/config.kdl"
 

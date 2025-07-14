@@ -129,11 +129,9 @@ EOF
     export XCURSOR_THEME="$cursor_theme"
     export XCURSOR_SIZE=24
     
-    # Reload Hyprland to apply cursor changes
-    if command -v hyprctl >/dev/null 2>&1 && pgrep -x Hyprland >/dev/null; then
-        echo "🔄 Reloading Hyprland for cursor theme..."
-        hyprctl reload >/dev/null 2>&1 || echo "⚠️  Failed to reload Hyprland"
-    fi
+    # The window manager (Hyprland/Niri) and other applications are reloaded
+    # by the `reload_apps.sh` script, which is called by `wallpaper_manager.sh`.
+    # No direct WM reload needed here.
     
     # Generate Material You colors with matugen for fuzzel, waybar, kitty, etc.
     if [[ -n "$wallpaper_path" ]]; then

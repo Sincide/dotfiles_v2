@@ -65,86 +65,92 @@ apply_wallpaper() {
     fi
     
     # Restart applications to apply new colors
-    echo "🔄 Reloading applications with new theme..."
-    
-    # Check if we're running under Wayland/Hyprland
-    if [[ "$WAYLAND_DISPLAY" ]] && pgrep -x Hyprland > /dev/null; then
-        echo "  • Reloading Hyprland configuration..."
-        hyprctl reload
-        
-        # Restart Waybar (dual bars: top + bottom)
-        if pgrep -x waybar > /dev/null; then
-            echo "  • Restarting Waybar instances..."
-            pkill waybar
-            sleep 0.5
-        fi
-        echo "  • Starting top Waybar..."
-        waybar > /dev/null 2>&1 &
-        echo "  • Starting bottom Waybar (AMDGPU monitoring)..."
-        waybar -c ~/.config/waybar/config-bottom -s ~/.config/waybar/style-bottom.css > /dev/null 2>&1 &
-        
-        # Restart Dunst
-        if pgrep -x dunst > /dev/null; then
-            echo "  • Restarting Dunst..."
-            pkill dunst
-            sleep 0.5
-        fi
-        echo "  • Starting Dunst..."
-        dunst > /dev/null 2>&1 &
-        
-        # Reload Kitty configurations
-        echo "  • Reloading Kitty configurations..."
-        killall -USR1 kitty 2>/dev/null || echo "    (No kitty instances to reload)"
-        
-        # Refresh GTK applications (this will make them pick up the new colors)
-        echo "  • Refreshing GTK theme cache..."
-        # Update GTK icon cache
-        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-            gtk-update-icon-cache -f "$HOME/.icons/Papirus-Dark" 2>/dev/null || true
-        fi
-        
-        # Signal GTK applications to reload themes
-        # This works for some apps that watch for theme changes
-        if command -v gsettings >/dev/null 2>&1; then
-            # Toggle the theme setting to force reload
-            current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo "'Adwaita-dark'")
-            gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null || true
-            sleep 0.1
-            gsettings set org.gnome.desktop.interface gtk-theme "${current_theme//\'}" 2>/dev/null || true
-            echo "    ✓ GTK theme refreshed"
-        fi
-        
-        # Restart applications that need cursor theme updates
-        echo "  • Restarting applications for cursor theme updates..."
-        
-        # Restart Nemo file manager if running (GTK3 limitation - colors don't reload live)
-        if pgrep -x nemo > /dev/null; then
-            echo "    - Restarting Nemo file manager for theme update..."
-            pkill nemo
-            sleep 0.5
-            nemo > /dev/null 2>&1 &
-        fi
-        
-        # Note about browser cursor themes
-        echo "    ℹ️  Browsers (Brave, Firefox) may need manual restart for cursor changes"
-        
-    else
-        echo "  ⚠️  Not running under Hyprland - applications won't be restarted"
-        echo "     Start Hyprland session and run 'wallpaper_manager.sh restore' to apply theme"
-    fi
-    
-    echo ""
-    echo "✨ Theme applied successfully!"
-    echo "   🎨 Wallpaper: $(basename "$wallpaper")"
-    echo "   🌈 Material You colors generated for:"
-    echo "      • Hyprland window manager"
-    echo "      • Waybar dual bars (top + bottom with AMDGPU)"
-    echo "      • Kitty terminal"
-    echo "      • Dunst notifications"
-    echo "      • Fuzzel launcher"
-    echo "      • GTK3/GTK4 applications"
-    echo ""
-    echo "   💡 Some GTK applications may need to be restarted to see the new theme"
+    # The following block has been moved to scripts/theming/reload_apps.sh
+    # to centralize application reloading logic for both Hyprland and Niri.
+    #
+    # echo "🔄 Reloading applications with new theme..."
+    # 
+    # # Check if we're running under Wayland/Hyprland
+    # if [[ "$WAYLAND_DISPLAY" ]] && pgrep -x Hyprland > /dev/null; then
+    #     echo "  • Reloading Hyprland configuration..."
+    #     hyprctl reload
+    #     
+    #     # Restart Waybar (dual bars: top + bottom)
+    #     if pgrep -x waybar > /dev/null; then
+    #         echo "  • Restarting Waybar instances..."
+    #         pkill waybar
+    #         sleep 0.5
+    #     fi
+    #     echo "  • Starting top Waybar..."
+    #     waybar > /dev/null 2>&1 &
+    #     echo "  • Starting bottom Waybar (AMDGPU monitoring)..."
+    #     waybar -c ~/.config/waybar/config-bottom -s ~/.config/waybar/style-bottom.css > /dev/null 2>&1 &
+    #     
+    #     # Restart Dunst
+    #     if pgrep -x dunst > /dev/null; then
+    #         echo "  • Restarting Dunst..."
+    #         pkill dunst
+    #         sleep 0.5
+    #     fi
+    #     echo "  • Starting Dunst..."
+    #     dunst > /dev/null 2>&1 &
+    #     
+    #     # Reload Kitty configurations
+    #     echo "  • Reloading Kitty configurations..."
+    #     killall -USR1 kitty 2>/dev/null || echo "    (No kitty instances to reload)"
+    #     
+    #     # Refresh GTK applications (this will make them pick up the new colors)
+    #     echo "  • Refreshing GTK theme cache..."
+    #     # Update GTK icon cache
+    #     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    #         gtk-update-icon-cache -f "$HOME/.icons/Papirus-Dark" 2>/dev/null || true
+    #     fi
+    #     
+    #     # Signal GTK applications to reload themes
+    #     # This works for some apps that watch for theme changes
+    #     if command -v gsettings >/dev/null 2>&1; then
+    #         # Toggle the theme setting to force reload
+    #         current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo "'Adwaita-dark'")
+    #         gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null || true
+    #         sleep 0.1
+    #         gsettings set org.gnome.desktop.interface gtk-theme "${current_theme//\'}" 2>/dev/null || true
+    #         echo "    ✓ GTK theme refreshed"
+    #     fi
+    #     
+    #     # Restart applications that need cursor theme updates
+    #     echo "  • Restarting applications for cursor theme updates..."
+    #     
+    #     # Restart Nemo file manager if running (GTK3 limitation - colors don't reload live)
+    #     if pgrep -x nemo > /dev/null; then
+    #         echo "    - Restarting Nemo file manager for theme update..."
+    #         pkill nemo
+    #         sleep 0.5
+    #         nemo > /dev/null 2>&1 &
+    #     fi
+    #     
+    #     # Note about browser cursor themes
+    #     echo "    ℹ️  Browsers (Brave, Firefox) may need manual restart for cursor changes"
+    #     
+    # else
+    #     echo "  ⚠️  Not running under Hyprland - applications won't be restarted"
+    #     echo "     Start Hyprland session and run 'wallpaper_manager.sh restore' to apply theme"
+    # fi
+    # 
+    # echo ""
+    # echo "✨ Theme applied successfully!"
+    # echo "   🎨 Wallpaper: $(basename "$wallpaper")"
+    # echo "   🌈 Material You colors generated for:"
+    # echo "      • Hyprland window manager"
+    # echo "      • Waybar dual bars (top + bottom with AMDGPU)"
+    # echo "      • Kitty terminal"
+    # echo "      • Dunst notifications"
+    # echo "      • Fuzzel launcher"
+    # echo "      • GTK3/GTK4 applications"
+    # echo ""
+    # echo "   💡 Some GTK applications may need to be restarted to see the new theme"
+
+    # Call the centralized application reloader script
+    bash "$DOTFILES_DIR/scripts/theming/reload_apps.sh"
 }
 
 # Function to restore wallpaper from cache
