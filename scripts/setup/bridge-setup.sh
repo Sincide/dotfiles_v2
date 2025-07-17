@@ -3,9 +3,7 @@
 # Safe Network Bridge Setup Script for virt-manager
 # This script creates a bridge for VM networking with full backup and rollback
 
-set -e
-
-BACKUP_DIR="$HOME/network-backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR=""
 PHYSICAL_INTERFACE="enp5s0"
 BRIDGE_NAME="br0"
 
@@ -30,10 +28,18 @@ print_error() {
 # Function to create backup
 backup_network() {
     print_status "Creating network configuration backup..."
-    mkdir -p "$BACKUP_DIR"
+    BACKUP_DIR="$HOME/network-backup-$(date +%Y%m%d-%H%M%S)"
+    
+    if ! mkdir -p "$BACKUP_DIR"; then
+        print_error "Failed to create backup directory"
+        return 1
+    fi
     
     # Backup NetworkManager connections
-    sudo cp -r /etc/NetworkManager/system-connections "$BACKUP_DIR/"
+    if ! sudo cp -r /etc/NetworkManager/system-connections "$BACKUP_DIR/"; then
+        print_error "Failed to backup NetworkManager connections"
+        return 1
+    fi
     
     # Backup current network state
     ip addr show > "$BACKUP_DIR/ip-addr.txt"
@@ -55,15 +61,18 @@ test_connectivity() {
     
     # Test gateway
     GATEWAY=$(ip route show default | awk '{print $3}' | head -1)
-    if ! ping -c 3 "$GATEWAY" > /dev/null 2>&1; then
-        print_error "Cannot reach gateway $GATEWAY"
+    if [[ -z "$GATEWAY" ]]; then
+        print_error "No default gateway found"
         return 1
     fi
     
-    # Test internet
-    if ! ping -c 3 8.8.8.8 > /dev/null 2>&1; then
-        print_error "Cannot reach internet"
-        return 1
+    if ! ping -c 2 -W 3 "$GATEWAY" > /dev/null 2>&1; then
+        print_warning "Cannot reach gateway $GATEWAY (may be normal if firewall blocks ping)"
+    fi
+    
+    # Test internet (optional)
+    if ! ping -c 2 -W 3 8.8.8.8 > /dev/null 2>&1; then
+        print_warning "Cannot reach internet (may be normal if firewall blocks ping)"
     fi
     
     print_status "Network connectivity test passed"
@@ -74,12 +83,31 @@ test_connectivity() {
 create_bridge() {
     print_status "Creating bridge interface $BRIDGE_NAME..."
     
+    # Check if bridge already exists
+    if nmcli connection show "$BRIDGE_NAME" >/dev/null 2>&1; then
+        print_warning "Bridge $BRIDGE_NAME already exists. Deleting it first..."
+        sudo nmcli connection delete "$BRIDGE_NAME" 2>/dev/null || true
+    fi
+    
     # Create bridge
-    sudo nmcli connection add type bridge con-name "$BRIDGE_NAME" ifname "$BRIDGE_NAME"
+    if ! sudo nmcli connection add type bridge con-name "$BRIDGE_NAME" ifname "$BRIDGE_NAME"; then
+        print_error "Failed to create bridge"
+        return 1
+    fi
     
     # Get current IP configuration
-    CURRENT_IP=$(ip addr show "$PHYSICAL_INTERFACE" | grep "inet " | awk '{print $2}')
+    CURRENT_IP=$(ip addr show "$PHYSICAL_INTERFACE" | grep "inet " | grep "scope global" | head -1 | awk '{print $2}')
     GATEWAY=$(ip route show default | awk '{print $3}' | head -1)
+    
+    if [[ -z "$CURRENT_IP" ]]; then
+        print_error "Cannot determine current IP address"
+        return 1
+    fi
+    
+    if [[ -z "$GATEWAY" ]]; then
+        print_error "Cannot determine gateway"
+        return 1
+    fi
     
     # Configure bridge with current IP settings
     sudo nmcli connection modify "$BRIDGE_NAME" ipv4.addresses "$CURRENT_IP"
@@ -88,9 +116,13 @@ create_bridge() {
     sudo nmcli connection modify "$BRIDGE_NAME" ipv4.method manual
     
     # Add physical interface as slave
-    sudo nmcli connection add type bridge-slave ifname "$PHYSICAL_INTERFACE" master "$BRIDGE_NAME"
+    if ! sudo nmcli connection add type bridge-slave ifname "$PHYSICAL_INTERFACE" master "$BRIDGE_NAME"; then
+        print_error "Failed to add interface as bridge slave"
+        return 1
+    fi
     
     print_status "Bridge created successfully"
+    print_status "Current IP: $CURRENT_IP, Gateway: $GATEWAY"
 }
 
 # Function to activate bridge
@@ -113,12 +145,21 @@ activate_bridge() {
 rollback_network() {
     print_status "Rolling back network configuration..."
     
-    # Remove bridge connections
+    # Find and remove bridge slave connection
+    SLAVE_CONN=$(nmcli connection show | grep "bridge-slave" | grep "$PHYSICAL_INTERFACE" | awk '{print $1}')
+    if [[ -n "$SLAVE_CONN" ]]; then
+        sudo nmcli connection delete "$SLAVE_CONN" 2>/dev/null || true
+    fi
+    
+    # Remove bridge connection
     sudo nmcli connection delete "$BRIDGE_NAME" 2>/dev/null || true
-    sudo nmcli connection delete "bridge-slave-$PHYSICAL_INTERFACE" 2>/dev/null || true
     
     # Restore original connection
-    sudo nmcli connection up "$PHYSICAL_INTERFACE"
+    if ! sudo nmcli connection up "$PHYSICAL_INTERFACE"; then
+        print_error "Failed to restore original connection"
+        print_warning "You may need to restart NetworkManager: sudo systemctl restart NetworkManager"
+        return 1
+    fi
     
     # Wait for network to stabilize
     sleep 5
@@ -179,7 +220,7 @@ main() {
                 test_connectivity
                 ;;
             3)
-                if [[ ! -d "$BACKUP_DIR" ]]; then
+                if [[ -z "$BACKUP_DIR" || ! -d "$BACKUP_DIR" ]]; then
                     print_error "Please create backup first (option 1)"
                     continue
                 fi
