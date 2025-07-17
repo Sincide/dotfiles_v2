@@ -6,6 +6,7 @@
 
 // Environment variables for Wayland applications
 environment {
+    DISPLAY ":0"
     // XDG Desktop Environment
     XDG_CURRENT_DESKTOP "niri"
     XDG_SESSION_TYPE "wayland"
@@ -92,8 +93,8 @@ input {
     // warp-mouse-to-focus
 
     // Focus windows and outputs automatically when moving the mouse into them.
-    // Setting max-scroll-amount="0%" makes it work only on windows already fully on screen.
-    focus-follows-mouse max-scroll-amount="0%"
+    // Setting max-scroll-amount="50%" allows scrolling to focus partially off-screen windows.
+    focus-follows-mouse max-scroll-amount="50%"
 }
 
 // You can configure outputs by their name, which you can find
@@ -182,10 +183,10 @@ layout {
         width 4
 
         // Color of the ring on the active monitor.
-        active-color "#ffdada"
+        active-color "#d8e2ff"
 
         // Color of the ring on inactive monitors.
-        inactive-color "#d7c1c1"
+        inactive-color "#c4c6d0"
     }
 
     // You can also add a border. It's similar to the focus ring, but always visible.
@@ -195,8 +196,8 @@ layout {
         off
 
         width 4
-        active-color "#ffb3b5"
-        inactive-color "#524343"
+        active-color "#adc6ff"
+        inactive-color "#44474f"
 
         // Color of the border around windows that request your attention.
         urgent-color "#ffb4ab"
@@ -261,6 +262,7 @@ layout {
 // See the binds section below for more spawn examples.
 
 // Startup applications matching Hyprland setup
+spawn-at-startup "xwayland-satellite"
 spawn-at-startup "waybar"
 spawn-at-startup "bash" "-c" "waybar -c ~/.config/waybar/config-bottom -s ~/.config/waybar/style-bottom.css"
 spawn-at-startup "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh restore"
@@ -279,10 +281,9 @@ spawn-at-startup "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh re
 // After enabling or disabling this, you need to restart the apps for this to take effect.
 // prefer-no-csd
 
-// You can change the path where screenshots are saved.
-// A ~ at the front will be expanded to the home directory.
-// The path is formatted with strftime(3) to give you the screenshot date and time.
-screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+// Screenshot functionality is handled by custom grim/swappy binds below.
+// The native screenshot-path is disabled.
+// screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 // You can also set this to null to disable saving screenshots to disk.
 // screenshot-path null
@@ -580,9 +581,13 @@ binds {
     // Mod+Space       { switch-layout "next"; }
     // Mod+Shift+Space { switch-layout "prev"; }
 
-    Print { screenshot; }
-    Ctrl+Print { screenshot-screen; }
-    Alt+Print { screenshot-window; }
+    // Custom screenshot binds using grim and swappy (from Hyprland config)
+    // Capture a selected region
+    Print { spawn "bash" "-c" "grim -g \"$(slurp)\" - | swappy -f -"; }
+    // Capture the entire screen
+    Shift+Print { spawn "bash" "-c" "grim - | swappy -f -"; }
+    // Capture a selected window (replaces active window from hyprland)
+    Mod+Print { spawn "bash" "-c" "grim -g \"$(slurp -w)\" - | swappy -f -"; }
 
     // Applications such as remote-desktop clients and software KVM switches may
     // request that niri stops processing the keyboard shortcuts defined here

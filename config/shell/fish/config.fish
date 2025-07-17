@@ -24,9 +24,9 @@ alias llama='ollama run llama3.2:3b'
 alias coder='ollama run qwen2.5-coder:14b'
 
 # System shortcuts
-alias ll='ls -laF'
-alias la='ls -A'
-alias l='ls -CF'
+alias ll='eza -l --all --header --git --icons --group-directories-first'
+alias la='eza -A'
+alias l='eza -CF'
 alias cls='clear'
 alias ff='fastfetch'
 alias grep='grep --color=auto'
