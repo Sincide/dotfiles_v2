@@ -119,3 +119,5 @@ end
 
 function fish_right_prompt
 end
+
+alias claude="/home/martin/.claude/local/claude"

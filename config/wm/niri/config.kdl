@@ -93,8 +93,7 @@ input {
     // warp-mouse-to-focus
 
     // Focus windows and outputs automatically when moving the mouse into them.
-    // Setting max-scroll-amount="50%" allows scrolling to focus partially off-screen windows.
-    focus-follows-mouse max-scroll-amount="50%"
+    focus-follows-mouse
 }
 
 // You can configure outputs by their name, which you can find
@@ -183,10 +182,10 @@ layout {
         width 4
 
         // Color of the ring on the active monitor.
-        active-color "#d8e2ff"
+        active-color "#ffdcbf"
 
         // Color of the ring on inactive monitors.
-        inactive-color "#c4c6d0"
+        inactive-color "#d5c3b6"
     }
 
     // You can also add a border. It's similar to the focus ring, but always visible.
@@ -196,8 +195,8 @@ layout {
         off
 
         width 4
-        active-color "#adc6ff"
-        inactive-color "#44474f"
+        active-color "#fdb876"
+        inactive-color "#51443a"
 
         // Color of the border around windows that request your attention.
         urgent-color "#ffb4ab"
@@ -380,7 +379,7 @@ binds {
     // or do a four-finger swipe up on a touchpad.
     Mod+Space repeat=false { toggle-overview; }
 
-    Mod+Q { close-window; }
+    Mod+C { close-window; }
 
     Mod+Left  { focus-column-left; }
     Mod+Down  { focus-window-down; }
@@ -544,7 +543,7 @@ binds {
     // Makes the column "fill the rest of the space".
     Mod+Ctrl+F { expand-column-to-available-width; }
 
-    Mod+C { center-column; }
+    Mod+Alt+C { center-column; }
 
     // Center all fully visible columns on screen.
     Mod+Ctrl+C { center-visible-columns; }
