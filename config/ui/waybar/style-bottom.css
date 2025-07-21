@@ -42,6 +42,7 @@ window#waybar.hidden {
 #custom-qbittorrent,
 #temperature,
 #custom-load,
+#custom-memory,
 #custom-uptime,
 #custom-system-info {
     background: @surface;
@@ -69,6 +70,7 @@ window#waybar.hidden {
 #custom-qbittorrent:hover,
 #temperature:hover,
 #custom-load:hover,
+#custom-memory:hover,
 #custom-uptime:hover,
 #custom-system-info:hover {
     background: @surfaceVariant;
@@ -202,6 +204,14 @@ window#waybar.hidden {
     background: @primaryContainer;
     color: @onPrimaryContainer;
     border: 1px solid @primary;
+}
+
+/* Memory monitoring - secondary theme */
+#custom-memory {
+    background: @secondaryContainer;
+    color: @onSecondaryContainer;
+    border: 1px solid @secondary;
+    font-weight: 500;
 }
 
 /* Uptime - tertiary theme */

@@ -25,6 +25,7 @@
         "custom/qbittorrent",
         "temperature",
         "custom/load",
+        "custom/memory",
         "custom/uptime",
         "custom/system-info"
     ],
@@ -124,6 +125,14 @@
         "exec": "uptime | awk -F'load average:' '{print $2}' | awk '{print $1}' | tr -d ','",
         "tooltip": true,
         "tooltip-format": "⚖️ System Load\n📊 1min: {}\n💀 Processing pressure"
+    },
+
+    "custom/memory": {
+        "format": "{}",
+        "interval": 5,
+        "exec": "~/dotfiles/scripts/theming/memory_monitor.sh",
+        "tooltip": true,
+        "tooltip-format": "🧠 Memory Usage\n💾 Dynamic RAM monitoring\n💀 Evil System Memory\n\n🟢 <60% - Good\n🧠 60-79% - Medium\n🔥 80-89% - Warning\n💀 90%+ - Critical"
     },
 
     "custom/uptime": {

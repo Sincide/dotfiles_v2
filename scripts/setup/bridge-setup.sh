@@ -114,12 +114,17 @@ create_bridge() {
     sudo nmcli connection modify "$BRIDGE_NAME" ipv4.gateway "$GATEWAY"
     sudo nmcli connection modify "$BRIDGE_NAME" ipv4.dns "8.8.8.8,8.8.4.4"
     sudo nmcli connection modify "$BRIDGE_NAME" ipv4.method manual
+    sudo nmcli connection modify "$BRIDGE_NAME" connection.autoconnect yes
     
     # Add physical interface as slave
     if ! sudo nmcli connection add type bridge-slave ifname "$PHYSICAL_INTERFACE" master "$BRIDGE_NAME"; then
         print_error "Failed to add interface as bridge slave"
         return 1
     fi
+    
+    # Ensure bridge slave also auto-connects
+    SLAVE_CONN="bridge-slave-$PHYSICAL_INTERFACE"
+    sudo nmcli connection modify "$SLAVE_CONN" connection.autoconnect yes
     
     print_status "Bridge created successfully"
     print_status "Current IP: $CURRENT_IP, Gateway: $GATEWAY"
