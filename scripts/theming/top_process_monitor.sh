@@ -21,15 +21,21 @@ if [ ${#process_name} -gt 12 ]; then
     process_name="${process_name:0:9}..."
 fi
 
+# Calculate core usage for clearer display
+cores_used=$(echo "scale=1; $cpu_usage / 100" | bc 2>/dev/null)
+if [ -z "$cores_used" ]; then
+    cores_used=$(awk "BEGIN {printf \"%.1f\", $cpu_usage/100}")
+fi
+
 # Output with dynamic icon based on CPU usage
 if [ "$cpu_int" -ge 80 ]; then
-    echo "🔥 ${process_name} (${cpu_usage}%)"  # Critical CPU hog
+    echo "🔥 ${process_name} ${cores_used}c"  # Critical CPU hog
 elif [ "$cpu_int" -ge 50 ]; then
-    echo "⚡ ${process_name} (${cpu_usage}%)"  # High CPU usage
+    echo "⚡ ${process_name} ${cores_used}c"  # High CPU usage
 elif [ "$cpu_int" -ge 20 ]; then
-    echo "💻 ${process_name} (${cpu_usage}%)"  # Moderate usage
+    echo "💻 ${process_name} ${cores_used}c"  # Moderate usage
 elif [ "$cpu_int" -ge 5 ]; then
-    echo "🧠 ${process_name} (${cpu_usage}%)"  # Light usage
+    echo "🧠 ${process_name} ${cores_used}c"  # Light usage
 else
-    echo "💤 ${process_name} (${cpu_usage}%)"  # Minimal usage
+    echo "💤 ${process_name} ${cores_used}c"  # Minimal usage
 fi

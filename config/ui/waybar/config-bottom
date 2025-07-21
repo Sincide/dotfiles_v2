@@ -164,9 +164,9 @@
     },
 
     "custom/disk-io": {
-        "format": "💿 {}",
+        "format": "{}",
         "interval": 3,
-        "exec": "iostat -d 1 2 | tail -1 | awk '{printf \"R:%.0fMB/s W:%.0fMB/s\", $3/1024, $4/1024}' 2>/dev/null || echo 'I/O: N/A'",
+        "exec": "~/dotfiles/scripts/theming/disk_io_monitor.sh",
         "tooltip": true,
         "tooltip-format": "💿 Disk I/O Activity\n📈 Read/Write operations\n🌪️ Storage throughput"
     },
@@ -177,7 +177,7 @@
         "interval": 5,
         "exec": "~/dotfiles/scripts/theming/top_process_monitor.sh",
         "tooltip": true,
-        "tooltip-format": "🔥 Highest CPU Process\n💀 Resource hog detection\n⚡ Evil process tracking"
+        "tooltip-format": "🔥 Highest CPU Process\n💀 Shows CPU cores used (1.3c = 1.3 cores)\n⚡ Evil process tracking"
     },
 
     "custom/system-info": {
