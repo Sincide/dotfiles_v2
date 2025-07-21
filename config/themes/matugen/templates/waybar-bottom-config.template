@@ -23,9 +23,13 @@
     "modules-right": [
         "custom/quick-reference",
         "custom/qbittorrent",
+        "custom/cpu-usage",
+        "custom/cpu-freq",
         "temperature",
         "custom/load",
         "custom/memory",
+        "custom/disk-io",
+        "custom/top-process",
         "custom/uptime",
         "custom/system-info"
     ],
@@ -141,6 +145,39 @@
         "exec": "uptime -p | sed 's/up //' | sed 's/ hours/h/' | sed 's/ hour/h/' | sed 's/ minutes/m/' | sed 's/ minute/m/' | sed 's/ days/d/' | sed 's/ day/d/'",
         "tooltip": true,
         "tooltip-format": "⏰ System Uptime\n🌌 Running: {}\n💀 Void persistence"
+    },
+
+    "custom/cpu-usage": {
+        "format": "{}",
+        "interval": 3,
+        "exec": "~/dotfiles/scripts/theming/cpu_usage_monitor.sh",
+        "tooltip": true,
+        "tooltip-format": "🧠 CPU Usage\n⚡ Real-time utilization\n💀 Processing power"
+    },
+
+    "custom/cpu-freq": {
+        "format": "{}",
+        "interval": 5,
+        "exec": "~/dotfiles/scripts/theming/cpu_freq_monitor.sh",
+        "tooltip": true,
+        "tooltip-format": "⚡ CPU Frequency\n🔥 Dynamic scaling\n💨 Turbo boost status"
+    },
+
+    "custom/disk-io": {
+        "format": "💿 {}",
+        "interval": 3,
+        "exec": "iostat -d 1 2 | tail -1 | awk '{printf \"R:%.0fMB/s W:%.0fMB/s\", $3/1024, $4/1024}' 2>/dev/null || echo 'I/O: N/A'",
+        "tooltip": true,
+        "tooltip-format": "💿 Disk I/O Activity\n📈 Read/Write operations\n🌪️ Storage throughput"
+    },
+
+
+    "custom/top-process": {
+        "format": "{}",
+        "interval": 5,
+        "exec": "~/dotfiles/scripts/theming/top_process_monitor.sh",
+        "tooltip": true,
+        "tooltip-format": "🔥 Highest CPU Process\n💀 Resource hog detection\n⚡ Evil process tracking"
     },
 
     "custom/system-info": {

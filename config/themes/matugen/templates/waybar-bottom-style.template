@@ -43,6 +43,10 @@ window#waybar.hidden {
 #temperature,
 #custom-load,
 #custom-memory,
+#custom-cpu-usage,
+#custom-cpu-freq,
+#custom-disk-io,
+#custom-top-process,
 #custom-uptime,
 #custom-system-info {
     background: @surface;
@@ -71,6 +75,10 @@ window#waybar.hidden {
 #temperature:hover,
 #custom-load:hover,
 #custom-memory:hover,
+#custom-cpu-usage:hover,
+#custom-cpu-freq:hover,
+#custom-disk-io:hover,
+#custom-top-process:hover,
 #custom-uptime:hover,
 #custom-system-info:hover {
     background: @surfaceVariant;
@@ -212,6 +220,40 @@ window#waybar.hidden {
     color: @onSecondaryContainer;
     border: 1px solid @secondary;
     font-weight: 500;
+}
+
+/* CPU Usage - error theme for high activity */
+#custom-cpu-usage {
+    background: @errorContainer;
+    color: @onErrorContainer;
+    border: 1px solid @error;
+    font-weight: 500;
+}
+
+/* CPU Frequency - primary theme */
+#custom-cpu-freq {
+    background: @primaryContainer;
+    color: @onPrimaryContainer;
+    border: 1px solid @primary;
+}
+
+/* Disk I/O - tertiary theme */
+#custom-disk-io {
+    background: @tertiaryContainer;
+    color: @onTertiaryContainer;
+    border: 1px solid @tertiary;
+    font-size: 10px;
+}
+
+
+/* Top Process - primary theme with emphasis */
+#custom-top-process {
+    background: @primaryContainer;
+    color: @onPrimaryContainer;
+    border: 1px solid @primary;
+    font-weight: 600;
+    font-size: 10px;
+    min-width: 120px;
 }
 
 /* Uptime - tertiary theme */
