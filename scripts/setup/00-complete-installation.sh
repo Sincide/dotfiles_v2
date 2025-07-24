@@ -256,8 +256,6 @@ phase_6_media_services() {
     log_section "Phase 6: Media Services Setup"
     
     if [[ "$MINIMAL_INSTALL" == "false" ]]; then
-        run_setup_script "10-setup-qbittorrent.sh" "qBittorrent torrent client" "optional"
-        run_setup_script "11-setup-emby.sh" "Emby media server" "optional"
         run_setup_script "12-setup-storage.sh" "Storage drive mounting" "optional"
     else
         log_info "Skipping media services (minimal install)"
@@ -322,10 +320,6 @@ show_installation_summary() {
     log_info "  4. Check services: services status"
     log_info "  5. Test AI platform: ollama list"
     
-    if [[ "$MINIMAL_INSTALL" == "false" ]]; then
-        log_info "  6. Access Emby: http://localhost:8096"
-        log_info "  7. Access qBittorrent: http://localhost:9090"
-    fi
     
     log_info ""
     log_info "Useful commands:"
@@ -405,7 +399,6 @@ main() {
         echo "  • 397 packages across 6 categories"
         echo "  • Dynamic Material Design 3 theming system"
         echo "  • AI platform with local LLMs (Ollama)"
-        echo "  • Media server (Emby) and torrent client (qBittorrent)"
         echo "  • Advanced GPU monitoring and web dashboard"
         echo "  • Complete development environment"
         echo ""

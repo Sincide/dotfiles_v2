@@ -222,12 +222,19 @@ window#waybar.hidden {
     font-weight: 500;
 }
 
-/* CPU Usage - error theme for high activity */
+/* CPU Usage - primary theme (not error unless critical) */
 #custom-cpu-usage {
+    background: @primaryContainer;
+    color: @onPrimaryContainer;
+    border: 1px solid @primary;
+    font-weight: 500;
+}
+
+/* CPU Usage critical state - would need script modification to add css class */
+#custom-cpu-usage.critical {
     background: @errorContainer;
     color: @onErrorContainer;
     border: 1px solid @error;
-    font-weight: 500;
 }
 
 /* CPU Frequency - primary theme */
@@ -243,6 +250,7 @@ window#waybar.hidden {
     color: @onTertiaryContainer;
     border: 1px solid @tertiary;
     font-size: 10px;
+    min-width: 140px;
 }
 
 

@@ -497,8 +497,6 @@ get_optional_packages() {
         # Partition tools
         "gnome-disk-utility"
         
-        # Torrents
-        "qbittorrent-nox"
         
         # Uncomment packages you want:
         # "firefox"

@@ -99,8 +99,6 @@ Options:
 
 Services Managed:
     System Services:
-    - emby-server       Media server
-    - qbittorrent-nox   Torrent client
     - libvirtd          Virtualization
     - docker            Container platform
     
@@ -241,7 +239,6 @@ manage_user_service() {
 # Define all managed services
 get_system_services() {
     cat << 'EOF'
-emby-server:Media server for movies, TV shows, music, and photos
 libvirtd:KVM/QEMU virtualization daemon
 docker:Container platform daemon
 NetworkManager:Network connection management
@@ -254,7 +251,6 @@ get_user_services() {
 ollama:Local AI platform (user service)
 pipewire-pulse:PipeWire PulseAudio replacement
 wireplumber:PipeWire session manager
-qbittorrent-nox:Torrent client (user service, port 9090)
 EOF
 }
 
@@ -301,16 +297,14 @@ enable_essential_services() {
     done
 }
 
-# Enable media services
+# Enable media services (removed - using Docker instead)
 enable_media_services() {
-    log_section "Enabling Media Services"
+    log_section "Media Services Skipped (Using Docker)"
     
     local media_system_services=(
-        "emby-server:Media server"
     )
     
     local media_user_services=(
-        "qbittorrent-nox:Torrent client"
     )
     
     for service_info in "${media_system_services[@]}"; do
@@ -360,7 +354,6 @@ interactive_service_management() {
         echo ""
         echo "Service categories to enable:"
         echo "1. Essential services (NetworkManager, audio)"
-        echo "2. Media services (Emby, qBittorrent)"
         echo "3. AI services (Ollama)"
         echo "4. Development services (Docker)"
         echo "5. All services"
@@ -507,7 +500,7 @@ function services
     switch $argv[1]
         case status list
             echo "System services:"
-            for service in emby-server qbittorrent-nox libvirtd docker ollama NetworkManager
+            for service in libvirtd docker ollama NetworkManager
                 if systemctl list-unit-files | grep -q "^$service.service"
                     set -l status (systemctl is-active $service 2>/dev/null || echo "inactive")
                     set -l enabled (systemctl is-enabled $service 2>/dev/null || echo "disabled")
@@ -516,7 +509,7 @@ function services
             end
             echo ""
             echo "User services:"
-            for service in ollama pipewire-pulse wireplumber qbittorrent-nox
+            for service in ollama pipewire-pulse wireplumber
                 if systemctl --user list-unit-files | grep -q "^$service.service"
                     set -l status (systemctl --user is-active $service 2>/dev/null || echo "inactive")
                     set -l enabled (systemctl --user is-enabled $service 2>/dev/null || echo "disabled")
@@ -608,8 +601,6 @@ show_final_summary() {
     log_info "  services restart <name> - Restart a service"
     log_info ""
     log_info "System service logs:"
-    log_info "  journalctl -u emby-server -f"
-    log_info "  journalctl -u qbittorrent-nox -f"
     log_info "  journalctl -u ollama -f"
     log_info ""
     log_info "User service logs:"
