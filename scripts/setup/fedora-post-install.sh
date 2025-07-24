@@ -93,19 +93,58 @@ check_prerequisites() {
     log_success "Prerequisites check passed"
 }
 
+# Check if repository exists
+repo_exists() {
+    local repo_name="$1"
+    [[ -f "/etc/yum.repos.d/${repo_name}.repo" ]]
+}
+
 # Setup repositories
 setup_repositories() {
     log_section "Setting up Repositories"
     
     # Enable RPM Fusion repositories
     log_info "Enabling RPM Fusion repositories..."
-    sudo dnf install -y \
-        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
-        "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
+    
+    # RPM Fusion Free
+    if ! repo_exists "rpmfusion-free-release"; then
+        log_info "Installing RPM Fusion Free repository..."
+        if sudo dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm"; then
+            log_success "RPM Fusion Free repository installed"
+        else
+            log_warning "Failed to install RPM Fusion Free repository"
+        fi
+    else
+        log_success "RPM Fusion Free repository already exists"
+    fi
+    
+    # RPM Fusion Non-Free
+    if ! repo_exists "rpmfusion-nonfree-release"; then
+        log_info "Installing RPM Fusion Non-Free repository..."
+        if sudo dnf install -y "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"; then
+            log_success "RPM Fusion Non-Free repository installed"
+        else
+            log_warning "Failed to install RPM Fusion Non-Free repository"
+        fi
+    else
+        log_success "RPM Fusion Non-Free repository already exists"
+    fi
     
     # Enable solopasha/hyprland COPR
     log_info "Enabling solopasha/hyprland COPR repository..."
-    sudo dnf copr enable -y solopasha/hyprland
+    if ! repo_exists "_copr:copr.fedorainfracloud.org:solopasha:hyprland"; then
+        log_info "Enabling COPR repository..."
+        set +e  # Don't exit on error
+        if sudo dnf copr enable -y solopasha/hyprland 2>/dev/null; then
+            log_success "solopasha/hyprland COPR enabled successfully"
+        else
+            log_error "Failed to enable solopasha/hyprland COPR - some packages may not be available"
+            log_warning "Continuing without COPR repository..."
+        fi
+        set -e
+    else
+        log_success "solopasha/hyprland COPR already enabled"
+    fi
     
     # Note: Flathub setup moved to after flatpak installation
     
@@ -116,11 +155,36 @@ setup_repositories() {
     log_success "Repositories setup completed"
 }
 
+# Filter out commented and empty packages
+filter_packages() {
+    local input_array=("$@")
+    local filtered=()
+    
+    for pkg in "${input_array[@]}"; do
+        # Skip empty lines, comments, and whitespace-only entries
+        if [[ -n "$pkg" ]] && [[ "$pkg" != \#* ]] && [[ "$pkg" =~ [^[:space:]] ]]; then
+            # Remove inline comments
+            pkg=$(echo "$pkg" | sed 's/[[:space:]]*#.*$//')
+            # Trim whitespace
+            pkg=$(echo "$pkg" | xargs)
+            if [[ -n "$pkg" ]]; then
+                filtered+=("$pkg")
+            fi
+        fi
+    done
+    
+    printf '%s\n' "${filtered[@]}"
+}
+
 # Install packages from array
 install_packages() {
     local category="$1"
     shift
-    local packages=("$@")
+    local input_packages=("$@")
+    
+    # Filter out commented packages
+    local packages=()
+    readarray -t packages < <(filter_packages "${input_packages[@]}")
     
     if [[ ${#packages[@]} -eq 0 ]]; then
         log_warning "No packages to install for $category"
@@ -140,33 +204,43 @@ install_packages() {
     local failed_packages=()
     local installed_count=0
     
-    # Install all packages at once for better dependency resolution
+    # Try batch installation first (disable exit on error temporarily)
+    set +e
     log_info "Installing $category packages..."
-    if sudo dnf install -y "${packages[@]}"; then
+    if sudo dnf install -y "${packages[@]}" 2>/dev/null; then
         installed_count=${#packages[@]}
         log_success "$category: All $installed_count packages installed successfully"
-    else
-        log_warning "Batch installation failed, trying individual packages..."
-        for package in "${packages[@]}"; do
-            log_info "Installing: $package"
-            
-            # Check if already installed
-            if dnf list installed "$package" &>/dev/null; then
-                log_success "$package is already installed"
-                installed_count=$((installed_count + 1))
-                continue
-            fi
-            
-            # Install individual package
-            if sudo dnf install -y "$package"; then
-                log_success "$package installed successfully"
-                installed_count=$((installed_count + 1))
-            else
-                log_error "Failed to install: $package"
-                failed_packages+=("$package")
-            fi
-        done
+        set -e
+        return 0
     fi
+    set -e
+    
+    # Batch failed, try individual packages
+    log_warning "Batch installation failed, trying individual packages..."
+    for package in "${packages[@]}"; do
+        # Skip empty packages
+        [[ -z "$package" ]] && continue
+        
+        log_info "Installing: $package"
+        
+        # Check if already installed
+        if dnf list installed "$package" &>/dev/null; then
+            log_success "$package is already installed"
+            installed_count=$((installed_count + 1))
+            continue
+        fi
+        
+        # Install individual package (disable exit on error)
+        set +e
+        if sudo dnf install -y "$package" 2>/dev/null; then
+            log_success "$package installed successfully"
+            installed_count=$((installed_count + 1))
+        else
+            log_error "Failed to install: $package"
+            failed_packages+=("$package")
+        fi
+        set -e
+    done
     
     echo
     log_success "$category: $installed_count/${#packages[@]} packages processed"
@@ -176,7 +250,12 @@ install_packages() {
         for pkg in "${failed_packages[@]}"; do
             echo "  ✗ $pkg"
         done
+        # Return non-zero if there were failures
+        return 1
     fi
+    
+    # Return success if all packages installed
+    return 0
 }
 
 # Essential System Packages
@@ -214,10 +293,10 @@ get_essential_packages() {
         "pulseaudio-utils"  # for pactl
         
         # Wayland core
-        "wayland"
-        "wayland-protocols"
+        "wayland-devel"
+        "wayland-protocols-devel"
         "xorg-x11-server-Xwayland"
-        "xorg-x11-utils"  # for xlsclients equivalent
+        "xorg-x11-utils"
         "qt5-qtwayland"
         "qt6-qtwayland"
         
@@ -230,7 +309,7 @@ get_essential_packages() {
         "slurp"
         "swappy"
         "wl-clipboard"
-        "polkit-gnome"
+        "hyprpolkitagent"   # Hyprland's own polkit agent (From COPR)
         "swww"           # From COPR
         "cliphist"       # From COPR
         "nwg-look"       # From COPR
@@ -311,12 +390,10 @@ get_development_packages() {
         
         # Version control
         "git-lfs"
-        "gh"  # GitHub CLI
-        "lazygit"
+        "gh"
         
         # Text editors and IDEs
         "neovim"
-        # cursor-bin needs manual installation
         
         # Development tools
         "ripgrep"
@@ -328,12 +405,12 @@ get_development_packages() {
         "jq"
         
         # Container tools
-        "docker-ce"
+        "moby-engine"
         "docker-compose"
         "podman"
         
         # Network tools
-        "wireshark"
+        "wireshark-qt"   # GUI version
         "nmap"
         "tcpdump"
         
@@ -365,13 +442,13 @@ get_theming_packages() {
         "papirus-icon-theme"
         
         # GTK themes
-        "arc-gtk-theme"
+        "arc-theme"
         "materia-gtk-theme"
-        "adw-gtk-theme"
+        "adw-gtk3-theme"
         
-        # Cursor themes
-        "bibata-cursor-theme"
-        "capitaine-cursors"
+        # Cursor themes (limited availability in Fedora)
+        "adwaita-cursor-theme"
+        # Note: bibata-cursor-theme and capitaine-cursors not available
         
         # Font management
         "fontconfig"
@@ -381,8 +458,8 @@ get_theming_packages() {
         "fira-code-fonts"
         "fontawesome-fonts"
         "google-roboto-fonts"
-        "ubuntu-family-fonts"
-        "inter-fonts"
+        # "ubuntu-family-fonts"  # Not available in Fedora
+        "rsms-inter-fonts"
         "cascadia-code-fonts"
         
         # Terminal theming
@@ -417,7 +494,7 @@ get_multimedia_packages() {
         "gstreamer1-plugins-base"
         "gstreamer1-plugins-good"
         "gstreamer1-plugins-bad-free"
-        "gstreamer1-plugins-ugly"  # From RPM Fusion
+        "gstreamer1-plugins-ugly-free"
         "webp-pixbuf-loader"
         "yt-dlp"
         
@@ -426,7 +503,7 @@ get_multimedia_packages() {
         "mediainfo"
         
         # Additional media players
-        "vlc"  # From RPM Fusion
+        "vlc"
         "celluloid"
     )
     printf '%s\n' "${packages[@]}"
@@ -436,7 +513,7 @@ get_multimedia_packages() {
 get_gaming_packages() {
     local packages=(
         # Essential gaming
-        "steam"      # From RPM Fusion
+        "steam"
         "gamemode"
         "mangohud"
         "wine"
@@ -450,11 +527,11 @@ get_gaming_packages() {
         "radeontop"
         
         # Graphics diagnostics
-        "mesa-utils"      # Provides glxinfo
-        "vulkan-tools"    # Provides vulkaninfo
+        "mesa-utils"
+        "vulkan-tools"
         
         # Monitor control
-        "ddcutil"         # For external monitor brightness control
+        "ddcutil"
     )
     printf '%s\n' "${packages[@]}"
 }
@@ -483,14 +560,29 @@ get_optional_packages() {
 install_flatpaks() {
     log_section "Installing Flatpak Applications"
     
+    # Verify flatpak is available
+    if ! command -v flatpak &>/dev/null; then
+        log_error "Flatpak not found - skipping Flatpak applications"
+        return 1
+    fi
+    
     # Setup Flathub repository first
     log_info "Setting up Flathub repository..."
-    if ! flatpak remote-list | grep -q flathub; then
-        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-        log_success "Flathub repository added"
+    set +e  # Don't exit on error
+    if ! flatpak remote-list --user 2>/dev/null | grep -q flathub; then
+        if flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; then
+            log_success "Flathub repository added (user)"
+        elif sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null; then
+            log_success "Flathub repository added (system)"
+        else
+            log_warning "Failed to add Flathub repository"
+            set -e
+            return 1
+        fi
     else
         log_success "Flathub repository already configured"
     fi
+    set -e
     
     local flatpaks=(
         "com.discordapp.Discord"
@@ -510,11 +602,16 @@ install_flatpaks() {
     
     for app in "${flatpaks[@]}"; do
         log_info "Installing Flatpak: $app"
-        if flatpak install -y flathub "$app"; then
-            log_success "$app installed successfully"
+        set +e  # Don't exit on error
+        # Try user install first, then system install
+        if flatpak install --user -y flathub "$app" 2>/dev/null; then
+            log_success "$app installed successfully (user)"
+        elif sudo flatpak install --system -y flathub "$app" 2>/dev/null; then
+            log_success "$app installed successfully (system)"
         else
             log_warning "Failed to install Flatpak: $app"
         fi
+        set -e
     done
 }
 
@@ -522,24 +619,42 @@ install_flatpaks() {
 manual_installations() {
     log_section "Manual Installations"
     
-    # Ollama
+    # Ollama - Secure installation
     log_info "Installing Ollama..."
     if command -v ollama &>/dev/null; then
         log_success "Ollama is already installed"
     else
-        curl -fsSL https://ollama.ai/install.sh | sh
-        log_success "Ollama installed"
+        log_info "Downloading Ollama installer..."
+        local install_script="/tmp/ollama-install.sh"
+        
+        # Download script securely
+        if curl -fsSL https://ollama.ai/install.sh -o "$install_script"; then
+            # Basic verification - check if it looks like a shell script
+            if file "$install_script" | grep -q "shell script"; then
+                log_info "Executing Ollama installer..."
+                chmod +x "$install_script"
+                if "$install_script"; then
+                    log_success "Ollama installed successfully"
+                else
+                    log_error "Ollama installation failed"
+                fi
+            else
+                log_error "Downloaded file doesn't appear to be a shell script"
+            fi
+            rm -f "$install_script"
+        else
+            log_error "Failed to download Ollama installer"
+        fi
     fi
     
-    # Docker CE repository
-    log_info "Setting up Docker CE repository..."
-    sudo dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+    # Note: Using moby-engine from Fedora repos instead of Docker CE
     
     log_info "Manual installations completed"
     log_warning "Additional manual steps may be needed for:"
     log_warning "  - cursor-bin: Download AppImage from official site"
-    log_warning "  - pokemon-colorscripts: Clone from GitHub"
-    log_warning "  - dxvk: Manual install from GitHub releases"
+    log_warning "  - pokemon-colorscripts: git clone https://github.com/phoneybadger/pokemon-colorscripts"
+    log_warning "  - pipes.sh: git clone https://github.com/pipeseroni/pipes.sh"
+    log_warning "  - dxvk-bin: Download from GitHub releases (for gaming)"
 }
 
 # Show usage
@@ -680,48 +795,109 @@ main() {
     echo
     log_info "Starting package installation..."
     
+    # Track installation success
+    local failed_categories=()
+    local successful_categories=()
+    
     # Install packages by category
     if [[ "$INSTALL_ESSENTIAL" == "true" ]]; then
         readarray -t essential_packages < <(get_essential_packages)
-        install_packages "Essential" "${essential_packages[@]}"
+        if install_packages "Essential" "${essential_packages[@]}"; then
+            successful_categories+=("Essential")
+        else
+            failed_categories+=("Essential")
+            log_error "Essential packages installation had failures"
+        fi
     fi
     
     if [[ "$INSTALL_DEVELOPMENT" == "true" ]]; then
         readarray -t development_packages < <(get_development_packages)
-        install_packages "Development" "${development_packages[@]}"
+        if install_packages "Development" "${development_packages[@]}"; then
+            successful_categories+=("Development")
+        else
+            failed_categories+=("Development")
+        fi
     fi
     
     if [[ "$INSTALL_THEMING" == "true" ]]; then
         readarray -t theming_packages < <(get_theming_packages)
-        install_packages "Theming" "${theming_packages[@]}"
+        if install_packages "Theming" "${theming_packages[@]}"; then
+            successful_categories+=("Theming")
+        else
+            failed_categories+=("Theming")
+        fi
     fi
     
     if [[ "$INSTALL_MULTIMEDIA" == "true" ]]; then
         readarray -t multimedia_packages < <(get_multimedia_packages)
-        install_packages "Multimedia" "${multimedia_packages[@]}"
+        if install_packages "Multimedia" "${multimedia_packages[@]}"; then
+            successful_categories+=("Multimedia")
+        else
+            failed_categories+=("Multimedia")
+        fi
     fi
     
     if [[ "$INSTALL_GAMING" == "true" ]]; then
         readarray -t gaming_packages < <(get_gaming_packages)
-        install_packages "Gaming" "${gaming_packages[@]}"
+        if install_packages "Gaming" "${gaming_packages[@]}"; then
+            successful_categories+=("Gaming")
+        else
+            failed_categories+=("Gaming")
+        fi
     fi
     
     if [[ "$INSTALL_OPTIONAL" == "true" ]]; then
         readarray -t optional_packages < <(get_optional_packages)
-        install_packages "Optional" "${optional_packages[@]}"
+        if install_packages "Optional" "${optional_packages[@]}"; then
+            successful_categories+=("Optional")
+        else
+            failed_categories+=("Optional")
+        fi
     fi
     
-    # Install Flatpaks and manual items
+    # Install Flatpaks and manual items (only if not dry run)
     if [[ "$DRY_RUN" != "true" ]]; then
-        install_flatpaks
-        manual_installations
+        # Check if flatpak was installed successfully before trying Flatpak apps
+        if command -v flatpak &>/dev/null; then
+            if install_flatpaks; then
+                successful_categories+=("Flatpak")
+            else
+                failed_categories+=("Flatpak")
+            fi
+        else
+            log_warning "Flatpak not available - skipping Flatpak applications"
+            failed_categories+=("Flatpak")
+        fi
+        
+        if manual_installations; then
+            successful_categories+=("Manual")
+        else
+            failed_categories+=("Manual")
+        fi
     fi
     
     echo
     if [[ "$DRY_RUN" == "true" ]]; then
         log_success "Dry run completed - no packages were installed"
     else
-        log_success "Fedora Hyprland setup completed!"
+        # Show installation summary
+        log_section "Installation Summary"
+        
+        if [[ ${#successful_categories[@]} -gt 0 ]]; then
+            log_success "Successfully installed categories: ${successful_categories[*]}"
+        fi
+        
+        if [[ ${#failed_categories[@]} -gt 0 ]]; then
+            log_warning "Categories with failures: ${failed_categories[*]}"
+            log_warning "Check the log file for details: $LOG_FILE"
+        fi
+        
+        if [[ ${#failed_categories[@]} -eq 0 ]]; then
+            log_success "🎉 Fedora Hyprland setup completed successfully!"
+        else
+            log_warning "⚠️ Fedora Hyprland setup completed with some failures"
+        fi
+        
         echo
         log_info "Next steps:"
         log_info "  1. Reboot to load new services"
