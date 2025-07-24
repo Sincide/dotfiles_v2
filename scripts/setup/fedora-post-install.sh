@@ -206,10 +206,24 @@ install_packages() {
     
     # Try batch installation first (disable exit on error temporarily)
     set +e
-    log_info "Installing $category packages..."
+    log_info "Installing $category packages (${#packages[@]} packages - this may take several minutes)..."
+    echo "📦 Packages: ${packages[*]:0:5}$([ ${#packages[@]} -gt 5 ] && echo ' ...')" 
+    
+    # Run dnf with progress indicator
     local batch_result
-    sudo dnf install -y "${packages[@]}"
-    batch_result=$?
+    {
+        sudo dnf install -y "${packages[@]}" &
+        local dnf_pid=$!
+        
+        # Simple progress dots
+        while kill -0 $dnf_pid 2>/dev/null; do
+            echo -n "."
+            sleep 2
+        done
+        wait $dnf_pid
+        batch_result=$?
+        echo  # New line after dots
+    }
     set -e
     
     if [[ $batch_result -eq 0 ]]; then
@@ -236,15 +250,16 @@ install_packages() {
         # Install individual package (disable exit on error)
         set +e
         local install_result
-        sudo dnf install -y "$package"
+        echo -n "  \u2192 $package... "
+        sudo dnf install -y "$package" >/dev/null 2>&1
         install_result=$?
         set -e
         
         if [[ $install_result -eq 0 ]]; then
-            log_success "$package installed successfully"
+            echo "\u2713"
             installed_count=$((installed_count + 1))
         else
-            log_error "Failed to install: $package"
+            echo "\u2717 FAILED"
             failed_packages+=("$package")
         fi
     done
@@ -424,7 +439,7 @@ get_development_packages() {
         "podman"
         
         # Network tools
-        "wireshark-qt"   # GUI version
+        "wireshark"      # Network analyzer GUI
         "nmap"
         "tcpdump"
         
@@ -432,7 +447,6 @@ get_development_packages() {
         "kitty"
         "fish"
         "tmux"
-        "zellij"
         
         # Documentation
         "man-db"
@@ -466,7 +480,6 @@ get_theming_packages() {
         
         # Font management
         "fontconfig"
-        "font-manager"
         
         # Additional fonts
         "fira-code-fonts"
@@ -541,7 +554,7 @@ get_gaming_packages() {
         "radeontop"
         
         # Graphics diagnostics
-        "mesa-utils"
+        "mesa-demos"     # Contains glxinfo, eglinfo
         "vulkan-tools"
         
         # Monitor control
@@ -924,6 +937,8 @@ main() {
         log_warning "  - pokemon-colorscripts: git clone https://github.com/phoneybadger/pokemon-colorscripts"
         log_warning "  - pipes.sh: git clone https://github.com/pipeseroni/pipes.sh"
         log_warning "  - dxvk-bin: Download from GitHub releases (for gaming)"
+        log_warning "  - zellij: Terminal multiplexer - cargo install zellij"
+        log_warning "  - font-manager: Font management GUI - not available in Fedora repos"
     fi
     echo "Log file: $LOG_FILE"
 }
