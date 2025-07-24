@@ -132,18 +132,44 @@ setup_repositories() {
     
     # Enable solopasha/hyprland COPR
     log_info "Enabling solopasha/hyprland COPR repository..."
-    if ! repo_exists "_copr:copr.fedorainfracloud.org:solopasha:hyprland"; then
-        log_info "Enabling COPR repository..."
+    
+    # Check for COPR repository with multiple possible names
+    local copr_found=false
+    for copr_name in "_copr:copr.fedorainfracloud.org:solopasha:hyprland" "copr:copr.fedorainfracloud.org:solopasha:hyprland"; do
+        if repo_exists "$copr_name"; then
+            log_success "solopasha/hyprland COPR already enabled ($copr_name)"
+            copr_found=true
+            break
+        fi
+    done
+    
+    if ! $copr_found; then
+        log_info "Enabling solopasha/hyprland COPR repository..."
+        
+        # Check if dnf-plugins-core is installed (required for COPR)
+        if ! dnf list installed dnf-plugins-core &>/dev/null; then
+            log_info "Installing dnf-plugins-core for COPR support..."
+            sudo dnf install -y dnf-plugins-core
+        fi
+        
         set +e  # Don't exit on error
-        if sudo dnf copr enable -y solopasha/hyprland 2>/dev/null; then
+        log_info "Running: sudo dnf copr enable -y solopasha/hyprland"
+        if sudo dnf copr enable -y solopasha/hyprland; then
             log_success "solopasha/hyprland COPR enabled successfully"
+            # Verify it was actually added
+            if ls /etc/yum.repos.d/*copr*hyprland* &>/dev/null; then
+                log_success "COPR repository file created successfully"
+            else
+                log_warning "COPR enabled but no repository file found"
+            fi
         else
-            log_error "Failed to enable solopasha/hyprland COPR - some packages may not be available"
+            local exit_code=$?
+            log_error "Failed to enable solopasha/hyprland COPR (exit code: $exit_code)"
+            log_error "Check internet connection and COPR service availability"
             log_warning "Continuing without COPR repository..."
+            log_warning "Many Hyprland ecosystem packages will be unavailable"
         fi
         set -e
-    else
-        log_success "solopasha/hyprland COPR already enabled"
     fi
     
     # Note: Flathub setup moved to after flatpak installation
@@ -285,6 +311,7 @@ get_essential_packages() {
     local packages=(
         # Base system tools
         "@development-tools"
+        "dnf-plugins-core"  # Required for COPR repositories
         "git"
         "curl"
         "wget"
@@ -329,7 +356,7 @@ get_essential_packages() {
         "qt5-qtwayland"
         "qt6-qtwayland"
         
-        # Hyprland ecosystem (from COPR)
+        # Hyprland ecosystem (standard packages)
         "hyprland"
         "waybar"
         "dunst"
@@ -338,20 +365,6 @@ get_essential_packages() {
         "slurp"
         "swappy"
         "wl-clipboard"
-        "hyprpolkitagent"   # Hyprland's own polkit agent (From COPR)
-        "swww"           # From COPR
-        "cliphist"       # From COPR
-        "nwg-look"       # From COPR
-        "matugen"        # From COPR
-        "hyprpaper"      # From COPR
-        "hyprpicker"     # From COPR
-        "hyprshot"       # From COPR
-        "hypridle"       # From COPR
-        "hyprlock"       # From COPR
-        "pyprland"       # Hyprland extensions (From COPR)
-        "eww-git"        # Widget system (From COPR)
-        "satty"          # Screenshot annotation (From COPR)
-        "mpvpaper"       # Video wallpapers (From COPR)
         
         # Fonts
         "jetbrains-mono-fonts"
@@ -503,9 +516,6 @@ get_theming_packages() {
         
         # Audio visualizer
         "cava"
-        
-        # Wallpaper tools (from COPR)
-        "waypaper"      # From COPR
     )
     printf '%s\n' "${packages[@]}"
 }
@@ -583,15 +593,41 @@ get_optional_packages() {
     printf '%s\n' "${packages[@]}"
 }
 
+# COPR-specific packages (only if COPR is enabled)
+get_copr_packages() {
+    local packages=(
+        # Hyprland COPR-specific packages
+        "hyprpolkitagent"   # Hyprland's own polkit agent
+        "swww"              # Wallpaper daemon
+        "cliphist"          # Clipboard history
+        "nwg-look"          # GTK theme manager
+        "matugen"           # Material Design theme generator
+        "hyprpaper"         # Wallpaper utility
+        "hyprpicker"        # Color picker
+        "hyprshot"          # Screenshot utility
+        "hypridle"          # Idle daemon
+        "hyprlock"          # Screen locker
+        "pyprland"          # Hyprland extensions
+        "eww"               # Widget system
+        "satty"             # Screenshot annotation
+        "mpvpaper"          # Video wallpapers
+        "waypaper"          # Wallpaper manager
+    )
+    printf '%s\n' "${packages[@]}"
+}
+
 # Install Flatpak applications
 install_flatpaks() {
     log_section "Installing Flatpak Applications"
     
     # Verify flatpak is available
     if ! command -v flatpak &>/dev/null; then
-        log_error "Flatpak not found - skipping Flatpak applications"
+        log_error "Flatpak command not found"
+        log_error "This should not happen - flatpak should be installed by now"
         return 1
     fi
+    
+    log_success "Flatpak command is available"
     
     # Setup Flathub repository first
     log_info "Setting up Flathub repository..."
@@ -675,6 +711,33 @@ manual_installations() {
     fi
     
     # Note: Using moby-engine from Fedora repos instead of Docker CE
+    
+    # Set fish as default shell if it was installed
+    log_info "Setting up fish shell..."
+    if command -v fish &>/dev/null; then
+        # Check if fish is already the default shell
+        if [[ "$SHELL" != *"fish"* ]]; then
+            log_info "Setting fish as default shell for current user..."
+            
+            # Add fish to /etc/shells if not already there
+            if ! grep -q "$(which fish)" /etc/shells 2>/dev/null; then
+                log_info "Adding fish to /etc/shells..."
+                echo "$(which fish)" | sudo tee -a /etc/shells >/dev/null
+            fi
+            
+            # Change user's default shell to fish
+            if chsh -s "$(which fish)"; then
+                log_success "Fish shell set as default"
+                log_info "You'll need to log out and back in for the shell change to take effect"
+            else
+                log_warning "Failed to set fish as default shell - you can do this manually with: chsh -s $(which fish)"
+            fi
+        else
+            log_success "Fish is already the default shell"
+        fi
+    else
+        log_warning "Fish shell not found - was it installed successfully?"
+    fi
     
     log_info "Manual installations completed"
     log_warning "Additional manual steps may be needed for:"
@@ -835,6 +898,30 @@ main() {
             failed_categories+=("Essential")
             log_error "Essential packages installation had failures"
         fi
+        
+        # Install COPR packages separately if COPR is available
+        log_info "Checking for COPR availability..."
+        local copr_available=false
+        for copr_name in "_copr:copr.fedorainfracloud.org:solopasha:hyprland" "copr:copr.fedorainfracloud.org:solopasha:hyprland"; do
+            if repo_exists "$copr_name"; then
+                copr_available=true
+                break
+            fi
+        done
+        
+        if $copr_available; then
+            log_info "COPR repository is available, installing COPR-specific packages..."
+            readarray -t copr_packages < <(get_copr_packages)
+            if install_packages "COPR-Hyprland" "${copr_packages[@]}"; then
+                successful_categories+=("COPR-Hyprland")
+            else
+                failed_categories+=("COPR-Hyprland")
+            fi
+        else
+            log_warning "COPR repository not available - skipping COPR-specific packages"
+            log_warning "Many advanced Hyprland features will not be available"
+            failed_categories+=("COPR-Hyprland")
+        fi
     fi
     
     if [[ "$INSTALL_DEVELOPMENT" == "true" ]]; then
@@ -884,15 +971,33 @@ main() {
     
     # Install Flatpaks and manual items (only if not dry run)
     if [[ "$DRY_RUN" != "true" ]]; then
-        # Check if flatpak was installed successfully before trying Flatpak apps
+        # Ensure flatpak is properly installed and available
+        log_info "Verifying flatpak installation..."
+        
+        # Try to install flatpak if it's missing
+        if ! command -v flatpak &>/dev/null; then
+            log_warning "Flatpak command not found, attempting to install..."
+            if sudo dnf install -y flatpak; then
+                log_success "Flatpak installed successfully"
+                # Refresh command hash to make flatpak available in current shell
+                hash -r
+                sleep 1  # Brief pause to ensure availability
+            else
+                log_error "Failed to install flatpak"
+                failed_categories+=("Flatpak")
+            fi
+        fi
+        
+        # Check again after potential installation
         if command -v flatpak &>/dev/null; then
+            log_success "Flatpak is available"
             if install_flatpaks; then
                 successful_categories+=("Flatpak")
             else
                 failed_categories+=("Flatpak")
             fi
         else
-            log_warning "Flatpak not available - skipping Flatpak applications"
+            log_error "Flatpak still not available after installation attempt"
             failed_categories+=("Flatpak")
         fi
         
