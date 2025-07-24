@@ -207,13 +207,16 @@ install_packages() {
     # Try batch installation first (disable exit on error temporarily)
     set +e
     log_info "Installing $category packages..."
-    if sudo dnf install -y "${packages[@]}" 2>/dev/null; then
+    local batch_result
+    sudo dnf install -y "${packages[@]}"
+    batch_result=$?
+    set -e
+    
+    if [[ $batch_result -eq 0 ]]; then
         installed_count=${#packages[@]}
         log_success "$category: All $installed_count packages installed successfully"
-        set -e
         return 0
     fi
-    set -e
     
     # Batch failed, try individual packages
     log_warning "Batch installation failed, trying individual packages..."
@@ -232,14 +235,18 @@ install_packages() {
         
         # Install individual package (disable exit on error)
         set +e
-        if sudo dnf install -y "$package" 2>/dev/null; then
+        local install_result
+        sudo dnf install -y "$package"
+        install_result=$?
+        set -e
+        
+        if [[ $install_result -eq 0 ]]; then
             log_success "$package installed successfully"
             installed_count=$((installed_count + 1))
         else
             log_error "Failed to install: $package"
             failed_packages+=("$package")
         fi
-        set -e
     done
     
     echo
