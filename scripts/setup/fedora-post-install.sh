@@ -107,9 +107,7 @@ setup_repositories() {
     log_info "Enabling solopasha/hyprland COPR repository..."
     sudo dnf copr enable -y solopasha/hyprland
     
-    # Enable Flathub
-    log_info "Enabling Flathub repository..."
-    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    # Note: Flathub setup moved to after flatpak installation
     
     # Update package cache
     log_info "Updating package cache..."
@@ -196,6 +194,7 @@ get_essential_packages() {
         "fastfetch"
         "gum"
         "bc"
+        "flatpak"
         
         # Network and system utilities
         "NetworkManager"
@@ -483,6 +482,15 @@ get_optional_packages() {
 # Install Flatpak applications
 install_flatpaks() {
     log_section "Installing Flatpak Applications"
+    
+    # Setup Flathub repository first
+    log_info "Setting up Flathub repository..."
+    if ! flatpak remote-list | grep -q flathub; then
+        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        log_success "Flathub repository added"
+    else
+        log_success "Flathub repository already configured"
+    fi
     
     local flatpaks=(
         "com.discordapp.Discord"
