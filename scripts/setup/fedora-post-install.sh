@@ -303,7 +303,14 @@ get_essential_packages() {
         "wayland-devel"
         "wayland-protocols-devel"
         "xorg-x11-server-Xwayland"
-        "xorg-x11-utils"
+        
+        # X11 utilities (individual packages since xorg-x11-utils was split)
+        "xwininfo"
+        "xdpyinfo"
+        "xlsclients"
+        "xprop"
+        
+        # Qt Wayland support
         "qt5-qtwayland"
         "qt6-qtwayland"
         
