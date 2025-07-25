@@ -88,7 +88,6 @@ main() {
     [[ -f "$SCRIPT_DIR/05-setup-theming.sh" ]] && run_script "05-setup-theming.sh"
     [[ -f "$SCRIPT_DIR/08-setup-ollama.sh" ]] && run_script "08-setup-ollama.sh"
     [[ -f "$SCRIPT_DIR/13-setup-user-groups.sh" ]] && run_script "13-setup-user-groups.sh"
-    [[ -f "$SCRIPT_DIR/14-setup-services.sh" ]] && run_script "14-setup-services.sh"
     
     log "Installation completed successfully!"
     echo "Next steps:"
