@@ -1,423 +1,100 @@
 #!/bin/bash
 
 # Complete Dotfiles Installation Script for Fedora
-# Orchestrates the entire installation process for 100% automation
+# Simple orchestration of the entire installation process
 
 set -euo pipefail
 
-readonly SCRIPT_NAME="$(basename "$0")"
-readonly DOTFILES_DIR="${DOTFILES_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")"/../.. && pwd)}"
-readonly LOG_DIR="${DOTFILES_DIR}/logs"
-readonly LOG_FILE="${LOG_DIR}/complete-installation-fedora_$(date +%Y%m%d_%H%M%S).log"
-readonly SETUP_DIR="${DOTFILES_DIR}/scripts/setup/fedora"
+# Configuration
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+LOG_DIR="$DOTFILES_DIR/logs"
+LOG_FILE="$LOG_DIR/fedora-install_$(date +%Y%m%d_%H%M%S).log"
 
-
-# CLI flags
+# Flags
 DRY_RUN=false
 SKIP_CONFIRMATION=false
-MINIMAL_INSTALL=false
-SKIP_SERVICES=false
 
 # Ensure log directory exists
 mkdir -p "$LOG_DIR"
 
-# Logging functions
-log_info() {
-    local msg="$1"
-    echo -e "\033[36m[INFO]\033[0m $msg" | tee -a "$LOG_FILE"
+# Simple logging
+log() {
+    echo "$(date +'%Y-%m-%d %H:%M:%S') $1" | tee -a "$LOG_FILE"
 }
 
-log_success() {
-    local msg="$1"
-    echo -e "\033[32m[SUCCESS]\033[0m $msg" | tee -a "$LOG_FILE"
+error() {
+    echo "ERROR: $1" | tee -a "$LOG_FILE" >&2
+    exit 1
 }
 
-log_error() {
-    local msg="$1"
-    echo -e "\033[31m[ERROR]\033[0m $msg" | tee -a "$LOG_FILE"
-}
-
-log_warning() {
-    local msg="$1"
-    echo -e "\033[33m[WARNING]\033[0m $msg" | tee -a "$LOG_FILE"
-}
-
-log_section() {
-    local msg="$1"
-    echo -e "\n\033[35m=== $msg ===\033[0m" | tee -a "$LOG_FILE"
-}
-
-# Initialize logging early
-init_logging
-
-# Parse command line arguments
-parse_args() {
-    while [[ $# -gt 0 ]]; do
-        case $1 in
-            --dry-run)
-                DRY_RUN=true
-                log_info "Running in dry-run mode"
-                shift
-                ;;
-            --yes)
-                SKIP_CONFIRMATION=true
-                log_info "Skipping confirmations"
-                shift
-                ;;
-            --minimal)
-                MINIMAL_INSTALL=true
-                log_info "Minimal installation mode"
-                shift
-                ;;
-            --skip-services)
-                SKIP_SERVICES=true
-                log_info "Skipping service setup"
-                shift
-                ;;
-            --help|-h)
-                show_help
-                exit 0
-                ;;
-            *)
-                log_error "Unknown option: $1"
-                show_help
-                exit 1
-                ;;
-        esac
-    done
-}
-
-show_help() {
-    cat << EOF
-Complete Dotfiles Installation Script for Fedora
-
-This script orchestrates the entire installation process to achieve 100% automation.
-
-Usage: $0 [OPTIONS]
-
-Options:
-    --dry-run           Show what would be done without making changes
-    --yes               Skip all confirmation prompts
-    --minimal           Install only essential components
-    --skip-services     Skip service configuration
-    --help, -h          Show this help message
-
-Installation Phases:
-    Phase 1: Prerequisites & System Setup
-    Phase 2: Package Installation  
-    Phase 3: Dotfiles Deployment
-    Phase 4: Theming & Customization
-    Phase 5: Services & Media Setup
-    Phase 6: User Configuration
-    Phase 7: Final Optimization
-
-Examples:
-    $0                  Interactive full installation
-    $0 --yes            Automated full installation
-    $0 --minimal        Essential components only
-    $0 --dry-run        Preview installation steps
-
-EOF
-}
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --dry-run) DRY_RUN=true; shift ;;
+        --yes) SKIP_CONFIRMATION=true; shift ;;
+        --help|-h) echo "Usage: $0 [--dry-run] [--yes] [--help]"; exit 0 ;;
+        *) error "Unknown option: $1" ;;
+    esac
+done
 
 # Check if running as root
-check_root() {
-    if [[ $EUID -eq 0 ]]; then
-        log_error "This script should not be run as root"
-        exit 1
-    fi
-}
+[[ $EUID -eq 0 ]] && error "Do not run as root"
 
-# Run a setup script safely
-run_setup_script() {
+# Run a setup script
+run_script() {
     local script="$1"
-    local description="$2"
-    local required="$3"
-    local script_path="$SETUP_DIR/$script"
+    local script_path="$SCRIPT_DIR/$script"
     
-    log_info "Running: $script ($description)"
+    log "Running: $script"
     
-    if [[ ! -f "$script_path" ]]; then
-        if [[ "$required" == "required" ]]; then
-            log_error "Required script not found: $script"
-            return 1
-        else
-            log_warning "Optional script not found: $script"
-            return 0
-        fi
-    fi
+    [[ ! -f "$script_path" ]] && { log "Script not found: $script"; return 1; }
+    [[ ! -x "$script_path" ]] && chmod +x "$script_path"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would execute: $script"
+        log "[DRY RUN] Would execute: $script"
         return 0
     fi
     
-    # Pass through flags to sub-scripts
-    local script_args=()
-    [[ "$SKIP_CONFIRMATION" == "true" ]] && script_args+=("--yes")
-    [[ "$DRY_RUN" == "true" ]] && script_args+=("--dry-run")
+    local args=()
+    [[ "$SKIP_CONFIRMATION" == "true" ]] && args+=(--yes)
     
-    if "$script_path" "${script_args[@]}"; then
-        log_success "Completed: $script"
-        return 0
+    if "$script_path" "${args[@]}"; then
+        log "Completed: $script"
     else
-        local exit_code=$?
-        if [[ "$required" == "required" ]]; then
-            log_error "Required script failed: $script (exit code: $exit_code)"
-            return 1
-        else
-            log_warning "Optional script failed: $script (exit code: $exit_code)"
-            return 0
-        fi
+        error "Failed: $script"
     fi
 }
 
-# Phase 1: Prerequisites and System Setup
-phase_1_prerequisites() {
-    log_section "Phase 1: Prerequisites & System Setup"
-    
-    run_setup_script "01-prerequisites.sh" "System prerequisites check" "required"
-    run_setup_script "02-setup-rpm-fusion.sh" "RPM Fusion repository" "required"
-}
-
-# Phase 2: Package Installation
-phase_2_packages() {
-    log_section "Phase 2: Package Installation"
-    
-    # Build arguments for package installation based on minimal mode
-    local script_args=()
-    [[ "$SKIP_CONFIRMATION" == "true" ]] && script_args+=("--yes")
-    [[ "$DRY_RUN" == "true" ]] && script_args+=("--dry-run")
-    
-    # For minimal install, skip optional package categories
-    if [[ "$MINIMAL_INSTALL" == "true" ]]; then
-        script_args+=("--no-gaming")
-        script_args+=("--no-optional")
-        script_args+=("--no-multimedia")
-        log_info "Minimal install mode: Skipping gaming, optional, and multimedia packages"
-    fi
-    
-    # Run package installation with appropriate arguments
-    local script_path="$SETUP_DIR/03-install-packages.sh"
-    
-    if [[ ! -f "$script_path" ]]; then
-        log_error "Required script not found: 03-install-packages.sh"
-        return 1
-    fi
-    
-    if [[ ! -x "$script_path" ]]; then
-        chmod +x "$script_path"
-    fi
-    
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would execute: 03-install-packages.sh with args: ${script_args[*]}"
-        return 0
-    fi
-    
-    if "$script_path" "${script_args[@]}"; then
-        log_success "Completed: 03-install-packages.sh"
-        return 0
-    else
-        log_error "Required script failed: 03-install-packages.sh"
-        return 1
-    fi
-}
-
-# Phase 3: Dotfiles and Configuration
-phase_3_dotfiles() {
-    log_section "Phase 3: Dotfiles Deployment"
-    
-    run_setup_script "04-deploy-dotfiles.sh" "Deploy configuration files" "required"
-    run_setup_script "05-setup-theming.sh" "Theming system setup" "required"
-}
-
-# Phase 4: Storage and External Setup
-phase_4_storage_external() {
-    log_section "Phase 4: Storage & External Setup"
-    log_info "Skipping external setup (user requested)"
-}
-
-# Phase 5: AI and Virtualization
-phase_5_ai_virtualization() {
-    log_section "Phase 5: AI & Virtualization Setup"
-    
-    run_setup_script "08-setup-ollama.sh" "Ollama AI platform" "optional"
-    run_setup_script "09-setup-virt-manager.sh" "Virtualization setup" "optional"
-}
-
-# Phase 6: Media Services
-phase_6_media_services() {
-    log_section "Phase 6: Media Services Skipped (User Request)"
-    log_info "Skipping media services setup as requested."
-}
-
-# Phase 7: User and System Configuration
-phase_7_user_system() {
-    log_section "Phase 7: User & System Configuration"
-    
-    run_setup_script "13-setup-user-groups.sh" "User groups configuration" "required"
-    
-    if [[ "$SKIP_SERVICES" == "false" ]]; then
-        run_setup_script "14-setup-services.sh" "Service management" "required"
-    fi
-    
-    log_info "Skipping system optimization (user requested)"
-    run_setup_script "16-user-setup.sh" "Final user setup" "optional"
-    run_setup_script "17-setup-claude-code.sh" "Claude Code development setup" "optional"
-    run_setup_script "18-deploy-scripts.sh" "Deploy utility scripts" "optional"
-    run_setup_script "19-setup-dashboard.sh" "Evil Space dashboard setup" "optional"
-}
-
-# Show installation summary
-show_installation_summary() {
-    log_section "Installation Summary"
-    
-    local total_time=$((SECONDS / 60))
-    log_info "Total installation time: ${total_time} minutes"
-    
-    log_info ""
-    log_info "Installation completed with the following phases:"
-    log_info "  ✅ Phase 1: Prerequisites & System Setup"
-    log_info "  ✅ Phase 2: Package Installation"
-    log_info "  ✅ Phase 3: Dotfiles Deployment"
-    
-    log_info "  ⚠️  Phase 4: Skipped (user requested)"
-    log_info "  ✅ Phase 5: AI & Virtualization Setup"
-    log_info "  ⚠️  Phase 6: Skipped (user requested)"
-    if [[ "$SKIP_SERVICES" == "false" ]]; then
-        log_info "  ✅ Phase 7: User & System Configuration"
-    else
-        log_info "  ⚠️  Phase 7: Services skipped"
-    fi
-    
-    log_info ""
-    log_info "Next steps:"
-    log_info "  1. Log out and back in for group changes to take effect"
-    log_info "  2. Start Hyprland desktop: Hyprland"
-    log_info "  3. Set up wallpaper: wallpaper-manager"
-    log_info "  4. Check services: services status"
-    log_info "  5. Test AI platform: ollama list"
-    
-    
-    log_info ""
-    log_info "Useful commands:"
-    log_info "  dashboard               - Launch system dashboard"
-    log_info "  services status         - Check all services"
-    log_info "  storage usage           - Check storage usage"
-    log_info "  groups_info check       - Verify user groups"
-    log_info "  theme-space            - Apply space theme"
-    
-    log_success "🎉 Dotfiles installation completed successfully!"
-    log_info "Enjoy your sophisticated Fedora + Hyprland setup!"
-}
-
-# Check if installation completed successfully
-verify_installation() {
-    log_section "Installation Verification"
-    
-    local errors=0
-    
-    # Check essential commands
-    local essential_commands=(
-        "hyprland"
-        "waybar"
-        "kitty"
-        "fuzzel"
-        "matugen"
-    )
-    
-    for cmd in "${essential_commands[@]}"; do
-        if command -v "$cmd" >/dev/null 2>&1; then
-            log_success "$cmd is available"
-        else
-            log_error "$cmd is not available"
-            ((errors++))
-        fi
-    done
-    
-    # Check configuration files
-    local essential_configs=(
-        "$HOME/.config/hypr/hyprland.conf"
-        "$HOME/.config/waybar/config"
-        "$HOME/.config/kitty/kitty.conf"
-        "$HOME/.config/fish/config.fish"
-    )
-    
-    for config in "${essential_configs[@]}"; do
-        if [[ -f "$config" ]]; then
-            log_success "Config exists: $(basename "$config")"
-        else
-            log_error "Config missing: $config"
-            ((errors++))
-        fi
-    done
-    
-    if [[ $errors -eq 0 ]]; then
-        log_success "All essential components verified successfully"
-        return 0
-    else
-        log_error "Installation verification failed with $errors errors"
-        return 1
-    fi
-}
-
-# Main execution
+# Main installation
 main() {
-    parse_args "$@"
+    log "Starting Fedora dotfiles installation"
+    log "Log file: $LOG_FILE"
     
-    echo "=== Complete Dotfiles Installation for Fedora ==="
-    log_info "Starting complete installation for user: $(whoami)"
-    log_info "Log file: $LOG_FILE"
-    log_info "Installation mode: $([ "$MINIMAL_INSTALL" == "true" ] && echo "Minimal" || echo "Full")"
-    
-    check_root
-    
-    # Show what will be installed
+    # Confirm installation
     if [[ "$SKIP_CONFIRMATION" == "false" && "$DRY_RUN" == "false" ]]; then
-        echo ""
-        echo "This will install a complete Fedora + Hyprland desktop environment with:"
-        echo "  • Numerous packages across 6 categories"
-        echo "  • Dynamic Material Design 3 theming system"
-        echo "  • AI platform with local LLMs (Ollama)"
-        echo "  • Advanced GPU monitoring and web dashboard"
-        echo "  • Complete development environment"
-        echo ""
-        echo "Installation will take approximately 30-60 minutes depending on internet speed."
-        echo ""
-        read -p "Do you want to proceed with the complete installation? [y/N]: " -n 1 -r
-        echo ""
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            log_info "Installation cancelled by user"
-            exit 0
-        fi
+        echo "This will install a complete Fedora + Hyprland desktop environment."
+        read -p "Continue? [y/N]: " -n 1 -r
+        echo
+        [[ ! $REPLY =~ ^[Yy]$ ]] && { log "Cancelled by user"; exit 0; }
     fi
     
-    # Record start time
-    local start_time=$SECONDS
+    # Run installation scripts in order
+    run_script "01-prerequisites.sh"
+    run_script "02-setup-rpm-fusion.sh"
+    run_script "03-install-packages.sh"
     
-    # Execute installation phases
-    phase_1_prerequisites
-    phase_2_packages
-    phase_3_dotfiles
-    # phase_4_storage_external # Skipped by user request
-    phase_5_ai_virtualization
-    # phase_6_media_services # Skipped by user request
-    phase_7_user_system
+    # Optional scripts
+    [[ -f "$SCRIPT_DIR/05-setup-theming.sh" ]] && run_script "05-setup-theming.sh"
+    [[ -f "$SCRIPT_DIR/08-setup-ollama.sh" ]] && run_script "08-setup-ollama.sh"
+    [[ -f "$SCRIPT_DIR/13-setup-user-groups.sh" ]] && run_script "13-setup-user-groups.sh"
+    [[ -f "$SCRIPT_DIR/14-setup-services.sh" ]] && run_script "14-setup-services.sh"
     
-    # Verification and summary
-    if [[ "$DRY_RUN" == "false" ]]; then
-        verify_installation
-    fi
-    
-    show_installation_summary
-    
-    log_info "Check the complete log file: $LOG_FILE"
-    
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "Dry run completed. Use without --dry-run to perform actual installation."
-    fi
+    log "Installation completed successfully!"
+    echo "Next steps:"
+    echo "  1. Log out and back in"
+    echo "  2. Start Hyprland: Hyprland"
+    echo "  3. Check log: $LOG_FILE"
 }
 
-# Parse arguments and run main function
-# Run main function
-main
+main "$@"
