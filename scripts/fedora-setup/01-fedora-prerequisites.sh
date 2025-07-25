@@ -44,13 +44,15 @@ check_system_requirements() {
     fi
     
     # Check RAM (minimum 4GB recommended)
-    local total_ram=$(free -g | awk 'NR==2{print $2}')
+    local total_ram=$(free -g | awk 'NR==2{print $2}' 2>/dev/null || echo "0")
     log_info "Total RAM: ${total_ram}GB"
     
-    if [[ $total_ram -lt 4 ]]; then
+    if [[ $total_ram -lt 2 ]]; then
+        log_warning "Very low RAM detected (${total_ram}GB). May cause performance issues"
+    elif [[ $total_ram -lt 4 ]]; then
         log_warning "Low RAM detected (${total_ram}GB). 4GB or more recommended for optimal performance"
     else
-        log_success "Sufficient RAM available"
+        log_success "Sufficient RAM available (${total_ram}GB)"
     fi
     
     # Check if running under Wayland or X11
@@ -191,37 +193,32 @@ main() {
     log_info "Validating system requirements and dependencies"
     
     # Run all prerequisite checks
-    local checks_passed=0
+    local critical_failures=0
+    local warnings=0
     local total_checks=5
     
-    if check_system_requirements; then
-        ((checks_passed++))
-    fi
+    # Critical checks that must pass
+    check_essential_commands || ((critical_failures++))
+    check_user_permissions || ((critical_failures++))
+    check_network || ((critical_failures++))
     
-    if check_essential_commands; then
-        ((checks_passed++))
-    fi
-    
-    if check_user_permissions; then
-        ((checks_passed++))
-    fi
-    
-    if check_network; then
-        ((checks_passed++))
-    fi
-    
-    if update_system; then
-        ((checks_passed++))
-    fi
+    # Informational checks that can have warnings
+    check_system_requirements || ((warnings++))
+    update_system || ((warnings++))
     
     # Summary
     log_section "Prerequisites Check Summary"
-    log_info "Passed: $checks_passed/$total_checks checks"
     
-    if [[ $checks_passed -eq $total_checks ]]; then
-        log_success "All prerequisite checks passed! System is ready for installation."
+    if [[ $critical_failures -eq 0 ]]; then
+        if [[ $warnings -eq 0 ]]; then
+            log_success "All prerequisite checks passed! System is ready for installation."
+        else
+            log_success "Critical checks passed. Some warnings noted but installation can proceed."
+            log_info "Warnings: $warnings (see above for details)"
+        fi
     else
-        log_error "Some prerequisite checks failed. Please address the issues above."
+        log_error "Critical prerequisite checks failed: $critical_failures"
+        log_error "Please address the critical issues above before proceeding."
         exit 1
     fi
     
