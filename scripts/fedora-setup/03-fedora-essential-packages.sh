@@ -51,16 +51,12 @@ parse_args() {
 show_help() {
     cat << EOF
 Fedora Essential Packages Installation Script
-
 This script installs core system packages needed for Hyprland desktop environment.
-
 Usage: $0 [OPTIONS]
-
 Options:
     --dry-run           Show what would be installed without installing
     --yes               Skip confirmation prompts
     --help, -h          Show this help message
-
 EOF
 }
 
@@ -81,7 +77,7 @@ install_packages() {
         log_info "[DRY RUN] Would install the following packages:"
         printf '  • %s\n' "${packages_to_install[@]}"
         return 0
-    }
+    fi
     
     local failed_packages=()
     local installed_count=0
@@ -126,108 +122,24 @@ install_packages() {
 # Get essential system packages
 get_essential_packages() {
     local packages=(
-        # Base system tools
-        "@development-tools"
-        "dnf-plugins-core"
-        "git"
-        "curl"
-        "wget"
-        "unzip"
-        "tree"
-        "htop"
-        "btop"
-        "fastfetch"
-        "gum"
-        "bc"
-        "rsync"
-        
-        # Network and system utilities
-        "NetworkManager"
-        "network-manager-applet"
-        "bluez"
-        "bluez-tools"
-        "openssh"
-        
-        # Audio - PipeWire stack
-        "pipewire"
-        "pipewire-alsa"
-        "pipewire-pulse"
-        "pipewire-jack-audio-connection-kit"
-        "wireplumber"
-        "pavucontrol"
-        "pulseaudio-utils"
-        
-        # Wayland core & X11 compatibility
-        "wayland-devel"
-        "wayland-protocols-devel"
-        "xorg-x11-server-Xwayland"
-        "xwininfo"
-        "xdpyinfo"
-        "xlsclients"
-        "xprop"
-        "qt5-qtwayland"
-        "qt6-qtwayland"
-        
-        # Core Hyprland ecosystem
-        "hyprland"
-        "waybar"
-        "dunst"
-        "fuzzel"
-        "grim"
-        "slurp"
-        "swappy"
-        "wl-clipboard"
-        
-        # Fonts
-        "jetbrains-mono-fonts"
-        "google-noto-fonts-common"
-        "google-noto-emoji-fonts"
-        "liberation-fonts"
-        "dejavu-fonts-all"
-        
-        # File management
-        "ranger"
-        "nemo"
-        "nemo-fileroller"
-        "tumbler"
-        "file-roller"
-        
-        # Text editors
-        "nano"
-        "vim"
-        "micro"
-        
-        # System monitoring & control
-        "lm_sensors"
-        "acpid"
-        "upower"
-        "pamixer"
-        "playerctl"
-        "brightnessctl"
-        "libnotify"
-        
-        # Archive support
-        "p7zip"
-        "p7zip-plugins"
-        "unrar"
+        "@development-tools" "dnf-plugins-core" "git" "curl" "wget" "unzip" "tree" "htop" "btop"
+        "fastfetch" "gum" "bc" "rsync" "NetworkManager" "network-manager-applet" "bluez" "bluez-tools"
+        "openssh" "pipewire" "pipewire-alsa" "pipewire-pulse" "pipewire-jack-audio-connection-kit"
+        "wireplumber" "pavucontrol" "pulseaudio-utils" "wayland-devel" "wayland-protocols-devel"
+        "xorg-x11-server-Xwayland" "xwininfo" "xdpyinfo" "xlsclients" "xprop" "qt5-qtwayland"
+        "qt6-qtwayland" "hyprland" "waybar" "dunst" "fuzzel" "grim" "slurp" "swappy" "wl-clipboard"
+        "jetbrains-mono-fonts" "google-noto-fonts-common" "google-noto-emoji-fonts" "liberation-fonts"
+        "dejavu-fonts-all" "ranger" "nemo" "nemo-fileroller" "tumbler" "file-roller" "nano" "vim"
+        "micro" "lm_sensors" "acpid" "upower" "pamixer" "playerctl" "brightnessctl" "libnotify"
+        "p7zip" "p7zip-plugins" "unrar"
     )
-    
     printf '%s\n' "${packages[@]}"
 }
 
 # Verify essential installations
 verify_installations() {
     log_section "Verifying Essential Installations"
-    
-    local essential_commands=(
-        "hyprland"
-        "waybar"
-        "fuzzel"
-        "grim"
-        "pipewire"
-        "nemo"
-    )
-    
+    local essential_commands=( "hyprland" "waybar" "fuzzel" "grim" "pipewire" "nemo" )
     local all_found=true
     for cmd in "${essential_commands[@]}"; do
         if command -v "$cmd" >/dev/null 2>&1; then
@@ -265,15 +177,18 @@ main() {
             log_info "Installation cancelled by user."
             exit 0
         fi
+    fi
     
     if install_packages "Essential" "${essential_packages[@]}"; then
         log_success "Essential packages installation process completed."
     else
         log_error "Essential packages installation failed. Please check the log file: $LOG_FILE"
         return 1
-    }
+    fi
     
-    [[ "$DRY_RUN" == "false" ]] && verify_installations
+    if [[ "$DRY_RUN" == "false" ]]; then
+        verify_installations
+    fi
     
     echo ""
     log_success "🎉 Essential packages installation finished!"
