@@ -293,8 +293,8 @@ main() {
         echo ""
         log_info "This will apply system optimizations to improve performance"
         log_info "Some changes require a reboot to take effect"
-        read -p "Continue with system optimization? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with system optimization? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Optimization cancelled by user"
             exit 0
         fi

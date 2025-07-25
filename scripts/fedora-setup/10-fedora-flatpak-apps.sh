@@ -178,8 +178,8 @@ main() {
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
         log_info "This will install 5 Flatpak applications from Flathub"
-        read -p "Continue with Flatpak applications installation? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with Flatpak applications installation? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Installation cancelled by user"
             exit 0
         fi

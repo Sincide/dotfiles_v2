@@ -183,8 +183,8 @@ main() {
         echo ""
         log_info "This will set up Ollama AI platform with local LLM support"
         log_info "This may download and install AI models (large files)"
-        read -p "Continue with Ollama setup? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with Ollama setup? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Setup cancelled by user"
             exit 0
         fi

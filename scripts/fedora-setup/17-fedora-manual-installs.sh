@@ -230,8 +230,8 @@ main() {
         echo ""
         log_info "This will install tools that require manual setup"
         log_info "Some installations may take time (cargo builds)"
-        read -p "Continue with manual installations? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with manual installations? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Installation cancelled by user"
             exit 0
         fi

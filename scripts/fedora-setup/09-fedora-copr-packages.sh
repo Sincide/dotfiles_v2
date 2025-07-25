@@ -318,8 +318,8 @@ show_summary() {
     
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        read -p "Continue with COPR packages installation? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with COPR packages installation? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Installation cancelled by user"
             exit 0
         fi

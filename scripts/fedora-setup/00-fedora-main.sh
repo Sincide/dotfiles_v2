@@ -332,9 +332,9 @@ main() {
         echo ""
         echo "Installation will take approximately 30-60 minutes depending on internet speed."
         echo ""
-        read -p "Do you want to proceed with the Fedora Hyprland setup? [y/N]: " -n 1 -r
+        read -p "Do you want to proceed with the Fedora Hyprland setup? [Y/n]: " -n 1 -r
         echo ""
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Installation cancelled by user"
             exit 0
         fi

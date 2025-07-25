@@ -186,8 +186,8 @@ main() {
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
         log_info "This will configure and enable system services"
-        read -p "Continue with services setup? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with services setup? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Setup cancelled by user"
             exit 0
         fi

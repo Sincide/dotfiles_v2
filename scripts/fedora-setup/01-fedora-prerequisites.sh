@@ -254,7 +254,7 @@ check_system_updates() {
         
         if [[ "$SKIP_CONFIRMATION" == "false" ]]; then
             echo ""
-            read -p "Do you want to update the system now? [y/N]: " -n 1 -r
+            read -p "Do you want to update the system now? [Y/n]: " -n 1 -r
             echo ""
             if [[ $REPLY =~ ^[Yy]$ ]]; then
                 if [[ "$DRY_RUN" == "false" ]]; then

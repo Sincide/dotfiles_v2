@@ -264,8 +264,8 @@ main() {
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
         log_info "This will install ${#development_packages[@]} development packages"
-        read -p "Continue with development packages installation? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with development packages installation? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Installation cancelled by user"
             exit 0
         fi

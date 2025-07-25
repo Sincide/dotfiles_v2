@@ -252,8 +252,8 @@ main() {
         echo ""
         log_info "This will add your user to necessary system groups"
         log_info "You may need to log out and back in for changes to take effect"
-        read -p "Continue with user groups configuration? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with user groups configuration? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Configuration cancelled by user"
             exit 0
         fi
