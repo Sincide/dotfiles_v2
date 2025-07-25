@@ -212,7 +212,7 @@ phase_2_packages() {
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "[DRY RUN] Would execute: 03-install-packages.sh with args: ${script_args[*]}"
         return 0
-    }
+    fi
     
     if "$script_path" "${script_args[@]}"; then
         log_success "Completed: 03-install-packages.sh"
