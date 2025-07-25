@@ -27,15 +27,20 @@ EOF
 check_system_requirements() {
     log_section "System Requirements Check"
     
-    # Check available disk space (minimum 20GB)
+    # Check available disk space (warn if less than 10GB, recommend 20GB)
     local available_space=$(df -BG / | awk 'NR==2 {print $4}' | sed 's/G//')
     log_info "Available disk space: ${available_space}GB"
     
-    if [[ $available_space -lt 20 ]]; then
-        log_error "Insufficient disk space. At least 20GB required, found ${available_space}GB"
+    if [[ $available_space -lt 5 ]]; then
+        log_error "Very low disk space. At least 5GB required for basic installation, found ${available_space}GB"
         return 1
+    elif [[ $available_space -lt 10 ]]; then
+        log_warning "Low disk space (${available_space}GB). May not be sufficient for full installation with all packages"
+        log_warning "Consider freeing up space or using --minimal installation mode"
+    elif [[ $available_space -lt 20 ]]; then
+        log_warning "Limited disk space (${available_space}GB). 20GB+ recommended for full installation"
     else
-        log_success "Sufficient disk space available"
+        log_success "Sufficient disk space available (${available_space}GB)"
     fi
     
     # Check RAM (minimum 4GB recommended)
