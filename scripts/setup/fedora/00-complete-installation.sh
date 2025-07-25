@@ -11,10 +11,6 @@ readonly LOG_DIR="${DOTFILES_DIR}/logs"
 readonly LOG_FILE="${LOG_DIR}/complete-installation-fedora_$(date +%Y%m%d_%H%M%S).log"
 readonly SETUP_DIR="${DOTFILES_DIR}/scripts/setup/fedora"
 
-# Debugging paths
-log_info "Debug: DOTFILES_DIR is $DOTFILES_DIR"
-log_info "Debug: SETUP_DIR is $SETUP_DIR"
-
 
 # CLI flags
 DRY_RUN=false
@@ -146,10 +142,6 @@ run_setup_script() {
             log_warning "Optional script not found: $script"
             return 0
         fi
-    fi
-    
-    if [[ ! -x "$script_path" ]]; then
-        chmod +x "$script_path"
     fi
     
     if [[ "$DRY_RUN" == "true" ]]; then
@@ -368,7 +360,12 @@ verify_installation() {
 
 # Main execution
 main() {
-    log_section "Complete Dotfiles Installation for Fedora"
+    init_logging
+    
+    log_info "Debug: DOTFILES_DIR is $DOTFILES_DIR"
+    log_info "Debug: SETUP_DIR is $SETUP_DIR"
+    
+    echo "=== Complete Dotfiles Installation for Fedora ==="
     log_info "Starting complete installation for user: $(whoami)"
     log_info "Log file: $LOG_FILE"
     log_info "Installation mode: $([ "$MINIMAL_INSTALL" == "true" ] && echo "Minimal" || echo "Full")"
