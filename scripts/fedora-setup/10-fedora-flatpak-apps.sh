@@ -179,7 +179,7 @@ main() {
     
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no applications were installed."
-    }
+    fi
 }
 
 main "$@"

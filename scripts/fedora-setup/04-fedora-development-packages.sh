@@ -216,7 +216,7 @@ main() {
     
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no packages were installed."
-    }
+    fi
 }
 
 main "$@"
