@@ -149,28 +149,60 @@ check_fedora() {
 check_internet() {
     log_info "Checking internet connectivity..."
     
-    local test_urls=(
-        "fedoraproject.org"
-        "copr.fedorainfracloud.org"
-        "flathub.org"
+    local test_services=(
+        "https://fedoraproject.org:Fedora Project"
+        "https://copr.fedorainfracloud.org:COPR Build Service"
+        "https://flathub.org:Flathub"
     )
     
     local failed_urls=()
     
-    for url in "${test_urls[@]}"; do
-        if ping -c 1 -W 3 "$url" &>/dev/null; then
-            log_success "Can reach $url"
+    for service_info in "${test_services[@]}"; do
+        IFS=':' read -r url description <<< "$service_info"
+        
+        # Use curl with timeout for HTTP connectivity test
+        if curl -s --connect-timeout 5 --max-time 10 "$url" >/dev/null 2>&1; then
+            log_success "Can reach $description ($url)"
+        elif command -v wget &>/dev/null && wget --timeout=5 --tries=1 -q --spider "$url" 2>/dev/null; then
+            log_success "Can reach $description ($url) [via wget]"
         else
-            log_warning "Cannot reach $url"
-            failed_urls+=("$url")
+            # Fallback to ping for basic connectivity
+            local hostname
+            hostname=$(echo "$url" | sed 's|https\?://||' | cut -d'/' -f1)
+            if ping -c 1 -W 3 "$hostname" &>/dev/null; then
+                log_warning "Can ping $hostname but HTTP connection failed"
+                log_info "This may indicate firewall or service issues"
+            else
+                log_warning "Cannot reach $description ($url)"
+                failed_urls+=("$url")
+            fi
         fi
     done
     
     if [[ ${#failed_urls[@]} -gt 0 ]]; then
-        log_warning "Some services are unreachable: ${failed_urls[*]}"
-        log_warning "You may encounter issues during package installation"
+        log_warning "Some services are unreachable:"
+        for failed_url in "${failed_urls[@]}"; do
+            log_warning "  • $failed_url"
+        done
+        log_info ""
+        log_info "This may cause issues with:"
+        for failed_url in "${failed_urls[@]}"; do
+            case "$failed_url" in
+                *copr.fedorainfracloud.org*)
+                    log_info "  • COPR packages (advanced Hyprland tools like matugen)"
+                    ;;
+                *flathub.org*)
+                    log_info "  • Flatpak applications installation"
+                    ;;
+                *fedoraproject.org*)
+                    log_info "  • Official Fedora package repositories"
+                    ;;
+            esac
+        done
+        log_info ""
+        log_info "The installation will continue with fallbacks where needed"
     else
-        log_success "Internet connectivity check passed"
+        log_success "All services are reachable - full package availability expected"
     fi
 }
 
