@@ -158,10 +158,27 @@ Edit `02-fedora-repositories.sh` to:
 3. **Permission errors**: Ensure user is in `wheel` group
 4. **Network timeouts**: Check internet connection and try again
 
+### COPR Repository Issues
+If COPR packages installation fails, use the dedicated test and fix script:
+
+```bash
+# Test COPR repository status
+./test-copr-setup.sh --verbose
+
+# Test and automatically fix COPR issues
+./test-copr-setup.sh --fix --verbose
+
+# Check specific COPR availability
+sudo dnf copr search hyprland
+sudo dnf copr search eza
+```
+
 ### Debug Mode
 Run any script with verbose output:
 ```bash
 bash -x ./scripts/fedora-setup/01-fedora-prerequisites.sh
+# Or use the built-in debug flag
+./00-fedora-main.sh --debug
 ```
 
 ### Log Analysis

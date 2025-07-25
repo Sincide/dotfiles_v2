@@ -24,6 +24,7 @@ DRY_RUN=false
 SKIP_CONFIRMATION=false
 MINIMAL_INSTALL=false
 SKIP_SERVICES=false
+DEBUG=false
 
 # Initialize logging
 init_logging() {
@@ -87,6 +88,12 @@ parse_args() {
                 log_info "Skipping service setup"
                 shift
                 ;;
+            --debug)
+                DEBUG=true
+                set -x  # Enable bash debug mode
+                log_info "Debug mode enabled"
+                shift
+                ;;
             --help|-h)
                 show_help
                 exit 0
@@ -114,6 +121,7 @@ Options:
     --yes               Skip all confirmation prompts  
     --minimal           Install only essential components
     --skip-services     Skip service configuration
+    --debug             Enable detailed debugging output
     --help, -h          Show this help message
 
 Setup Phases:
@@ -185,6 +193,7 @@ run_setup_script() {
     [[ "$SKIP_CONFIRMATION" == "true" ]] && script_args+=("--yes")
     [[ "$DRY_RUN" == "true" ]] && script_args+=("--dry-run")
     [[ "$MINIMAL_INSTALL" == "true" ]] && script_args+=("--minimal")
+    [[ "$DEBUG" == "true" ]] && script_args+=("--debug")
     
     if "$script_path" "${script_args[@]}"; then
         log_success "Completed: $script"

@@ -116,11 +116,31 @@ repo_exists() {
 # Check if COPR repository exists (multiple naming patterns)
 copr_exists() {
     local copr_name="$1"
-    for pattern in "_copr:copr.fedorainfracloud.org:${copr_name}" "copr:copr.fedorainfracloud.org:${copr_name}"; do
+    
+    # Check multiple file naming patterns for COPR repositories
+    local patterns=(
+        "_copr:copr.fedorainfracloud.org:${copr_name}"
+        "copr:copr.fedorainfracloud.org:${copr_name}"
+        "_copr_${copr_name/\//_}"
+        "copr_${copr_name/\//_}"
+    )
+    
+    for pattern in "${patterns[@]}"; do
         if repo_exists "$pattern"; then
             return 0
         fi
     done
+    
+    # Also check if any COPR repo files contain this COPR name
+    if ls /etc/yum.repos.d/*copr* 2>/dev/null | xargs grep -l "$copr_name" &>/dev/null; then
+        return 0
+    fi
+    
+    # Check if DNF recognizes it as an enabled repository
+    if dnf repolist --enabled 2>/dev/null | grep -q "$copr_name"; then
+        return 0
+    fi
+    
     return 1
 }
 
@@ -215,11 +235,24 @@ setup_hyprland_copr() {
     if sudo dnf copr enable -y solopasha/hyprland; then
         log_success "solopasha/hyprland COPR enabled successfully"
         
-        # Verify it was actually added
-        if ls /etc/yum.repos.d/*copr*hyprland* &>/dev/null; then
+        # Verify it was actually added with multiple patterns
+        if ls /etc/yum.repos.d/*copr*hyprland* &>/dev/null || \
+           ls /etc/yum.repos.d/*solopasha* &>/dev/null || \
+           ls /etc/yum.repos.d/_copr* &>/dev/null | grep -q hyprland; then
             log_success "COPR repository file created successfully"
         else
             log_warning "COPR enabled but no repository file found"
+            log_info "Checking all COPR-related files:"
+            ls -la /etc/yum.repos.d/ | grep -i copr || log_info "No COPR files found"
+        fi
+        
+        # Also verify the COPR is in the enabled repositories list
+        if dnf repolist --enabled | grep -q "copr.*hyprland\|hyprland.*copr"; then
+            log_success "COPR repository is enabled in DNF"
+        else
+            log_warning "COPR repository not found in enabled repositories"
+            log_info "Enabled repositories containing 'copr':"
+            dnf repolist --enabled | grep -i copr || log_info "No COPR repositories found in enabled list"
         fi
     else
         local exit_code=$?
@@ -227,6 +260,8 @@ setup_hyprland_copr() {
         log_warning "Many Hyprland ecosystem packages will be unavailable"
         log_warning "You can try enabling it manually later:"
         log_warning "  sudo dnf copr enable solopasha/hyprland"
+        log_warning "Or check if the COPR exists:"
+        log_warning "  sudo dnf copr search hyprland"
     fi
     
     set -e
@@ -355,10 +390,17 @@ verify_repositories() {
     done
     
     # Check COPR repositories
-    if copr_exists "solopasha:hyprland"; then
+    if copr_exists "solopasha/hyprland"; then
         log_success "Hyprland COPR repository is available"
     else
         log_warning "Hyprland COPR repository not found"
+        log_info "This will limit the availability of advanced Hyprland packages"
+    fi
+    
+    if copr_exists "alternateved/eza"; then
+        log_success "eza COPR repository is available"
+    else
+        log_warning "eza COPR repository not found"
     fi
     
     # Check Flathub

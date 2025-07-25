@@ -109,14 +109,34 @@ Note: This script will skip installation if COPR repositories are not available.
 EOF
 }
 
-# Check if COPR repository exists
+# Check if COPR repository exists (multiple naming patterns)
 copr_exists() {
     local copr_name="$1"
-    for pattern in "_copr:copr.fedorainfracloud.org:${copr_name}" "copr:copr.fedorainfracloud.org:${copr_name}"; do
+    
+    # Check multiple file naming patterns for COPR repositories
+    local patterns=(
+        "_copr:copr.fedorainfracloud.org:${copr_name}"
+        "copr:copr.fedorainfracloud.org:${copr_name}"
+        "_copr_${copr_name/\//_}"
+        "copr_${copr_name/\//_}"
+    )
+    
+    for pattern in "${patterns[@]}"; do
         if [[ -f "/etc/yum.repos.d/${pattern}.repo" ]]; then
             return 0
         fi
     done
+    
+    # Also check if any COPR repo files contain this COPR name
+    if ls /etc/yum.repos.d/*copr* 2>/dev/null | xargs grep -l "$copr_name" &>/dev/null; then
+        return 0
+    fi
+    
+    # Check if DNF recognizes it as an enabled repository
+    if dnf repolist --enabled 2>/dev/null | grep -q "$copr_name"; then
+        return 0
+    fi
+    
     return 1
 }
 
@@ -241,9 +261,41 @@ check_copr_availability() {
     fi
     
     if ! $copr_available; then
-        log_error "No COPR repositories are available"
-        log_error "Please run 02-fedora-repositories.sh first to set up COPR repositories"
-        exit 1
+        log_warning "No COPR repositories are currently available"
+        log_info "Attempting to enable COPR repositories automatically..."
+        
+        # Try to enable the main Hyprland COPR
+        if ! copr_exists "solopasha/hyprland"; then
+            log_info "Attempting to enable solopasha/hyprland COPR..."
+            set +e
+            if sudo dnf copr enable -y solopasha/hyprland; then
+                log_success "solopasha/hyprland COPR enabled successfully"
+                copr_available=true
+            else
+                log_warning "Failed to enable solopasha/hyprland COPR"
+            fi
+            set -e
+        fi
+        
+        # If still no COPR available, provide diagnostic info and exit
+        if ! $copr_available; then
+            log_error "Unable to enable COPR repositories automatically"
+            log_error "Please run 02-fedora-repositories.sh first to set up COPR repositories"
+            log_info ""
+            log_info "Diagnostic information:"
+            log_info "Available repository files in /etc/yum.repos.d/:"
+            ls -la /etc/yum.repos.d/ 2>/dev/null | head -10 || log_warning "Cannot access /etc/yum.repos.d/"
+            log_info ""
+            log_info "Enabled DNF repositories:"
+            dnf repolist --enabled 2>/dev/null | head -10 || log_warning "Cannot list DNF repositories"
+            log_info ""
+            log_warning "To manually enable COPR repositories, run:"
+            log_warning "  sudo dnf copr enable solopasha/hyprland"
+            log_warning "  sudo dnf copr enable alternateved/eza"
+            exit 1
+        else
+            log_success "COPR repositories are now available, continuing with installation"
+        fi
     fi
     
     return 0
