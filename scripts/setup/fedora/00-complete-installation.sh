@@ -11,6 +11,11 @@ readonly LOG_DIR="${DOTFILES_DIR}/logs"
 readonly LOG_FILE="${LOG_DIR}/complete-installation-fedora_$(date +%Y%m%d_%H%M%S).log"
 readonly SETUP_DIR="${DOTFILES_DIR}/scripts/setup/fedora"
 
+# Debugging paths
+log_info "Debug: DOTFILES_DIR is $DOTFILES_DIR"
+log_info "Debug: SETUP_DIR is $SETUP_DIR"
+
+
 # CLI flags
 DRY_RUN=false
 SKIP_CONFIRMATION=false
@@ -130,7 +135,6 @@ run_setup_script() {
     local description="$2"
     local required="$3"
     local script_path="$SETUP_DIR/$script"
-    log_info "Debug: Looking for script at $script_path"
     
     log_info "Running: $script ($description)"
     
