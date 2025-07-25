@@ -264,6 +264,8 @@ setup_hyprland_copr() {
     
     if sudo dnf copr enable -y solopasha/hyprland; then
         log_success "solopasha/hyprland COPR enabled successfully"
+        log_info "Updating cache after enabling new COPR..."
+        sudo dnf makecache
         
         # Verify it was actually added with multiple patterns
         if ls /etc/yum.repos.d/*copr*hyprland* &>/dev/null || \
@@ -323,6 +325,7 @@ setup_additional_coprs() {
         set +e
         if sudo dnf copr enable -y "$copr_name"; then
             log_success "$copr_name COPR enabled successfully"
+            sudo dnf makecache
         else
             log_warning "Failed to enable $copr_name COPR - continuing anyway"
         fi
