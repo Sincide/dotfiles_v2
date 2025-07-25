@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Fedora Deploy Dotfiles Script
-# Based on existing 04-deploy-dotfiles.sh for Arch
+# Deploys configuration files by creating symlinks.
 
 set -euo pipefail
 
@@ -83,113 +83,74 @@ Options:
     --help, -h          Show this help message
 
 Configurations deployed:
-    • Hyprland window manager
-    • Waybar status bars
-    • Terminal (kitty)
-    • Shell (fish)
-    • Application launcher (fuzzel)
-    • Notification daemon (dunst)
-    • And more...
+    • Hyprland, Waybar, Kitty, Fish, Dunst, Fuzzel, and more.
 
 EOF
 }
 
-# Check if source configurations exist
-check_source_configs() {
-    log_section "Checking Source Configurations"
-    
-    local source_configs=(
-        "config/wm/hypr:Hyprland config"
-        "config/ui/waybar:Waybar config"
-        "config/editors/kitty:Kitty config"
-        "config/shell/fish:Fish config"
-        "config/ui/dunst:Dunst config"
-        "config/ui/fuzzel:Fuzzel config"
-    )
-    
-    local missing_sources=()
-    
-    for config_info in "${source_configs[@]}"; do
-        IFS=':' read -r config_path description <<< "$config_info"
-        local full_path="$DOTFILES_DIR/$config_path"
-        
-        if [[ -d "$full_path" ]]; then
-            log_success "$description source exists: $config_path"
-        else
-            log_warning "$description source missing: $config_path"
-            missing_sources+=("$description")
-        fi
-    done
-    
-    if [[ ${#missing_sources[@]} -gt 0 ]]; then
-        log_warning "Missing source configurations: ${missing_sources[*]}"
-        log_info "Some configurations may not be deployed"
-    else
-        log_success "All source configurations are available"
-    fi
-}
-
-# Deploy configuration files using the existing script
+# Deploy configuration files by creating symlinks
 deploy_dotfiles() {
     log_section "Deploying Configuration Files"
-    
-    local original_deploy_script="${DOTFILES_DIR}/scripts/setup/04-deploy-dotfiles.sh"
-    
-    if [[ ! -f "$original_deploy_script" ]]; then
-        log_error "Original deploy script not found: $original_deploy_script"
-        exit 1
-    fi
-    
-    if [[ ! -x "$original_deploy_script" ]]; then
-        chmod +x "$original_deploy_script"
-    fi
-    
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would execute dotfiles deployment"
-        return 0
-    fi
-    
-    log_info "Running dotfiles deployment script..."
-    
-    # Prepare arguments
-    local deploy_args=()
-    [[ "$SKIP_CONFIRMATION" == "true" ]] && deploy_args+=("--yes")
-    [[ "$DRY_RUN" == "true" ]] && deploy_args+=("--dry-run")
-    
-    log_info "Executing: $original_deploy_script ${deploy_args[*]}"
-    
-    if "$original_deploy_script" "${deploy_args[@]}"; then
-        log_success "Dotfiles deployment completed successfully"
-        
-        # Show what directories were actually linked
-        log_info "Checking deployed symlinks:"
-        for config in hypr waybar kitty fish dunst fuzzel; do
-            if [[ -L "$HOME/.config/$config" ]]; then
-                local link_target
-                link_target=$(readlink "$HOME/.config/$config")
-                log_success "  $config → $link_target"
-            elif [[ -d "$HOME/.config/$config" ]]; then
-                log_info "  $config (directory exists, not symlinked)"
-            else
-                log_warning "  $config (not found)"
-            fi
-        done
-    else
-        local exit_code=$?
-        log_error "Dotfiles deployment failed (exit code: $exit_code)"
-        log_info "This may be due to missing source files or permission issues"
-        return 1
-    fi
+
+    local config_home="$HOME/.config"
+    mkdir -p "$config_home"
+
+    # List of configurations to deploy from 'config/' directory
+    local configs_to_deploy=(
+        "wm/hypr"
+        "ui/waybar"
+        "editors/kitty"
+        "shell/fish"
+        "ui/dunst"
+        "ui/fuzzel"
+        "tools/ranger"
+        "tools/btop"
+        "tools/fastfetch"
+        "theming/cava"
+        "theming/eww"
+        "theming/nwg-look"
+        "theming/qt5ct"
+        "theming/qt6ct"
+    )
+
+    for config in "${configs_to_deploy[@]}"; do
+        local source_path="$DOTFILES_DIR/config/$config"
+        local target_name=$(basename "$source_path")
+        local target_path="$config_home/$target_name"
+
+        if [[ ! -d "$source_path" ]]; then
+            log_warning "Source directory not found, skipping: $source_path"
+            continue
+        fi
+
+        log_info "Deploying $target_name configuration..."
+
+        if [[ "$DRY_RUN" == "true" ]]; then
+            log_info "[DRY RUN] Would symlink $source_path to $target_path"
+            continue
+        fi
+
+        # Backup existing config if it's a real file/dir and not a symlink
+        if [[ -e "$target_path" ]] && [[ ! -L "$target_path" ]]; then
+            local backup_path="${target_path}.backup.$(date +%Y%m%d_%H%M%S)"
+            log_warning "Existing configuration found at $target_path. Backing up to $backup_path"
+            mv "$target_path" "$backup_path"
+        fi
+
+        # Create symlink, overwriting if it exists
+        ln -snf "$source_path" "$target_path"
+        log_success "Symlinked $target_name to $target_path"
+    done
 }
 
 # Verify key configurations are in place
 verify_deployment() {
     if [[ "$DRY_RUN" == "true" ]]; then
-        return 0
+        return
     fi
     
     log_section "Verifying Configuration Deployment"
-    
+
     local key_configs=(
         "$HOME/.config/hypr/hyprland.conf:Hyprland config"
         "$HOME/.config/waybar/config:Waybar config"
@@ -198,68 +159,58 @@ verify_deployment() {
         "$HOME/.config/fuzzel/fuzzel.ini:Fuzzel config"
         "$HOME/.config/dunst/dunstrc:Dunst config"
     )
-    
+
     local missing_configs=()
-    
+
     for config_info in "${key_configs[@]}"; do
         IFS=':' read -r config_path description <<< "$config_info"
-        
-        if [[ -f "$config_path" ]] || [[ -L "$config_path" ]]; then
+
+        if [[ -e "$config_path" ]]; then
             log_success "$description is deployed"
         else
             log_warning "$description is missing: $config_path"
             missing_configs+=("$description")
         fi
     done
-    
+
     if [[ ${#missing_configs[@]} -eq 0 ]]; then
         log_success "All key configurations are deployed"
-        return 0
     else
-        log_warning "Some configurations are missing: ${missing_configs[*]}"
-        log_info "This is normal on a fresh system - missing configs will be created"
-        log_info "Key applications may need to be installed first"
-        
-        # Show what was actually deployed successfully
-        local deployed_count=$((${#key_configs[@]} - ${#missing_configs[@]}))
-        log_info "Successfully deployed: $deployed_count/${#key_configs[@]} configurations"
-        
-        # Don't fail the script for missing configs
-        return 0
+        log_warning "Some key configurations are missing: ${missing_configs[*]}"
     fi
 }
 
 main() {
     parse_args "$@"
     init_logging
-    
+
     log_section "Fedora Dotfiles Deployment"
     log_info "Deploying configuration files to system"
     log_info "Log file: $LOG_FILE"
-    
+
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will deploy dotfiles configurations to your home directory"
-        log_info "Existing configurations will be backed up"
+        log_info "This will deploy dotfiles configurations to your home directory."
+        log_info "Existing configurations will be backed up."
         read -p "Continue with dotfiles deployment? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Deployment cancelled by user"
             exit 0
         fi
     fi
-    
-    check_source_configs
+
     deploy_dotfiles
     verify_deployment
-    
+
     echo ""
     log_success "⚙️ Dotfiles deployment completed!"
     log_info "Your configuration files are now in place"
-    
+
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no files were deployed"
     fi
-    
+
     log_info "Check the log file for details: $LOG_FILE"
 }
 

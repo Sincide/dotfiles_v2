@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Fedora System Optimization Script
-# Based on existing 15-system-optimization.sh for Arch
+# Applies various system tweaks for better performance and resource management.
 
 set -euo pipefail
 
@@ -85,8 +85,8 @@ Options:
 Optimizations applied:
     • DNF configuration improvements
     • System limits adjustments
-    • Performance tweaks
-    • Cleanup tasks
+    • Performance tweaks (sysctl)
+    • System cleanup (cache, logs, orphans)
 
 EOF
 }
@@ -104,7 +104,7 @@ optimize_dnf() {
     )
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would optimize DNF configuration"
+        log_info "[DRY RUN] Would optimize DNF configuration in $dnf_conf"
         for opt in "${dnf_optimizations[@]}"; do
             echo "  • $opt"
         done
@@ -116,9 +116,8 @@ optimize_dnf() {
     for optimization in "${dnf_optimizations[@]}"; do
         local key=$(echo "$optimization" | cut -d'=' -f1)
         
-        # Check if the setting already exists
         if grep -q "^$key=" "$dnf_conf" 2>/dev/null; then
-            log_info "$key is already configured"
+            log_info "'$key' is already configured. Skipping."
         else
             log_info "Adding: $optimization"
             echo "$optimization" | sudo tee -a "$dnf_conf" >/dev/null
@@ -128,19 +127,19 @@ optimize_dnf() {
     log_success "DNF configuration optimized"
 }
 
-# Adjust system limits
+# Adjust system limits for better performance
 optimize_system_limits() {
     log_section "Optimizing System Limits"
     
     local limits_conf="/etc/security/limits.d/99-custom.conf"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would create system limits configuration"
+        log_info "[DRY RUN] Would create system limits configuration at $limits_conf"
         return 0
     fi
     
     if [[ -f "$limits_conf" ]]; then
-        log_success "Custom limits configuration already exists"
+        log_success "Custom limits configuration already exists. Skipping."
         return 0
     fi
     
@@ -148,32 +147,32 @@ optimize_system_limits() {
     
     sudo tee "$limits_conf" > /dev/null << 'EOF'
 # Custom system limits for better performance
-# Increase file descriptor limits
+# Increase file descriptor limits for all users
 * soft nofile 65536
 * hard nofile 65536
 
-# Increase process limits
+# Increase process limits for all users
 * soft nproc 32768
 * hard nproc 32768
 EOF
     
-    log_success "System limits configuration created"
-    log_info "Limits will take effect after next login"
+    log_success "System limits configuration created at $limits_conf"
+    log_info "Limits will take effect after the next login."
 }
 
-# Apply performance tweaks
+# Apply performance tweaks via sysctl
 apply_performance_tweaks() {
-    log_section "Applying Performance Tweaks"
+    log_section "Applying Performance Tweaks (sysctl)"
     
     local sysctl_conf="/etc/sysctl.d/99-performance.conf"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would apply performance tweaks"
+        log_info "[DRY RUN] Would apply performance tweaks via $sysctl_conf"
         return 0
     fi
     
     if [[ -f "$sysctl_conf" ]]; then
-        log_success "Performance tweaks already applied"
+        log_success "Performance tweaks already exist. Skipping."
         return 0
     fi
     
@@ -181,104 +180,68 @@ apply_performance_tweaks() {
     
     sudo tee "$sysctl_conf" > /dev/null << 'EOF'
 # Performance tweaks for desktop usage
-# Reduce swappiness for better responsiveness
+# Reduce swappiness for better responsiveness on systems with enough RAM
 vm.swappiness=10
 
-# Improve file system performance
+# Improve file system cache management
 vm.dirty_ratio=15
 vm.dirty_background_ratio=5
 
-# Network performance
+# Network performance enhancements
 net.core.netdev_max_backlog=5000
 net.core.rmem_max=16777216
 net.core.wmem_max=16777216
 
-# Kernel performance
+# Enable kernel sysrq for debugging
 kernel.sysrq=1
 EOF
     
-    log_success "Performance tweaks configuration created"
-    log_info "Tweaks will take effect after reboot or manual sysctl reload"
+    log_success "Performance tweaks configuration created at $sysctl_conf"
+    log_info "Applying tweaks now..."
+    sudo sysctl --system
+    log_success "Tweaks applied. They will persist after reboot."
 }
 
-# Clean up system
+# Clean up system cache, logs, and orphaned packages
 cleanup_system() {
     log_section "Cleaning Up System"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would perform system cleanup"
+        log_info "[DRY RUN] Would perform system cleanup (DNF cache, journal logs, orphans)"
         return 0
     fi
     
-    # Clean DNF cache
     log_info "Cleaning DNF cache..."
-    if sudo dnf clean all; then
-        log_success "DNF cache cleaned"
-    else
-        log_warning "Failed to clean DNF cache"
-    fi
+    sudo dnf clean all
+    log_success "DNF cache cleaned."
     
-    # Clean journal logs older than 1 week
-    log_info "Cleaning old journal logs..."
-    if sudo journalctl --vacuum-time=1week; then
-        log_success "Old journal logs cleaned"
-    else
-        log_warning "Failed to clean journal logs"
-    fi
+    log_info "Cleaning old journal logs (older than 1 week)..."
+    sudo journalctl --vacuum-time=1week
+    log_success "Old journal logs cleaned."
     
-    # Remove orphaned packages
-    log_info "Checking for orphaned packages..."
-    local orphaned_count
-    orphaned_count=$(dnf leaves 2>/dev/null | wc -l || echo "0")
+    log_info "Removing orphaned packages..."
+    local orphans
+    readarray -t orphans < <(dnf repoquery --unneeded --quiet 2>/dev/null)
     
-    if [[ $orphaned_count -gt 0 ]]; then
-        log_info "Found $orphaned_count potentially orphaned packages"
+    if [[ ${#orphans[@]} -gt 0 ]]; then
+        log_warning "Found ${#orphans[@]} orphaned packages to remove."
         if [[ "$SKIP_CONFIRMATION" == "true" ]]; then
-            dnf leaves | sudo xargs dnf remove -y 2>/dev/null || true
-            log_success "Orphaned packages removed"
+            sudo dnf remove -y "${orphans[@]}"
+            log_success "Orphaned packages removed."
         else
-            log_info "Run 'dnf leaves' to see orphaned packages"
-            log_info "Remove with: dnf leaves | sudo xargs dnf remove"
+            echo "Orphans: ${orphans[*]}"
+            read -p "Do you want to remove them? [Y/n]: " -n 1 -r
+            echo
+            if [[ ! $REPLY =~ ^[Nn]$ ]]; then
+                sudo dnf remove -y "${orphans[@]}"
+                log_success "Orphaned packages removed."
+            else
+                log_info "Skipping removal of orphaned packages."
+            fi
         fi
     else
-        log_success "No orphaned packages found"
+        log_success "No orphaned packages found."
     fi
-}
-
-# Verify optimizations
-verify_optimizations() {
-    if [[ "$DRY_RUN" == "true" ]]; then
-        return 0
-    fi
-    
-    log_section "Verifying Optimizations"
-    
-    # Check DNF configuration
-    if grep -q "max_parallel_downloads" /etc/dnf/dnf.conf 2>/dev/null; then
-        log_success "DNF optimizations are active"
-    else
-        log_warning "DNF optimizations not found"
-    fi
-    
-    # Check system limits
-    if [[ -f "/etc/security/limits.d/99-custom.conf" ]]; then
-        log_success "Custom system limits are configured"
-    else
-        log_warning "Custom system limits not configured"
-    fi
-    
-    # Check performance tweaks
-    if [[ -f "/etc/sysctl.d/99-performance.conf" ]]; then
-        log_success "Performance tweaks are configured"
-    else
-        log_warning "Performance tweaks not configured"
-    fi
-    
-    # Show current system info
-    log_info "Current system status:"
-    log_info "  Memory: $(free -h | awk 'NR==2{printf "%.1fGB/%.1fGB (%.0f%%)", $3/1024/1024, $2/1024/1024, $3*100/$2}')"
-    log_info "  Disk: $(df -h / | awk 'NR==2{printf "%s/%s (%s)", $3, $2, $5}')"
-    log_info "  Load: $(uptime | awk -F'load average:' '{print $2}')"
 }
 
 main() {
@@ -291,9 +254,10 @@ main() {
     
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will apply system optimizations to improve performance"
-        log_info "Some changes require a reboot to take effect"
+        log_info "This will apply system optimizations to improve performance."
+        log_info "Some changes require a reboot to take full effect."
         read -p "Continue with system optimization? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Optimization cancelled by user"
             exit 0
@@ -304,16 +268,15 @@ main() {
     optimize_system_limits
     apply_performance_tweaks
     cleanup_system
-    verify_optimizations
     
     echo ""
     log_success "⚡ System optimization completed!"
-    log_info "System performance has been optimized"
+    log_info "System performance has been optimized."
     
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no changes were made"
     else
-        log_warning "Consider rebooting to apply all optimizations"
+        log_warning "Consider rebooting to apply all optimizations."
     fi
     
     log_info "Check the log file for details: $LOG_FILE"

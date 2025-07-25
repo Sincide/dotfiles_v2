@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Fedora Setup Services Script
-# Based on existing 14-setup-services.sh for Arch
+# Manages system and user services for the Hyprland setup.
 
 set -euo pipefail
 
@@ -83,127 +83,144 @@ Options:
     --help, -h          Show this help message
 
 Services configured:
-    • Essential system services (NetworkManager, audio)
-    • Development services (Docker)
-    • AI services (Ollama)
-    • User service management functions
+    • System: NetworkManager, bluetooth, acpid, upower, libvirtd, docker, gamemoded, ollama
+    • User: pipewire, pipewire-pulse, wireplumber
 
 EOF
 }
 
-# Setup services using the existing script
-setup_services() {
-    log_section "Setting Up System Services"
-    
-    local original_services_script="${DOTFILES_DIR}/scripts/setup/14-setup-services.sh"
-    
-    if [[ ! -f "$original_services_script" ]]; then
-        log_error "Original services script not found: $original_services_script"
-        exit 1
+manage_service() {
+    local service_name="$1"
+    local service_type="$2" # system or user
+    local action="$3" # enable, disable, start, stop
+
+    local cmd_prefix=""
+    if [[ "$service_type" == "system" ]]; then
+        cmd_prefix="sudo systemctl"
+    elif [[ "$service_type" == "user" ]]; then
+        # Run as the user, not root
+        cmd_prefix="systemctl --user"
+    else
+        log_error "Invalid service type: $service_type"
+        return 1
     fi
-    
-    if [[ ! -x "$original_services_script" ]]; then
-        chmod +x "$original_services_script"
-    fi
-    
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would execute services setup"
+
+    # Check if the service exists before trying to manage it
+    if ! $cmd_prefix list-unit-files | grep -q "^${service_name}.service"; then
+        log_warning "Service '$service_name' not found. Skipping."
         return 0
     fi
     
-    log_info "Running services setup script..."
-    
-    # Prepare arguments
-    local services_args=()
-    [[ "$SKIP_CONFIRMATION" == "true" ]] && services_args+=("--yes")
-    
-    if "$original_services_script" "${services_args[@]}"; then
-        log_success "Services setup completed successfully"
+    if [[ "$DRY_RUN" == "true" ]]; {
+        log_info "[DRY RUN] Would $action $service_type service: $service_name"
+        return 0
+    }
+
+    log_info "${action^}ing $service_type service: $service_name"
+    if $cmd_prefix "$action" "$service_name"; then
+        log_success "Service $service_name ${action}ed successfully."
     else
-        log_error "Services setup failed"
-        return 1
+        log_error "Failed to $action service: $service_name"
     fi
 }
 
-# Verify key services
+setup_services() {
+    log_section "Setting Up System and User Services"
+
+    # System services to enable and start
+    local system_services_to_enable=(
+        "NetworkManager"
+        "bluetooth"
+        "acpid"
+        "upower"
+        "libvirtd"      # For virtualization
+        "docker"        # For containers
+        "gamemoded"     # For gaming performance
+        "ollama"        # For AI
+    )
+
+    # User services to enable and start
+    local user_services_to_enable=(
+        "pipewire"
+        "pipewire-pulse"
+        "wireplumber"
+    )
+
+    log_info "Enabling system services..."
+    for service in "${system_services_to_enable[@]}"; do
+        manage_service "$service" "system" "enable"
+        manage_service "$service" "system" "start"
+    done
+
+    log_info "Enabling user services..."
+    for service in "${user_services_to_enable[@]}"; do
+        manage_service "$service" "user" "enable"
+        manage_service "$service" "user" "start"
+    done
+}
+
 verify_services() {
     if [[ "$DRY_RUN" == "true" ]]; then
         return 0
     fi
-    
+
     log_section "Verifying Service Status"
-    
-    # Check essential system services
-    local system_services=(
-        "NetworkManager:Network management"
-        "pipewire:Audio system"
+
+    local services_to_check=(
+        "NetworkManager:system"
+        "pipewire:user"
+        "wireplumber:user"
+        "docker:system"
+        "gamemoded:system"
     )
-    
-    for service_info in "${system_services[@]}"; do
-        IFS=':' read -r service description <<< "$service_info"
-        
-        if systemctl is-active --quiet "$service" 2>/dev/null; then
-            log_success "$description ($service) is active"
+
+    for service_info in "${services_to_check[@]}"; do
+        IFS=':' read -r service type <<< "$service_info"
+        local cmd_prefix="systemctl"
+        [[ "$type" == "user" ]] && cmd_prefix="systemctl --user"
+
+        if ! $cmd_prefix list-unit-files | grep -q "^${service}.service"; then
+            continue # Skip check if service doesn't exist
+        fi
+
+        if $cmd_prefix is-active --quiet "$service"; then
+            log_success "$service ($type) is active."
         else
-            log_warning "$description ($service) is not active"
+            log_warning "$service ($type) is NOT active."
         fi
     done
-    
-    # Check user services
-    local user_services=(
-        "pipewire-pulse:Audio system (user)"
-        "wireplumber:Audio session manager"
-    )
-    
-    for service_info in "${user_services[@]}"; do
-        IFS=':' read -r service description <<< "$service_info"
-        
-        if systemctl --user is-active --quiet "$service" 2>/dev/null; then
-            log_success "$description ($service) is active"
-        else
-            log_warning "$description ($service) is not active"
-        fi
-    done
-    
-    # Check if services function is available in fish
-    if command -v fish &>/dev/null; then
-        if fish -c "functions -q services" 2>/dev/null; then
-            log_success "Services management function is available"
-        else
-            log_info "Services management function will be available after shell restart"
-        fi
-    fi
 }
 
 main() {
     parse_args "$@"
     init_logging
-    
+
     log_section "Fedora Services Setup"
     log_info "Configuring system and user services"
     log_info "Log file: $LOG_FILE"
-    
+
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will configure and enable system services"
+        log_info "This will configure and enable system services."
         read -p "Continue with services setup? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Setup cancelled by user"
             exit 0
         fi
     fi
-    
+
     setup_services
     verify_services
-    
+
     echo ""
     log_success "⚙️ Services setup completed!"
-    log_info "System services are now configured"
-    
+    log_info "System services are now configured. Some may require a reboot to function correctly."
+
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no changes were made"
     fi
-    
+
     log_info "Check the log file for details: $LOG_FILE"
 }
 

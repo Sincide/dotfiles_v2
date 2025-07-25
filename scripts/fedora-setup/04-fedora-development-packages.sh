@@ -30,57 +30,20 @@ init_logging() {
 }
 
 # Logging functions
-log_info() {
-    local msg="[INFO] $1"
-    echo -e "${BLUE}$msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_success() {
-    local msg="[SUCCESS] $1"
-    echo -e "${GREEN}✓ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_error() {
-    local msg="[ERROR] $1"
-    echo -e "${RED}✗ $msg${NC}" >&2
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_warning() {
-    local msg="[WARNING] $1"
-    echo -e "${YELLOW}⚠ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_section() {
-    local msg="$1"
-    echo -e "${CYAN}=== $msg ===${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"
-}
+log_info() { local msg="[INFO] $1"; echo -e "${BLUE}$msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_success() { local msg="[SUCCESS] $1"; echo -e "${GREEN}✓ $msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_error() { local msg="[ERROR] $1"; echo -e "${RED}✗ $msg${NC}" >&2; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_warning() { local msg="[WARNING] $1"; echo -e "${YELLOW}⚠ $msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_section() { local msg="$1"; echo -e "${CYAN}=== $msg ===${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"; }
 
 # Parse command line arguments
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case $1 in
-            --dry-run)
-                DRY_RUN=true
-                shift
-                ;;
-            --yes)
-                SKIP_CONFIRMATION=true
-                shift
-                ;;
-            --help|-h)
-                show_help
-                exit 0
-                ;;
-            *)
-                log_error "Unknown option: $1"
-                show_help
-                exit 1
-                ;;
+            --dry-run) DRY_RUN=true; shift ;;
+            --yes) SKIP_CONFIRMATION=true; shift ;;
+            --help|-h) show_help; exit 0 ;;
+            *) log_error "Unknown option: $1"; show_help; exit 1 ;;
         esac
     done
 }
@@ -98,87 +61,62 @@ Options:
     --yes               Skip confirmation prompts
     --help, -h          Show this help message
 
-Package categories:
-    • Programming languages (Python, Node.js, Rust, Go, etc.)
-    • Build tools and compilers
-    • Version control tools
-    • Text editors and IDEs
-    • Development utilities
-    • Container tools
-    • Network tools
-    • Terminal tools
-
 EOF
 }
 
-# Install packages with progress indication
+# Robust package installation function
 install_packages() {
     local category="$1"
     shift
-    local packages=("$@")
+    local packages_to_install=("$@")
     
-    if [[ ${#packages[@]} -eq 0 ]]; then
-        log_warning "No packages to install for $category"
+    if [[ ${#packages_to_install[@]} -eq 0 ]]; then
+        log_warning "No packages to install for $category."
         return 0
     fi
     
-    log_section "Installing $category Packages (${#packages[@]} packages)"
+    log_section "Installing $category Packages (${#packages_to_install[@]} packages)"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "DRY RUN - Would install:"
-        for pkg in "${packages[@]}"; do
-            echo "  • $pkg"
-        done
+        log_info "[DRY RUN] Would install the following packages:"
+        printf '  • %s\n' "${packages_to_install[@]}"
         return 0
     fi
     
     local failed_packages=()
     local installed_count=0
-    
-    # Try batch installation first
-    log_info "Installing $category packages..."
-    echo "📦 Packages: ${packages[*]:0:5}$([ ${#packages[@]} -gt 5 ] && echo ' ...')" 
-    
-    set +e
-    if sudo dnf install -y "${packages[@]}"; then
-        installed_count=${#packages[@]}
-        log_success "$category: All $installed_count packages installed successfully"
-        set -e
-        return 0
-    else
-        log_warning "Batch installation failed, trying individual packages..."
-    fi
-    set -e
-    
-    # Individual package installation
-    for package in "${packages[@]}"; do
+    local total_count=${#packages_to_install[@]}
+
+    for package in "${packages_to_install[@]}"; do
         [[ -z "$package" ]] && continue
         
+        log_info "[${installed_count}/${total_count}] Installing: $package"
+        
         if dnf list installed "$package" &>/dev/null; then
+            log_success "$package is already installed."
             installed_count=$((installed_count + 1))
             continue
         fi
         
         set +e
-        echo -n "  → $package... "
-        if sudo dnf install -y "$package" >/dev/null 2>&1; then
-            echo -e "${GREEN}✓${NC}"
+        sudo dnf install -y "$package" >> "$LOG_FILE" 2>&1
+        local exit_code=$?
+        set -e
+
+        if [[ $exit_code -eq 0 ]]; then
+            log_success "Successfully installed $package."
             installed_count=$((installed_count + 1))
         else
-            echo -e "${RED}✗ FAILED${NC}"
+            log_error "Failed to install $package (exit code: $exit_code). See log for details."
             failed_packages+=("$package")
         fi
-        set -e
     done
     
-    echo
-    log_success "$category: $installed_count/${#packages[@]} packages processed"
+    log_info "$category installation summary: $installed_count/$total_count packages installed."
     
     if [[ ${#failed_packages[@]} -gt 0 ]]; then
-        log_warning "Failed packages in $category:"
-        for pkg in "${failed_packages[@]}"; do
-            echo -e "  ${RED}✗ $pkg${NC}"
-        done
+        log_warning "The following packages in $category failed to install:"
+        printf '  • %s\n' "${failed_packages[@]}"
         return 1
     fi
     
@@ -223,7 +161,7 @@ get_development_packages() {
         "jq"
         
         # Container tools
-        "moby-engine"
+        "moby-engine" # Docker
         "docker-compose"
         "podman"
         
@@ -255,7 +193,6 @@ main() {
     init_logging
     
     log_section "Fedora Development Packages Installation"
-    log_info "Installing programming languages and development tools"
     log_info "Log file: $LOG_FILE"
     
     local development_packages
@@ -263,10 +200,11 @@ main() {
     
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will install ${#development_packages[@]} development packages"
-        read -p "Continue with development packages installation? (Y/n): " -r
+        log_info "This will install ${#development_packages[@]} development packages."
+        read -p "Continue with installation? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
-            log_info "Installation cancelled by user"
+            log_info "Installation cancelled by user."
             exit 0
         fi
     fi
@@ -274,14 +212,11 @@ main() {
     install_packages "Development" "${development_packages[@]}"
     
     echo ""
-    log_success "🛠️ Development packages installation completed!"
+    log_success "🛠️ Development packages installation finished!"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "Dry run completed - no packages were installed"
-    fi
-    
-    log_info "Check the log file for details: $LOG_FILE"
+        log_info "Dry run completed - no packages were installed."
+    }
 }
 
-# Run main function
 main "$@"

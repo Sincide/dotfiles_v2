@@ -183,11 +183,6 @@ run_setup_script() {
         chmod +x "$script_path"
     fi
     
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would execute: $script"
-        return 0
-    fi
-    
     # Pass through flags to sub-scripts
     local script_args=()
     [[ "$SKIP_CONFIRMATION" == "true" ]] && script_args+=("--yes")
@@ -242,7 +237,6 @@ phase_2_packages() {
 phase_3_configuration() {
     log_section "Phase 3: Configuration & Dotfiles"
     
-    # Use existing Arch scripts that should work on Fedora too
     run_setup_script "11-fedora-deploy-dotfiles.sh" "Deploy configuration files" "required"
     run_setup_script "12-fedora-setup-theming.sh" "Theming system setup" "required"
 }

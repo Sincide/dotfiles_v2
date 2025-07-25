@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Fedora Ollama Setup Script
-# Based on existing 08-setup-ollama.sh for Arch
+# Installs and configures the Ollama AI platform.
 
 set -euo pipefail
 
@@ -73,7 +73,7 @@ show_help() {
     cat << EOF
 Fedora Ollama Setup Script
 
-This script sets up Ollama AI platform for local LLM usage.
+This script sets up the Ollama AI platform for local LLM usage.
 
 Usage: $0 [OPTIONS]
 
@@ -82,125 +82,121 @@ Options:
     --yes               Skip confirmation prompts
     --help, -h          Show this help message
 
-Setup includes:
-    • Ollama installation
-    • Service configuration
-    • Initial model download
-    • Integration with dotfiles AI scripts
-
 EOF
 }
 
-# Setup Ollama using the existing script
-setup_ollama() {
-    log_section "Setting Up Ollama AI Platform"
-    
-    local original_ollama_script="${DOTFILES_DIR}/scripts/setup/08-setup-ollama.sh"
-    
-    if [[ ! -f "$original_ollama_script" ]]; then
-        log_error "Original Ollama script not found: $original_ollama_script"
-        exit 1
-    fi
-    
-    if [[ ! -x "$original_ollama_script" ]]; then
-        chmod +x "$original_ollama_script"
-    fi
-    
-    if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "[DRY RUN] Would execute Ollama setup"
+# Install Ollama
+install_ollama() {
+    log_section "Installing Ollama"
+
+    if command -v ollama &>/dev/null; then
+        log_success "Ollama is already installed."
         return 0
     fi
-    
-    log_info "Running Ollama setup script..."
-    
-    # Prepare arguments
-    local ollama_args=()
-    [[ "$SKIP_CONFIRMATION" == "true" ]] && ollama_args+=("--yes")
-    
-    if "$original_ollama_script" "${ollama_args[@]}"; then
-        log_success "Ollama setup completed successfully"
+
+    if [[ "$DRY_RUN" == "true" ]]; then
+        log_info "[DRY RUN] Would install Ollama using the official script."
+        return 0
+    fi
+
+    log_info "Installing Ollama from official installation script..."
+    if curl -fsSL https://ollama.com/install.sh | sh; then
+        log_success "Ollama installed successfully."
     else
-        log_error "Ollama setup failed"
+        log_error "Failed to install Ollama."
         return 1
     fi
 }
 
-# Verify Ollama installation
+# Pull initial models
+pull_models() {
+    log_section "Pulling Initial AI Models"
+
+    local models_to_pull=(
+        "codellama:7b-instruct"
+        "llama3:8b-instruct-q5_K_M"
+        "nomic-embed-text"
+    )
+
+    if ! command -v ollama &>/dev/null; then
+        log_error "Ollama command not found. Cannot pull models."
+        return 1
+    fi
+
+    for model in "${models_to_pull[@]}"; do
+        log_info "Pulling model: $model (this may take a while)..."
+        if [[ "$DRY_RUN" == "true" ]]; then
+            log_info "[DRY RUN] Would pull model: $model"
+            continue
+        fi
+
+        if ollama pull "$model"; then
+            log_success "Model $model pulled successfully."
+        else
+            log_warning "Failed to pull model: $model. Continuing..."
+        fi
+    done
+}
+
 verify_ollama() {
     if [[ "$DRY_RUN" == "true" ]]; then
         return 0
     fi
-    
+
     log_section "Verifying Ollama Installation"
-    
-    # Check if ollama command is available
-    if command -v ollama &>/dev/null; then
-        log_success "Ollama command is available"
-    else
-        log_error "Ollama command not found"
+
+    if ! command -v ollama &>/dev/null; then
+        log_error "Ollama command not found."
         return 1
     fi
-    
-    # Check if ollama service is running
+
     if systemctl is-active --quiet ollama 2>/dev/null; then
-        log_success "Ollama service is running (system)"
-    elif systemctl --user is-active --quiet ollama 2>/dev/null; then
-        log_success "Ollama service is running (user)"
+        log_success "Ollama service is running."
     else
-        log_warning "Ollama service is not running"
+        log_warning "Ollama service is not running. Attempting to start..."
+        sudo systemctl start ollama
+        if systemctl is-active --quiet ollama; then
+            log_success "Ollama service started successfully."
+        else
+            log_error "Failed to start Ollama service."
+        fi
     fi
-    
-    # Check for available models
+
     log_info "Checking for installed models..."
-    if ollama list 2>/dev/null | grep -q ":"; then
-        log_success "Models are installed:"
-        ollama list 2>/dev/null | tail -n +2 | while read -r line; do
-            echo "  • $line"
-        done
-    else
-        log_warning "No models installed yet"
-        log_info "You can install models with: ollama pull <model-name>"
-    fi
-    
-    # Check AI health script
-    local ai_health_script="${DOTFILES_DIR}/scripts/ai/ai-health.fish"
-    if [[ -f "$ai_health_script" ]]; then
-        log_success "AI health monitoring script is available"
-    else
-        log_warning "AI health monitoring script not found"
-    fi
+    ollama list
 }
 
 main() {
     parse_args "$@"
     init_logging
-    
+
     log_section "Fedora Ollama Setup"
     log_info "Setting up Ollama AI platform for local LLM usage"
     log_info "Log file: $LOG_FILE"
-    
+
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will set up Ollama AI platform with local LLM support"
-        log_info "This may download and install AI models (large files)"
+        log_info "This will install Ollama and download several large AI models."
         read -p "Continue with Ollama setup? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
-            log_info "Setup cancelled by user"
+            log_info "Setup cancelled by user."
             exit 0
         fi
     fi
-    
-    setup_ollama
+
+    install_ollama
+    pull_models
     verify_ollama
-    
+
     echo ""
     log_success "🤖 Ollama setup completed!"
-    log_info "AI platform is now configured for local LLM usage"
-    
+    log_info "AI platform is now configured. Use 'ollama list' to see your models."
+
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no changes were made"
     fi
-    
+
     log_info "Check the log file for details: $LOG_FILE"
 }
 

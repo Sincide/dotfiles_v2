@@ -21,42 +21,21 @@ readonly NC='\033[0m' # No Color
 DRY_RUN=false
 SKIP_CONFIRMATION=false
 
+# Initialize logging
 init_logging() {
     mkdir -p "$LOG_DIR"
     echo "Starting Fedora flatpak apps installation - $(date)" >> "$LOG_FILE"
     echo "[LOG] Script: $SCRIPT_NAME" >> "$LOG_FILE"
 }
 
-log_info() {
-    local msg="[INFO] $1"
-    echo -e "${BLUE}$msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
+# Logging functions
+log_info() { local msg="[INFO] $1"; echo -e "${BLUE}$msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_success() { local msg="[SUCCESS] $1"; echo -e "${GREEN}✓ $msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_error() { local msg="[ERROR] $1"; echo -e "${RED}✗ $msg${NC}" >&2; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_warning() { local msg="[WARNING] $1"; echo -e "${YELLOW}⚠ $msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_section() { local msg="$1"; echo -e "${CYAN}=== $msg ===${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"; }
 
-log_success() {
-    local msg="[SUCCESS] $1"
-    echo -e "${GREEN}✓ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_error() {
-    local msg="[ERROR] $1"
-    echo -e "${RED}✗ $msg${NC}" >&2
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_warning() {
-    local msg="[WARNING] $1"
-    echo -e "${YELLOW}⚠ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_section() {
-    local msg="$1"
-    echo -e "${CYAN}=== $msg ===${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"
-}
-
+# Parse command line arguments
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -76,41 +55,32 @@ This script installs applications from Flathub using Flatpak.
 
 Usage: $0 [OPTIONS]
 
-Applications installed:
-    • Discord - Communication
-    • Signal - Secure messaging
-    • Bitwarden - Password manager
-    • FileBot - Media renaming tool
-    • Brave Browser - Privacy-focused browser
+Options:
+    --dry-run           Show what would be installed without installing
+    --yes               Skip confirmation prompts
+    --help, -h          Show this help message
 
 EOF
 }
 
+# Ensure Flatpak is ready for use
 ensure_flatpak_ready() {
     log_section "Ensuring Flatpak is Ready"
     
-    # Check if flatpak is available
     if ! command -v flatpak &>/dev/null; then
-        log_error "Flatpak not found - please run repository setup first"
+        log_error "Flatpak command not found. Please run 02-fedora-repositories.sh first."
         exit 1
     fi
     
-    log_success "Flatpak command is available"
-    
-    # Check if Flathub is configured
-    if flatpak remote-list --user 2>/dev/null | grep -q flathub; then
-        log_success "Flathub repository is configured (user)"
-        return 0
-    elif flatpak remote-list --system 2>/dev/null | grep -q flathub; then
-        log_success "Flathub repository is configured (system)"
-        return 0
-    else
-        log_error "Flathub repository not configured"
-        log_error "Please run 02-fedora-repositories.sh first"
+    if ! flatpak remote-list 2>/dev/null | grep -q flathub; then
+        log_error "Flathub remote not configured. Please run 02-fedora-repositories.sh first."
         exit 1
     fi
+    
+    log_success "Flatpak and Flathub are configured."
 }
 
+# Install Flatpak applications
 install_flatpaks() {
     local flatpaks=(
         "com.discordapp.Discord"
@@ -123,42 +93,51 @@ install_flatpaks() {
     log_section "Installing Flatpak Applications (${#flatpaks[@]} apps)"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "DRY RUN - Would install:"
-        for app in "${flatpaks[@]}"; do
-            echo "  • $app"
-        done
+        log_info "[DRY RUN] Would install the following Flatpak applications:"
+        printf '  • %s\n' "${flatpaks[@]}"
         return 0
     fi
     
     local failed_apps=()
     local installed_count=0
-    
+    local total_count=${#flatpaks[@]}
+
     for app in "${flatpaks[@]}"; do
-        log_info "Installing Flatpak: $app"
+        log_info "[${installed_count}/${total_count}] Installing: $app"
         
+        # Check if already installed
+        if flatpak list --app --columns=application | grep -q "^$app$"; then
+            log_success "$app is already installed."
+            installed_count=$((installed_count + 1))
+            continue
+        fi
+
         set +e
-        # Try user install first, then system install
-        if flatpak install --user -y flathub "$app" 2>/dev/null; then
-            log_success "$app installed successfully (user)"
-            installed_count=$((installed_count + 1))
-        elif sudo flatpak install --system -y flathub "$app" 2>/dev/null; then
-            log_success "$app installed successfully (system)"
-            installed_count=$((installed_count + 1))
-        else
-            log_warning "Failed to install Flatpak: $app"
-            failed_apps+=("$app")
+        # Prefer user installation, fallback to system
+        flatpak install --user -y flathub "$app" >> "$LOG_FILE" 2>&1
+        local exit_code=$?
+
+        if [[ $exit_code -ne 0 ]]; then
+            log_warning "User installation failed, trying system-wide installation..."
+            sudo flatpak install --system -y flathub "$app" >> "$LOG_FILE" 2>&1
+            exit_code=$?
         fi
         set -e
+
+        if [[ $exit_code -eq 0 ]]; then
+            log_success "Successfully installed $app."
+            installed_count=$((installed_count + 1))
+        else
+            log_error "Failed to install $app. See log for details."
+            failed_apps+=("$app")
+        fi
     done
-    
-    echo
-    log_success "Flatpak Apps: $installed_count/${#flatpaks[@]} applications processed"
-    
+
+    log_info "Flatpak installation summary: $installed_count/$total_count applications installed."
+
     if [[ ${#failed_apps[@]} -gt 0 ]]; then
-        log_warning "Failed Flatpak applications:"
-        for app in "${failed_apps[@]}"; do
-            echo -e "  ${RED}✗ $app${NC}"
-        done
+        log_error "The following Flatpak applications failed to install:"
+        printf '  • %s\n' "${failed_apps[@]}"
         return 1
     fi
     
@@ -170,31 +149,37 @@ main() {
     init_logging
     
     log_section "Fedora Flatpak Applications Installation"
-    log_info "Installing applications from Flathub"
     log_info "Log file: $LOG_FILE"
     
     ensure_flatpak_ready
     
+    local flatpak_apps_to_install=(
+        "com.discordapp.Discord"
+        "org.signal.Signal"
+        "com.bitwarden.desktop"
+        "net.filebot.FileBot"
+        "com.brave.Browser"
+    )
+
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will install 5 Flatpak applications from Flathub"
-        read -p "Continue with Flatpak applications installation? (Y/n): " -r
+        log_info "This will install ${#flatpak_apps_to_install[@]} Flatpak applications from Flathub."
+        read -p "Continue with installation? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
-            log_info "Installation cancelled by user"
+            log_info "Installation cancelled by user."
             exit 0
         fi
     fi
     
-    install_flatpaks
+    install_flatpaks "${flatpak_apps_to_install[@]}"
     
     echo ""
-    log_success "📱 Flatpak applications installation completed!"
+    log_success "📱 Flatpak applications installation finished!"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "Dry run completed - no applications were installed"
-    fi
-    
-    log_info "Check the log file for details: $LOG_FILE"
+        log_info "Dry run completed - no applications were installed."
+    }
 }
 
 main "$@"

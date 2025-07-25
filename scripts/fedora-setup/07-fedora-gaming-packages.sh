@@ -21,42 +21,21 @@ readonly NC='\033[0m' # No Color
 DRY_RUN=false
 SKIP_CONFIRMATION=false
 
+# Initialize logging
 init_logging() {
     mkdir -p "$LOG_DIR"
     echo "Starting Fedora gaming packages installation - $(date)" >> "$LOG_FILE"
     echo "[LOG] Script: $SCRIPT_NAME" >> "$LOG_FILE"
 }
 
-log_info() {
-    local msg="[INFO] $1"
-    echo -e "${BLUE}$msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
+# Logging functions
+log_info() { local msg="[INFO] $1"; echo -e "${BLUE}$msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_success() { local msg="[SUCCESS] $1"; echo -e "${GREEN}✓ $msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_error() { local msg="[ERROR] $1"; echo -e "${RED}✗ $msg${NC}" >&2; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_warning() { local msg="[WARNING] $1"; echo -e "${YELLOW}⚠ $msg${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"; }
+log_section() { local msg="$1"; echo -e "${CYAN}=== $msg ===${NC}"; echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"; }
 
-log_success() {
-    local msg="[SUCCESS] $1"
-    echo -e "${GREEN}✓ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_error() {
-    local msg="[ERROR] $1"
-    echo -e "${RED}✗ $msg${NC}" >&2
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_warning() {
-    local msg="[WARNING] $1"
-    echo -e "${YELLOW}⚠ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_section() {
-    local msg="$1"
-    echo -e "${CYAN}=== $msg ===${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"
-}
-
+# Parse command line arguments
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -76,76 +55,67 @@ This script installs gaming platforms, tools, and utilities.
 
 Usage: $0 [OPTIONS]
 
-Package categories:
-    • Gaming platforms (Steam)
-    • Performance tools (GameMode, MangoHud)
-    • Wine and compatibility layers
-    • Graphics utilities
-    • Performance monitoring
+Options:
+    --dry-run           Show what would be installed without installing
+    --yes               Skip confirmation prompts
+    --help, -h          Show this help message
 
 EOF
 }
 
+# Robust package installation function
 install_packages() {
     local category="$1"
     shift
-    local packages=("$@")
+    local packages_to_install=("$@")
     
-    [[ ${#packages[@]} -eq 0 ]] && { log_warning "No packages for $category"; return 0; }
+    if [[ ${#packages_to_install[@]} -eq 0 ]]; then
+        log_warning "No packages to install for $category."
+        return 0
+    fi
     
-    log_section "Installing $category Packages (${#packages[@]} packages)"
+    log_section "Installing $category Packages (${#packages_to_install[@]} packages)"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "DRY RUN - Would install:"
-        printf '  • %s\n' "${packages[@]}"
+        log_info "[DRY RUN] Would install the following packages:"
+        printf '  • %s\n' "${packages_to_install[@]}"
         return 0
     fi
     
     local failed_packages=()
     local installed_count=0
-    
-    log_info "Installing $category packages..."
-    echo "📦 Packages: ${packages[*]:0:5}$([ ${#packages[@]} -gt 5 ] && echo ' ...')" 
-    
-    set +e
-    if sudo dnf install -y "${packages[@]}"; then
-        installed_count=${#packages[@]}
-        log_success "$category: All $installed_count packages installed successfully"
-        set -e
-        return 0
-    else
-        log_warning "Batch installation failed, trying individual packages..."
-    fi
-    set -e
-    
-    for package in "${packages[@]}"; do
+    local total_count=${#packages_to_install[@]}
+
+    for package in "${packages_to_install[@]}"; do
         [[ -z "$package" ]] && continue
         
+        log_info "[${installed_count}/${total_count}] Installing: $package"
+        
         if dnf list installed "$package" &>/dev/null; then
+            log_success "$package is already installed."
             installed_count=$((installed_count + 1))
             continue
         fi
         
         set +e
-        echo -n "  → $package... "
-        if sudo dnf install -y "$package" >/dev/null 2>&1; then
-            echo -e "${GREEN}✓${NC}"
+        sudo dnf install -y "$package" >> "$LOG_FILE" 2>&1
+        local exit_code=$?
+        set -e
+
+        if [[ $exit_code -eq 0 ]]; then
+            log_success "Successfully installed $package."
             installed_count=$((installed_count + 1))
         else
-            echo -e "${RED}✗ FAILED${NC}"
+            log_error "Failed to install $package (exit code: $exit_code). See log for details."
             failed_packages+=("$package")
         fi
-        set -e
     done
     
-    echo
-    log_success "$category: $installed_count/${#packages[@]} packages processed"
+    log_info "$category installation summary: $installed_count/$total_count packages installed."
     
     if [[ ${#failed_packages[@]} -gt 0 ]]; then
-        log_warning "Failed packages in $category:"
-        for pkg in "${failed_packages[@]}"; do
-            echo -e "  ${RED}✗ $pkg${NC}"
-        done
+        log_warning "The following packages in $category failed to install:"
+        printf '  • %s\n' "${failed_packages[@]}"
         return 1
     fi
     
@@ -183,7 +153,6 @@ main() {
     init_logging
     
     log_section "Fedora Gaming Packages Installation"
-    log_info "Installing gaming platforms, tools, and utilities"
     log_info "Log file: $LOG_FILE"
     
     local gaming_packages
@@ -191,10 +160,11 @@ main() {
     
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
-        log_info "This will install ${#gaming_packages[@]} gaming packages"
-        read -p "Continue with gaming packages installation? (Y/n): " -r
+        log_info "This will install ${#gaming_packages[@]} gaming packages."
+        read -p "Continue with installation? (Y/n): " -r
+        echo
         if [[ $REPLY =~ ^[Nn]$ ]]; then
-            log_info "Installation cancelled by user"
+            log_info "Installation cancelled by user."
             exit 0
         fi
     fi
@@ -202,13 +172,11 @@ main() {
     install_packages "Gaming" "${gaming_packages[@]}"
     
     echo ""
-    log_success "🎮 Gaming packages installation completed!"
+    log_success "🎮 Gaming packages installation finished!"
     
     if [[ "$DRY_RUN" == "true" ]]; then
-        log_info "Dry run completed - no packages were installed"
+        log_info "Dry run completed - no packages were installed."
     fi
-    
-    log_info "Check the log file for details: $LOG_FILE"
 }
 
 main "$@"
