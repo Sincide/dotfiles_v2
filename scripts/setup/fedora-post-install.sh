@@ -282,10 +282,10 @@ install_packages() {
         set -e
         
         if [[ $install_result -eq 0 ]]; then
-            echo "\u2713"
+            echo -e "${GREEN}✓${NC}"
             installed_count=$((installed_count + 1))
         else
-            echo "\u2717 FAILED"
+            echo -e "${RED}✗ FAILED${NC}"
             failed_packages+=("$package")
         fi
     done
@@ -296,7 +296,7 @@ install_packages() {
     if [[ ${#failed_packages[@]} -gt 0 ]]; then
         log_warning "Failed packages in $category:"
         for pkg in "${failed_packages[@]}"; do
-            echo "  ✗ $pkg"
+            echo -e "  ${RED}✗ $pkg${NC}"
         done
         # Return non-zero if there were failures
         return 1
@@ -441,7 +441,6 @@ get_development_packages() {
         "ripgrep"
         "fd-find"
         "fzf"
-        "eza"
         "bat"
         "zoxide"
         "jq"
@@ -612,6 +611,7 @@ get_copr_packages() {
         "satty"             # Screenshot annotation
         "mpvpaper"          # Video wallpapers
         "waypaper"          # Wallpaper manager
+        "eza"               # Modern ls replacement
     )
     printf '%s\n' "${packages[@]}"
 }
@@ -737,6 +737,38 @@ manual_installations() {
         fi
     else
         log_warning "Fish shell not found - was it installed successfully?"
+    fi
+    
+    # Install eza if not available (fallback installation)
+    log_info "Checking eza availability..."
+    if ! command -v eza &>/dev/null; then
+        log_warning "eza not found, attempting installation via COPR..."
+        set +e
+        # Try to enable alternateved/eza COPR if not already enabled
+        if ! dnf repolist | grep -q "alternateved-eza"; then
+            log_info "Enabling alternateved/eza COPR repository..."
+            if sudo dnf copr enable -y alternateved/eza; then
+                log_success "alternateved/eza COPR enabled"
+                # Try to install eza from COPR
+                if sudo dnf install -y eza; then
+                    log_success "eza installed from COPR successfully"
+                else
+                    log_warning "Failed to install eza from COPR"
+                fi
+            else
+                log_warning "Failed to enable alternateved/eza COPR"
+            fi
+        else
+            # COPR already enabled, try direct install
+            if sudo dnf install -y eza; then
+                log_success "eza installed successfully"
+            else
+                log_warning "Failed to install eza"
+            fi
+        fi
+        set -e
+    else
+        log_success "eza is already available"
     fi
     
     log_info "Manual installations completed"
@@ -1044,6 +1076,7 @@ main() {
         log_warning "  - dxvk-bin: Download from GitHub releases (for gaming)"
         log_warning "  - zellij: Terminal multiplexer - cargo install zellij"
         log_warning "  - font-manager: Font management GUI - not available in Fedora repos"
+        log_warning "  - eza: Modern ls replacement - may need COPR: sudo dnf copr enable alternateved/eza"
     fi
     echo "Log file: $LOG_FILE"
 }
