@@ -96,7 +96,7 @@ install_packages() {
             log_success "$package is already installed."
             installed_count=$((installed_count + 1))
             continue
-        }
+        fi
         
         set +e
         sudo dnf install -y "$package" >> "$LOG_FILE" 2>&1
@@ -109,7 +109,7 @@ install_packages() {
         else
             log_error "Failed to install $package (exit code: $exit_code). See log for details."
             failed_packages+=("$package")
-        }
+        fi
     done
     
     log_info "$category installation summary: $installed_count/$total_count packages installed."
@@ -241,7 +241,7 @@ verify_installations() {
     if ! $all_found; then
         log_error "One or more essential commands are missing. Please check the log."
         return 1
-    }
+    fi
     return 0
 }
 
@@ -264,8 +264,7 @@ main() {
         if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Installation cancelled by user."
             exit 0
-        }
-    }
+        fi
     
     if install_packages "Essential" "${essential_packages[@]}"; then
         log_success "Essential packages installation process completed."

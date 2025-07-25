@@ -150,15 +150,15 @@ check_internet() {
     log_info "Checking internet connectivity..."
     
     local test_services=(
-        "https://fedoraproject.org:Fedora Project"
-        "https://copr.fedorainfracloud.org:COPR Build Service"
-        "https://flathub.org:Flathub"
+        "https://fedoraproject.org|Fedora Project"
+        "https://copr.fedorainfracloud.org|COPR Build Service"
+        "https://flathub.org|Flathub"
     )
     
     local failed_urls=()
     
     for service_info in "${test_services[@]}"; do
-        IFS=':' read -r url description <<< "$service_info"
+        IFS='|' read -r url description <<< "$service_info"
         
         # Use curl with timeout for HTTP connectivity test
         if curl -s --connect-timeout 5 --max-time 10 "$url" >/dev/null 2>&1; then
@@ -168,7 +168,7 @@ check_internet() {
         else
             # Fallback to ping for basic connectivity
             local hostname
-            hostname=$(echo "$url" | sed 's|https\?://||' | cut -d'/' -f1)
+            hostname=$(echo "$url" | sed 's|https\?://||' | cut -d'/' -f1 | cut -d':' -f1)
             if ping -c 1 -W 3 "$hostname" &>/dev/null; then
                 log_warning "Can ping $hostname but HTTP connection failed"
                 log_info "This may indicate firewall or service issues"
