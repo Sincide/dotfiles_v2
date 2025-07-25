@@ -47,6 +47,9 @@ log_section() {
     echo -e "\n\033[35m=== $msg ===\033[0m" | tee -a "$LOG_FILE"
 }
 
+# Initialize logging early
+init_logging
+
 # Parse command line arguments
 parse_args() {
     while [[ $# -gt 0 ]]; do
@@ -360,10 +363,7 @@ verify_installation() {
 
 # Main execution
 main() {
-    init_logging
-    
-    log_info "Debug: DOTFILES_DIR is $DOTFILES_DIR"
-    log_info "Debug: SETUP_DIR is $SETUP_DIR"
+    parse_args "$@"
     
     echo "=== Complete Dotfiles Installation for Fedora ==="
     log_info "Starting complete installation for user: $(whoami)"
@@ -419,5 +419,5 @@ main() {
 }
 
 # Parse arguments and run main function
-parse_args "$@"
+# Run main function
 main
