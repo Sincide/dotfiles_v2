@@ -107,10 +107,40 @@ Repositories configured:
 EOF
 }
 
-# Check if repository exists
+# Check if repository exists (with multiple naming patterns)
 repo_exists() {
     local repo_name="$1"
-    [[ -f "/etc/yum.repos.d/${repo_name}.repo" ]]
+    
+    # Check exact match first
+    if [[ -f "/etc/yum.repos.d/${repo_name}.repo" ]]; then
+        return 0
+    fi
+    
+    # For RPM Fusion, check multiple patterns
+    case "$repo_name" in
+        "rpmfusion-free-release")
+            # Check if any RPM Fusion Free repository exists
+            if ls /etc/yum.repos.d/*rpmfusion*free* 2>/dev/null | head -1 >/dev/null; then
+                return 0
+            fi
+            # Also check if DNF recognizes it
+            if dnf repolist --enabled 2>/dev/null | grep -q "rpmfusion.*free"; then
+                return 0
+            fi
+            ;;
+        "rpmfusion-nonfree-release")
+            # Check if any RPM Fusion Non-Free repository exists
+            if ls /etc/yum.repos.d/*rpmfusion*nonfree* 2>/dev/null | head -1 >/dev/null; then
+                return 0
+            fi
+            # Also check if DNF recognizes it
+            if dnf repolist --enabled 2>/dev/null | grep -q "rpmfusion.*nonfree"; then
+                return 0
+            fi
+            ;;
+    esac
+    
+    return 1
 }
 
 # Check if COPR repository exists (multiple naming patterns)
@@ -384,8 +414,34 @@ verify_repositories() {
         
         if repo_exists "$repo_name"; then
             log_success "$description repository is available"
+            
+            # Show which files were found
+            case "$repo_name" in
+                "rpmfusion-free-release")
+                    local found_files
+                    found_files=$(ls /etc/yum.repos.d/*rpmfusion*free* 2>/dev/null | head -3 | xargs -I {} basename {} || echo "detected via DNF")
+                    log_info "  → Found: $found_files"
+                    ;;
+                "rpmfusion-nonfree-release")
+                    local found_files
+                    found_files=$(ls /etc/yum.repos.d/*rpmfusion*nonfree* 2>/dev/null | head -3 | xargs -I {} basename {} || echo "detected via DNF")
+                    log_info "  → Found: $found_files"
+                    ;;
+            esac
         else
             log_warning "$description repository not found"
+            
+            # Provide specific diagnostic info for RPM Fusion
+            case "$repo_name" in
+                "rpmfusion-free-release")
+                    log_info "  → Checked: /etc/yum.repos.d/*rpmfusion*free*"
+                    log_info "  → Checked: dnf repolist --enabled | grep rpmfusion.*free"
+                    ;;
+                "rpmfusion-nonfree-release")
+                    log_info "  → Checked: /etc/yum.repos.d/*rpmfusion*nonfree*"
+                    log_info "  → Checked: dnf repolist --enabled | grep rpmfusion.*nonfree"
+                    ;;
+            esac
         fi
     done
     
@@ -412,6 +468,20 @@ verify_repositories() {
         fi
     else
         log_warning "Flatpak not available"
+    fi
+    
+    # Show diagnostic information
+    echo ""
+    log_info "Repository diagnostic information:"
+    log_info "Repository files in /etc/yum.repos.d/:"
+    ls -1 /etc/yum.repos.d/*.repo 2>/dev/null | head -10 | sed 's|/etc/yum.repos.d/||' | sed 's/^/  /' || log_info "  No .repo files found"
+    
+    echo ""
+    log_info "Enabled repositories containing 'rpmfusion' or 'copr':"
+    if dnf repolist --enabled 2>/dev/null | grep -E "(rpmfusion|copr)" | head -5; then
+        true  # Output already shown
+    else
+        log_info "  No RPM Fusion or COPR repositories found in enabled list"
     fi
 }
 

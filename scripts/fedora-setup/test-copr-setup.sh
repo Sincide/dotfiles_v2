@@ -100,17 +100,55 @@ Options:
 
 Tests performed:
     • Check if dnf-plugins-core is installed
+    • Verify RPM Fusion repositories are set up
     • Verify COPR repository files exist
-    • Test COPR repository connectivity
+    • Test repository connectivity
     • Validate repository configurations
 
 Fixes applied (with --fix):
     • Install dnf-plugins-core if missing
+    • Set up RPM Fusion repositories
     • Enable solopasha/hyprland COPR
     • Enable alternateved/eza COPR
     • Update repository cache
 
 EOF
+}
+
+# Check if repository exists (with multiple naming patterns)
+repo_exists() {
+    local repo_name="$1"
+    
+    # Check exact match first
+    if [[ -f "/etc/yum.repos.d/${repo_name}.repo" ]]; then
+        return 0
+    fi
+    
+    # For RPM Fusion, check multiple patterns
+    case "$repo_name" in
+        "rpmfusion-free-release")
+            # Check if any RPM Fusion Free repository exists
+            if ls /etc/yum.repos.d/*rpmfusion*free* 2>/dev/null | head -1 >/dev/null; then
+                return 0
+            fi
+            # Also check if DNF recognizes it
+            if dnf repolist --enabled 2>/dev/null | grep -q "rpmfusion.*free"; then
+                return 0
+            fi
+            ;;
+        "rpmfusion-nonfree-release")
+            # Check if any RPM Fusion Non-Free repository exists
+            if ls /etc/yum.repos.d/*rpmfusion*nonfree* 2>/dev/null | head -1 >/dev/null; then
+                return 0
+            fi
+            # Also check if DNF recognizes it
+            if dnf repolist --enabled 2>/dev/null | grep -q "rpmfusion.*nonfree"; then
+                return 0
+            fi
+            ;;
+    esac
+    
+    return 1
 }
 
 # Check if COPR repository exists (robust detection)
@@ -187,6 +225,82 @@ test_system_requirements() {
         log_error "DNF COPR functionality is NOT available"
         return 1
     fi
+    
+    return 0
+}
+
+# Test RPM Fusion repository status
+test_rpm_fusion_repositories() {
+    log_section "Testing RPM Fusion Repository Status"
+    
+    local total_repos=0
+    local available_repos=0
+    local fedora_version
+    fedora_version=$(rpm -E %fedora)
+    
+    # Test RPM Fusion Free
+    total_repos=$((total_repos + 1))
+    log_info "Testing RPM Fusion Free repository..."
+    if repo_exists "rpmfusion-free-release"; then
+        log_success "RPM Fusion Free repository is available"
+        available_repos=$((available_repos + 1))
+        
+        if [[ "$VERBOSE" == "true" ]]; then
+            local found_files
+            found_files=$(ls /etc/yum.repos.d/*rpmfusion*free* 2>/dev/null | head -3 | xargs -I {} basename {} || echo "detected via DNF")
+            log_info "  → Found: $found_files"
+        fi
+    else
+        log_warning "RPM Fusion Free repository is NOT available"
+        
+        if [[ "$FIX_MODE" == "true" ]]; then
+            log_info "Installing RPM Fusion Free repository..."
+            local rpm_fusion_free_url="https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${fedora_version}.noarch.rpm"
+            set +e
+            if sudo dnf install -y "$rpm_fusion_free_url"; then
+                log_success "RPM Fusion Free repository installed"
+                available_repos=$((available_repos + 1))
+            else
+                log_error "Failed to install RPM Fusion Free repository"
+            fi
+            set -e
+        else
+            log_info "Use --fix to install RPM Fusion Free repository"
+        fi
+    fi
+    
+    # Test RPM Fusion Non-Free
+    total_repos=$((total_repos + 1))
+    log_info "Testing RPM Fusion Non-Free repository..."
+    if repo_exists "rpmfusion-nonfree-release"; then
+        log_success "RPM Fusion Non-Free repository is available"
+        available_repos=$((available_repos + 1))
+        
+        if [[ "$VERBOSE" == "true" ]]; then
+            local found_files
+            found_files=$(ls /etc/yum.repos.d/*rpmfusion*nonfree* 2>/dev/null | head -3 | xargs -I {} basename {} || echo "detected via DNF")
+            log_info "  → Found: $found_files"
+        fi
+    else
+        log_warning "RPM Fusion Non-Free repository is NOT available"
+        
+        if [[ "$FIX_MODE" == "true" ]]; then
+            log_info "Installing RPM Fusion Non-Free repository..."
+            local rpm_fusion_nonfree_url="https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${fedora_version}.noarch.rpm"
+            set +e
+            if sudo dnf install -y "$rpm_fusion_nonfree_url"; then
+                log_success "RPM Fusion Non-Free repository installed"
+                available_repos=$((available_repos + 1))
+            else
+                log_warning "Failed to install RPM Fusion Non-Free repository (this is optional)"
+            fi
+            set -e
+        else
+            log_info "Use --fix to install RPM Fusion Non-Free repository"
+        fi
+    fi
+    
+    log_info "RPM Fusion repositories available: $available_repos/$total_repos"
     
     return 0
 }
@@ -319,14 +433,15 @@ main() {
     parse_args "$@"
     init_logging
     
-    log_section "COPR Repository Test and Fix"
-    log_info "Testing and $([ "$FIX_MODE" == "true" ] && echo "fixing" || echo "diagnosing") COPR repository setup"
+    log_section "Repository Test and Fix"
+    log_info "Testing and $([ "$FIX_MODE" == "true" ] && echo "fixing" || echo "diagnosing") repository setup"
     log_info "Log file: $LOG_FILE"
     
     local test_results=0
     
     # Run tests
     test_system_requirements || test_results=$((test_results + 1))
+    test_rpm_fusion_repositories || test_results=$((test_results + 1))
     test_copr_repositories || test_results=$((test_results + 1))
     test_repository_connectivity || test_results=$((test_results + 1))
     
@@ -335,16 +450,16 @@ main() {
     
     echo ""
     if [[ $test_results -eq 0 ]]; then
-        log_success "🎉 All COPR repository tests passed!"
-        log_info "COPR repositories are properly configured"
+        log_success "🎉 All repository tests passed!"
+        log_info "RPM Fusion and COPR repositories are properly configured"
     else
-        log_warning "⚠️ COPR repository tests completed with $test_results issues"
+        log_warning "⚠️ Repository tests completed with $test_results issues"
         if [[ "$FIX_MODE" != "true" ]]; then
             log_info "Run with --fix to attempt automatic fixes"
         fi
     fi
     
-    log_info "You can now run 09-fedora-copr-packages.sh to install COPR packages"
+    log_info "You can now run the Fedora setup scripts to install packages"
     log_info "Check the log file for details: $LOG_FILE"
 }
 
