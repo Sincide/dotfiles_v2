@@ -41,7 +41,6 @@ declare -ra ESSENTIAL_PACKAGES=(
     # Terminal and shell
     "kitty"
     "fish"
-    "starship"
     
     # File manager and utilities
     "thunar"
@@ -51,17 +50,17 @@ declare -ra ESSENTIAL_PACKAGES=(
     
     # Fonts
     "fontconfig"
-    "google-noto-fonts"
+    "google-noto-fonts-common"
     "google-noto-emoji-fonts"
     "google-noto-sans-fonts"
     "google-noto-serif-fonts"
     "fira-code-fonts"
-    "jetbrains-mono-fonts"
+    "jetbrains-mono-fonts-all"
     
     # Audio system
     "pipewire"
     "pipewire-alsa"
-    "pipewire-pulse"
+    "pipewire-pulseaudio"
     "pipewire-jack-audio-connection-kit"
     "wireplumber"
     "pavucontrol"
@@ -79,20 +78,19 @@ declare -ra ESSENTIAL_PACKAGES=(
     "zip"
     "tar"
     "htop"
-    "neofetch"
+    "fastfetch"
     "tree"
     "which"
     "nano"
-    "vim"
+    "vim-enhanced"
     
     # Graphics and hardware
     "mesa-dri-drivers"
     "mesa-vulkan-drivers"
     "vulkan-tools"
     
-    # Authentication
+    # Authentication (using hyprland-polkit-agent from COPR instead of polkit-gnome)
     "polkit"
-    "polkit-gnome"
     
     # Clipboard and screenshot
     "wl-clipboard"
