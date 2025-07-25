@@ -118,7 +118,7 @@ install_packages() {
         log_error "The following packages in $category failed to install:"
         printf '  • %s\n' "${failed_packages[@]}"
         return 1
-    }
+    fi
     
     return 0
 }
@@ -235,7 +235,7 @@ verify_installations() {
         else
             log_error "$cmd is NOT available after installation."
             all_found=false
-        }
+        fi
     done
     
     if ! $all_found; then
@@ -280,7 +280,7 @@ main() {
     
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "Dry run completed - no packages were installed."
-    }
+    fi
 }
 
 main "$@"
