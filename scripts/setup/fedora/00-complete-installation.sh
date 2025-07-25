@@ -130,6 +130,7 @@ run_setup_script() {
     local description="$2"
     local required="$3"
     local script_path="$SETUP_DIR/$script"
+    log_info "Debug: Looking for script at $script_path"
     
     log_info "Running: $script ($description)"
     
