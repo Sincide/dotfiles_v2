@@ -94,16 +94,23 @@ install_packages() {
             continue
         fi
         
-        set +e
-        sudo dnf install -y "$package" >> "$LOG_FILE" 2>&1
-        local exit_code=$?
-        set -e
+        # Attempt to install the package
+        set +e # Temporarily disable exit on error to capture dnf's output
+        sudo dnf install -y "$package" >> "$LOG_FILE" 2>&1 # Redirect stdout and stderr to log
+        local dnf_exit_code=$?
+        set -e # Re-enable exit on error
 
-        if [[ $exit_code -eq 0 ]]; then
-            log_success "Successfully installed $package."
-            installed_count=$((installed_count + 1))
+        if [[ $dnf_exit_code -eq 0 ]]; then
+            # Verify the installation explicitly
+            if dnf list installed "$package" &>/dev/null; then
+                log_success "Successfully installed and verified $package."
+                installed_count=$((installed_count + 1))
+            else
+                log_error "Installation of $package failed (verification failed). See log for details."
+                failed_packages+=("$package")
+            fi
         else
-            log_error "Failed to install $package (exit code: $exit_code). See log for details."
+            log_error "Installation of $package failed (dnf exit code: $dnf_exit_code). See log for details."
             failed_packages+=("$package")
         fi
     done

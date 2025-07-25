@@ -112,23 +112,31 @@ install_flatpaks() {
             continue
         fi
 
-        set +e
-        # Prefer user installation, fallback to system
-        flatpak install --user -y flathub "$app" >> "$LOG_FILE" 2>&1
-        local exit_code=$?
+        # Attempt user installation first, fallback to system
+        set +e # Temporarily disable exit on error to capture flatpak's output
+        flatpak install --user -y flathub "$app" >> "$LOG_FILE" 2>&1 # Redirect stdout and stderr to log
+        local flatpak_exit_code=$?
+        set -e # Re-enable exit on error
 
-        if [[ $exit_code -ne 0 ]]; then
+        if [[ $flatpak_exit_code -ne 0 ]]; then
             log_warning "User installation failed, trying system-wide installation..."
-            sudo flatpak install --system -y flathub "$app" >> "$LOG_FILE" 2>&1
-            exit_code=$?
+            set +e # Temporarily disable exit on error
+            sudo flatpak install --system -y flathub "$app" >> "$LOG_FILE" 2>&1 # Redirect stdout and stderr to log
+            flatpak_exit_code=$?
+            set -e # Re-enable exit on error
         fi
-        set -e
 
-        if [[ $exit_code -eq 0 ]]; then
-            log_success "Successfully installed $app."
-            installed_count=$((installed_count + 1))
+        if [[ $flatpak_exit_code -eq 0 ]]; then
+            # Verify the installation explicitly
+            if flatpak list --app --columns=application | grep -q "^$app$"; then
+                log_success "Successfully installed and verified $app."
+                installed_count=$((installed_count + 1))
+            else
+                log_error "Installation of $app failed (verification failed). See log for details."
+                failed_apps+=("$app")
+            fi
         else
-            log_error "Failed to install $app. See log for details."
+            log_error "Installation of $app failed (flatpak exit code: $flatpak_exit_code). See log for details."
             failed_apps+=("$app")
         fi
     done
