@@ -73,7 +73,6 @@ declare -ra ESSENTIAL_PACKAGES=(
     # System utilities
     "git"
     "curl"
-    "wget"
     "unzip"
     "zip"
     "tar"

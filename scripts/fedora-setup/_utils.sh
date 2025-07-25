@@ -252,9 +252,17 @@ install_packages() {
     log_info "$category installation summary: $installed_count/$total_count packages installed."
     
     if [[ ${#failed_packages[@]} -gt 0 ]]; then
-        log_error "The following packages in $category failed to install:"
+        log_warning "The following packages in $category failed to install:"
         printf '  • %s\n' "${failed_packages[@]}"
-        return 1
+        
+        # Only return error if more than 50% of packages failed (critical failure)
+        local failure_rate=$((${#failed_packages[@]} * 100 / $total_count))
+        if [[ $failure_rate -gt 50 ]]; then
+            log_error "Critical failure: $failure_rate% of packages failed to install"
+            return 1
+        else
+            log_warning "Non-critical failure: $failure_rate% of packages failed (continuing)"
+        fi
     fi
     
     return 0
