@@ -150,7 +150,7 @@ run_setup_script() {
     if [[ "$DRY_RUN" == "true" ]]; then
         log_info "[DRY RUN] Would execute: $script"
         return 0
-    }
+    fi
     
     # Pass through flags to sub-scripts
     local script_args=()
