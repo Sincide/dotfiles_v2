@@ -3,81 +3,23 @@
 # Fedora Hyprland Setup - Main Orchestration Script
 # Modular approach based on existing Arch setup scripts
 
-set -euo pipefail
+# Source the utility script for common functions and variables
+source "$(dirname "${BASH_SOURCE[0]}")/_utils.sh"
 
-readonly SCRIPT_NAME="$(basename "$0")"
-readonly DOTFILES_DIR="${DOTFILES_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-readonly LOG_DIR="${DOTFILES_DIR}/logs"
-readonly LOG_FILE="${LOG_DIR}/fedora-main-setup_$(date +%Y%m%d_%H%M%S).log"
-readonly FEDORA_SETUP_DIR="${DOTFILES_DIR}/scripts/fedora-setup"
+# Initialize script with error handling
+setup_error_handling
+init_script
 
-# Colors
-readonly RED='\033[0;31m'
-readonly GREEN='\033[0;32m'
-readonly YELLOW='\033[0;33m'
-readonly BLUE='\033[0;34m'
-readonly CYAN='\033[0;36m'
-readonly NC='\033[0m' # No Color
-
-# CLI flags
-DRY_RUN=false
-SKIP_CONFIRMATION=false
+# Additional CLI flags specific to main script
 MINIMAL_INSTALL=false
 SKIP_SERVICES=false
-DEBUG=false
-
-# Initialize logging
-init_logging() {
-    mkdir -p "$LOG_DIR"
-    echo "Starting Fedora Hyprland setup - $(date)" >> "$LOG_FILE"
-    echo "[LOG] Script: $SCRIPT_NAME" >> "$LOG_FILE"
-}
-
-# Logging functions
-log_info() {
-    local msg="[INFO] $1"
-    echo -e "${BLUE}$msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_success() {
-    local msg="[SUCCESS] $1"
-    echo -e "${GREEN}✓ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_error() {
-    local msg="[ERROR] $1"
-    echo -e "${RED}✗ $msg${NC}" >&2
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_warning() {
-    local msg="[WARNING] $1"
-    echo -e "${YELLOW}⚠ $msg${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') $msg" >> "$LOG_FILE"
-}
-
-log_section() {
-    local msg="$1"
-    echo -e "${CYAN}=== $msg ===${NC}"
-    echo "$(date +'%Y-%m-%d %H:%M:%S') [SECTION] $msg" >> "$LOG_FILE"
-}
 
 # Parse command line arguments
 parse_args() {
+    # First parse common arguments
+    local args=()
     while [[ $# -gt 0 ]]; do
         case $1 in
-            --dry-run)
-                DRY_RUN=true
-                log_info "Running in dry-run mode"
-                shift
-                ;;
-            --yes)
-                SKIP_CONFIRMATION=true
-                log_info "Skipping confirmations"
-                shift
-                ;;
             --minimal)
                 MINIMAL_INSTALL=true
                 log_info "Minimal installation mode"
@@ -88,23 +30,16 @@ parse_args() {
                 log_info "Skipping service setup"
                 shift
                 ;;
-            --debug)
-                DEBUG=true
-                set -x  # Enable bash debug mode
-                log_info "Debug mode enabled"
-                shift
-                ;;
-            --help|-h)
-                show_help
-                exit 0
-                ;;
             *)
-                log_error "Unknown option: $1"
-                show_help
-                exit 1
+                # Keep unknown args for common parser
+                args+=("$1")
+                shift
                 ;;
         esac
     done
+    
+    # Parse common arguments
+    parse_common_args "${args[@]}"
 }
 
 show_help() {
@@ -138,26 +73,6 @@ Examples:
     $0 --dry-run        Preview installation steps
 
 EOF
-}
-
-# Check if running as root
-check_root() {
-    if [[ $EUID -eq 0 ]]; then
-        log_error "This script should not be run as root"
-        exit 1
-    fi
-}
-
-# Check if running on Fedora
-check_fedora() {
-    if [[ ! -f /etc/fedora-release ]]; then
-        log_error "This script is designed for Fedora Linux"
-        log_error "Detected OS: $(cat /etc/os-release | grep PRETTY_NAME | cut -d'"' -f2)"
-        exit 1
-    fi
-    
-    local fedora_version=$(rpm -E %fedora)
-    log_success "Detected Fedora $fedora_version"
 }
 
 # Run a setup script safely
@@ -304,7 +219,6 @@ show_installation_summary() {
 # Main execution
 main() {
     parse_args "$@"
-    init_logging
     
     log_section "Fedora Hyprland Setup - Main Script"
     log_info "Starting modular setup for user: $(whoami)"
@@ -314,8 +228,8 @@ main() {
     check_root
     check_fedora
     
-    # Show what will be installed
-    if [[ "$SKIP_CONFIRMATION" == "false" && "$DRY_RUN" == "false" ]]; then
+    # Show what will be installed and confirm
+    if [[ "$DRY_RUN" == "false" ]]; then
         echo ""
         echo "This will install a complete Hyprland desktop environment on Fedora with:"
         echo "  • Modular package installation system"
@@ -326,9 +240,8 @@ main() {
         echo ""
         echo "Installation will take approximately 30-60 minutes depending on internet speed."
         echo ""
-        read -p "Do you want to proceed with the Fedora Hyprland setup? [Y/n]: " -n 1 -r
-        echo ""
-        if [[ $REPLY =~ ^[Nn]$ ]]; then
+        
+        if ! confirm "Do you want to proceed with the Fedora Hyprland setup?"; then
             log_info "Installation cancelled by user"
             exit 0
         fi
