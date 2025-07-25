@@ -241,8 +241,8 @@ main() {
         echo ""
         log_info "This will deploy dotfiles configurations to your home directory"
         log_info "Existing configurations will be backed up"
-        read -p "Continue with dotfiles deployment? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with dotfiles deployment? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Deployment cancelled by user"
             exit 0
         fi

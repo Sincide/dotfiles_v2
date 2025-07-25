@@ -162,7 +162,6 @@ get_gaming_packages() {
         "winetricks"
         
         # Gaming tools
-        "vkd3d"
         "corectrl"
         
         # Performance monitoring

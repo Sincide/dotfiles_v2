@@ -91,6 +91,80 @@ Theming setup includes:
 EOF
 }
 
+# Check and install matugen if needed
+check_matugen() {
+    log_section "Checking Theming Prerequisites"
+    
+    if command -v matugen &>/dev/null; then
+        log_success "matugen is already installed"
+        return 0
+    fi
+    
+    log_warning "matugen is not installed - required for dynamic theming"
+    
+    if [[ "$DRY_RUN" == "true" ]]; then
+        log_info "[DRY RUN] Would attempt to install matugen"
+        return 0
+    fi
+    
+    # Try to install matugen from COPR
+    log_info "Attempting to install matugen from COPR..."
+    set +e
+    if sudo dnf install -y matugen; then
+        log_success "matugen installed successfully"
+        return 0
+    else
+        log_warning "Failed to install matugen from COPR"
+        log_info "This may be due to:"
+        log_info "  • COPR repositories not being set up"
+        log_info "  • Package not available for your Fedora version"
+        log_info "  • Network connectivity issues"
+        log_info ""
+        log_info "Theming will continue with limited functionality"
+        return 1
+    fi
+    set -e
+}
+
+# Basic theming setup without matugen
+setup_basic_theming() {
+    log_section "Setting Up Basic Theming"
+    
+    log_info "Configuring basic theme settings without dynamic theming..."
+    
+    # Set up basic GTK theme
+    if [[ -d "$HOME/.config/gtk-3.0" ]]; then
+        log_info "GTK3 config directory already exists"
+    else
+        log_info "Creating GTK3 config directory"
+        mkdir -p "$HOME/.config/gtk-3.0"
+    fi
+    
+    if [[ -d "$HOME/.config/gtk-4.0" ]]; then
+        log_info "GTK4 config directory already exists"
+    else
+        log_info "Creating GTK4 config directory"
+        mkdir -p "$HOME/.config/gtk-4.0"
+    fi
+    
+    # Copy static theme configurations if they exist
+    local theme_source="$DOTFILES_DIR/config/themes/gtk"
+    if [[ -d "$theme_source" ]]; then
+        log_info "Deploying static theme configurations..."
+        if cp -r "$theme_source"/* "$HOME/.config/" 2>/dev/null; then
+            log_success "Static theme configurations deployed"
+        else
+            log_info "No static theme configurations to deploy"
+        fi
+    fi
+    
+    log_success "Basic theming setup completed"
+    log_info "Dynamic theming features will not be available"
+    log_info "To enable full theming capabilities:"
+    log_info "  1. Install matugen: sudo dnf install matugen"
+    log_info "  2. Re-run theming setup: ./12-fedora-setup-theming.sh"
+}
+
 # Setup theming using the existing script
 setup_theming() {
     log_section "Setting Up Dynamic Theming System"
@@ -111,6 +185,13 @@ setup_theming() {
         return 0
     fi
     
+    # Check if matugen is available
+    if ! command -v matugen &>/dev/null; then
+        log_warning "matugen is not available - using basic theming setup"
+        setup_basic_theming
+        return 0
+    fi
+    
     log_info "Running theming setup script..."
     
     # Prepare arguments
@@ -120,8 +201,11 @@ setup_theming() {
     if "$original_theming_script" "${theming_args[@]}"; then
         log_success "Theming setup completed successfully"
     else
-        log_error "Theming setup failed"
-        return 1
+        local exit_code=$?
+        log_warning "Theming setup failed (exit code: $exit_code)"
+        log_info "This is often due to missing packages or configuration issues"
+        log_info "Basic system functionality will still work"
+        return 0  # Don't fail the entire setup for theming issues
     fi
 }
 
@@ -184,13 +268,14 @@ main() {
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
         echo ""
         log_info "This will set up the dynamic Material Design 3 theming system"
-        read -p "Continue with theming setup? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        read -p "Continue with theming setup? (Y/n): " -r
+        if [[ $REPLY =~ ^[Nn]$ ]]; then
             log_info "Setup cancelled by user"
             exit 0
         fi
     fi
     
+    check_matugen
     setup_theming
     verify_theming
     
