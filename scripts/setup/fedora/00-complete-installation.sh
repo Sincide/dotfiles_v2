@@ -79,15 +79,21 @@ main() {
         [[ ! $REPLY =~ ^[Yy]$ ]] && { log "Cancelled by user"; exit 0; }
     fi
     
-    # Run installation scripts in order
+    # Phase 1: System setup
     run_script "01-prerequisites.sh"
     run_script "02-setup-rpm-fusion.sh"
     run_script "03-install-packages.sh"
     
-    # Optional scripts
+    # Phase 2: Configuration deployment (must come before theming)
+    run_script "04-deploy-dotfiles.sh"
+    
+    # Phase 3: System configuration
+    [[ -f "$SCRIPT_DIR/13-setup-user-groups.sh" ]] && run_script "13-setup-user-groups.sh"
+    
+    # Phase 4: Optional features
     [[ -f "$SCRIPT_DIR/05-setup-theming.sh" ]] && run_script "05-setup-theming.sh"
     [[ -f "$SCRIPT_DIR/08-setup-ollama.sh" ]] && run_script "08-setup-ollama.sh"
-    [[ -f "$SCRIPT_DIR/13-setup-user-groups.sh" ]] && run_script "13-setup-user-groups.sh"
+    [[ -f "$SCRIPT_DIR/09-setup-virt-manager.sh" ]] && run_script "09-setup-virt-manager.sh"
     
     log "Installation completed successfully!"
     echo "Next steps:"
