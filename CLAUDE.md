@@ -70,7 +70,7 @@ scripts/theming/test_amdgpu_sensors.sh  # AMD GPU sensor validation
 ```bash
 # Dynamic Theming System
 scripts/theming/wallpaper_manager.sh           # Interactive wallpaper selection
-scripts/theming/wallpaper_manager.sh select    # Fuzzel-based wallpaper picker
+scripts/theming/wallpaper_manager.sh select    # Rofi-based wallpaper picker
 matugen image /path/to/wallpaper.jpg           # Generate Material Design 3 colors
 scripts/theming/dynamic_theme_switcher.sh      # Apply category-based themes
 scripts/theming/restart_cursor_apps.sh         # Restart all themed applications
@@ -585,7 +585,7 @@ hyprctl monitors  # Verify layout
 │
 └── [app-configs]/          # Application configurations
     ├── kitty/              # Terminal emulator
-    ├── fuzzel/             # Application launcher  
+    ├── rofi/               # Application launcher  
     ├── dunst/              # Notification daemon
     ├── gtk-3.0/            # GTK3 theming
     ├── gtk-4.0/            # GTK4/libadwaita theming

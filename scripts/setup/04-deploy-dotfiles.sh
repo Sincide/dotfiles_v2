@@ -244,7 +244,7 @@ get_config_directories() {
         "config/editors/kitty"
         "config/shell/fish"
         "config/ui/dunst"
-        "config/ui/fuzzel"
+        "config/ui/rofi"
         "config/ui/swappy"
         "config/themes/matugen"
         "config/themes/gtk/gtk-3.0"
@@ -301,7 +301,7 @@ DESCRIPTION:
     by offering backup options and conflict resolution.
 
 CONFIGURATIONS DEPLOYED:
-    • hypr, waybar, kitty, fish, dunst, fuzzel, swappy, matugen
+    • hypr, waybar, kitty, fish, dunst, rofi, swappy, matugen
     • GTK configurations (gtk-3.0, gtk-4.0)
     • starship.toml (single file)
     • themes directory (→ ~/.themes)

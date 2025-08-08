@@ -20,7 +20,7 @@ dotfiles/
 ├── docs/
 ├── dunst/
 ├── fish/
-├── fuzzel/
+├── rofi/
 ├── gtk-3.0/
 ├── gtk-4.0/
 ├── hypr/
@@ -42,7 +42,7 @@ dotfiles/
 ├── config/
 │   ├── shell/fish/
 │   ├── editors/nvim+kitty/
-│   ├── ui/waybar+dunst+fuzzel+swappy/
+│   ├── ui/waybar+dunst+rofi+swappy/
 │   ├── themes/matugen+gtk+assets/
 │   └── wm/hypr/
 ├── apps/qbittorrent+dashboard/
@@ -62,7 +62,7 @@ dotfiles/
 | `kitty/` | `config/editors/kitty/` | Terminal with editors |
 | `waybar/` | `config/ui/waybar/` | UI component organization |
 | `dunst/` | `config/ui/dunst/` | Notification UI component |
-| `fuzzel/` | `config/ui/fuzzel/` | Launcher UI component |
+| `rofi/` | `config/ui/rofi/` | Launcher UI component |
 | `swappy/` | `config/ui/swappy/` | Screenshot UI component |
 | `gtk-3.0/` | `config/themes/gtk/gtk-3.0/` | Theme system organization |
 | `gtk-4.0/` | `config/themes/gtk/gtk-4.0/` | Theme system organization |

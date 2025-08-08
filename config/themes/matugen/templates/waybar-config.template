@@ -33,7 +33,7 @@
     "custom/launcher": {
         "format": "💀",
         "tooltip": false,
-        "on-click": "fuzzel",
+        "on-click": "bash -lc 'test -f ~/.config/rofi/config.rasi && rofi -show drun -theme ~/.config/rofi/config.rasi || rofi -show drun'",
         "on-click-right": "hyprctl dispatch togglespecialworkspace"
     },
 

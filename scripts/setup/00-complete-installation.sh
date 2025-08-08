@@ -344,7 +344,7 @@ verify_installation() {
         "hyprland"
         "waybar"
         "kitty"
-        "fuzzel"
+        "rofi"
         "matugen"
     )
     

@@ -52,7 +52,7 @@ configs=(
     "kitty"
     "fish"
     "matugen"
-    "fuzzel"
+    "rofi"
     "dunst"
 )
 

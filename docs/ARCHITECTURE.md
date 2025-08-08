@@ -1,16 +1,16 @@
 # 🌌 Evil Space Dotfiles - System Architecture
 
-**Complete technical overview of the fuzzel-based dynamic theming system**
+**Complete technical overview of the launcher-based dynamic theming system**
 
 ## 🏗️ Architecture Overview
 
-The Evil Space dotfiles implement a sophisticated dynamic theming system built around fuzzel launcher and Material Design 3 color generation. The system automatically adapts the entire desktop environment based on wallpaper selection, providing a cohesive and beautiful user experience.
+The Evil Space dotfiles implement a sophisticated dynamic theming system built around the rofi launcher and Material Design 3 color generation. The system automatically adapts the entire desktop environment based on wallpaper selection, providing a cohesive and beautiful user experience.
 
 ## 🚀 Core Components
 
-### Application Launcher - Fuzzel
-- **Primary Launcher**: `Super + D` → Fuzzel application launcher
-- **Fast & Lightweight**: Native Wayland application launcher
+### Application Launcher - Rofi
+- **Primary Launcher**: `Super + D` → Rofi application launcher
+- **Wayland Native**: Using rofi-wayland build
 - **Dynamic Theming**: Colors automatically match current theme
 - **Fuzzy Search**: Intelligent application matching
 
@@ -59,7 +59,7 @@ Templates automatically generate themed configurations:
 - **Dunst**: `~/.config/dunst/dunstrc`
 - **Fish Shell**: `~/.config/fish/theme-dynamic.fish`
 - **Starship**: `~/.config/starship/starship-dynamic.toml`
-- **Fuzzel**: `~/.config/fuzzel/fuzzel.ini`
+- **Rofi**: `~/.config/rofi/config.rasi`
 - **Hyprland**: `~/.config/hypr/conf/colors.conf`
 
 ### 5. Application Refresh
@@ -118,7 +118,7 @@ Automatic application reload without restart:
 | **Waybar** | Status Bars | `~/.config/waybar/` |
 | **Kitty** | Terminal | `~/.config/kitty/` |
 | **Fish** | Shell | `~/.config/fish/` |
-| **Fuzzel** | App Launcher | `~/.config/fuzzel/` |
+| **Rofi** | App Launcher | `~/.config/rofi/` |
 | **Dunst** | Notifications | `~/.config/dunst/` |
 | **Nemo** | File Manager | GTK-themed |
 

@@ -79,7 +79,7 @@ dotfiles/
 │   ├── ui/                    # User interface components
 │   │   ├── waybar/            # Status bar configuration
 │   │   ├── dunst/             # Notification daemon
-│   │   ├── fuzzel/            # Application launcher
+│   │   ├── rofi/              # Application launcher
 │   │   └── swappy/            # Screenshot editor
 │   ├── themes/                # Theming system
 │   │   ├── matugen/           # Material Design 3 color generation
@@ -127,7 +127,7 @@ dotfiles/
 ### 🎨 **UI Configuration** (`config/ui/`)
 - **waybar/** - Top and bottom status bars with GPU monitoring
 - **dunst/** - Notification styling and behavior
-- **fuzzel/** - Application launcher theming
+- **rofi/** - Application launcher theming
 - **swappy/** - Screenshot annotation tool
 
 ### 🌈 **Theme System** (`config/themes/`)
@@ -248,7 +248,7 @@ If you're upgrading from the old structure, the installer will:
 ### Key Components
 - **Hyprland** - Wayland compositor
 - **Waybar** - Status bars with monitoring
-- **Fuzzel** - Application launcher
+- **Rofi** - Application launcher
 - **Kitty** - GPU-accelerated terminal
 - **Fish Shell** - Smart command line
 - **Matugen** - Material Design 3 colors
@@ -292,7 +292,7 @@ If you're upgrading from the old structure, the installer will:
 
 ### Keyboard Shortcuts
 - `Super + Return` - Open terminal (Kitty)
-- `Super + D` - Application launcher (Fuzzel)
+- `Super + D` - Application launcher (Rofi)
 - `Super + W` - Wallpaper manager
 - `Super + Q` - Close window
 - `Super + F` - Toggle fullscreen

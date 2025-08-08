@@ -133,7 +133,7 @@ TERTIARY=$(grep "tertiary " "$COLORS_FILE" | sed 's/.*#\([^;]*\);.*/\1/')
 - **Kitty**: Terminal colors and themes
 - **Starship**: Terminal prompt colors and styling
 - **Dunst**: Notification appearance
-- **Fuzzel**: Application launcher styling
+- **Rofi**: Application launcher styling
 
 ### ✅ **GTK Applications** (via nwg-look)
 - **File Managers**: Nemo, Nautilus, Thunar

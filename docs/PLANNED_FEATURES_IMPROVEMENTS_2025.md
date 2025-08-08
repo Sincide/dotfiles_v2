@@ -16,7 +16,7 @@
 - **Wallpaper Management**: Categorized wallpapers with automatic theme mapping
 - **Hyprland Configuration**: Modular config with animations, decorations, keybinds
 - **Multi-Application Theming**: GTK 3/4, Qt, terminal, notifications, launchers
-- **Application Launcher**: Fuzzel with dynamic theming
+- **Application Launcher**: Rofi with dynamic theming
 - **Notification System**: Dunst with Material You theming
 
 ### 🔄 **Currently Functional but Needs Enhancement**

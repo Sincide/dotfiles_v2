@@ -182,20 +182,20 @@ list_wallpapers() {
 
 # Function to select wallpaper interactively
 select_wallpaper() {
-    # Check for fuzzel first (preferred for Wayland), then fallback to fzf
-    if command -v fuzzel >/dev/null 2>&1; then
-        # First, let user select category using fuzzel
+    # Check for rofi (preferred), then fzf
+    if command -v rofi >/dev/null 2>&1; then
+        # First, let user select category using rofi
         local categories=$(find "$WALLPAPER_DIR" -mindepth 1 -type d -printf "%f\n" | sort)
-        local category=$(echo "$categories" | fuzzel --dmenu --prompt="Select category: ")
+        local category=$(echo "$categories" | rofi -dmenu -p "Select category:")
         
         if [[ -z "$category" ]]; then
             echo "❌ No category selected"
             return 1
         fi
         
-        # Then, let user select wallpaper from category using fuzzel
+        # Then, let user select wallpaper from category using rofi
         local wallpapers=$(find "$WALLPAPER_DIR/$category" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -printf "%f\n")
-        local wallpaper=$(echo "$wallpapers" | fuzzel --dmenu --prompt="Select wallpaper from $category: ")
+        local wallpaper=$(echo "$wallpapers" | rofi -dmenu -p "Select wallpaper from $category:")
         
         if [[ -n "$wallpaper" ]]; then
             apply_wallpaper "$WALLPAPER_DIR/$category/$wallpaper"
@@ -204,8 +204,8 @@ select_wallpaper() {
         fi
         
     elif command -v fzf >/dev/null 2>&1; then
-        # Fallback to fzf if fuzzel not available
-        echo "🔄 Using fzf fallback (fuzzel not found)"
+        # Fallback to fzf if rofi not available
+        echo "🔄 Using fzf fallback (rofi not found)"
         local selected_wallpaper
         selected_wallpaper=$(find "$WALLPAPER_DIR" -type f \( -name "*.jpg" -o -name "*.jpeg" -o -name "*.png" -o -name "*.webp" \) | sort | fzf --preview 'echo "Preview: {}" && file {}' --height 40% --border --prompt "Select wallpaper: ")
         
@@ -216,7 +216,7 @@ select_wallpaper() {
         fi
         
     else
-        echo "❌ Neither fuzzel nor fzf found. Please install one for interactive wallpaper selection"
+        echo "❌ Neither rofi nor fzf found. Please install one for interactive wallpaper selection"
         echo "Available wallpapers:"
         list_wallpapers
         return 1
@@ -249,7 +249,7 @@ case "${1:-}" in
             echo ""
             echo "Commands:"
             echo "  list     - List all available wallpapers"
-            echo "  select   - Interactively select a wallpaper (requires fzf)"
+            echo "  select   - Interactively select a wallpaper (uses rofi or fzf)"
             echo "  restore  - Restore the last used wallpaper"
             echo "  verify   - Verify GTK configuration files exist"
             echo ""

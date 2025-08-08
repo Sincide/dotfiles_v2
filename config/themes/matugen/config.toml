@@ -25,9 +25,9 @@ output_path = "/home/martin/.config/waybar/style.css"
 input_path = "~/dotfiles/config/themes/matugen/templates/waybar-config.template"
 output_path = "~/dotfiles/config/ui/waybar/config"
 
-[templates.fuzzel]
-input_path = "~/dotfiles/config/themes/matugen/templates/fuzzel.template"
-output_path = "~/dotfiles/config/ui/fuzzel/fuzzel.ini"
+[templates.rofi]
+input_path = "~/dotfiles/config/themes/matugen/templates/rofi.template"
+output_path = "~/dotfiles/config/ui/rofi/config.rasi"
 
 [templates.dunst]
 input_path = "~/dotfiles/config/themes/matugen/templates/dunst.template"
@@ -93,4 +93,8 @@ output_path = "~/.config/fabric/void-theme.py"
 [templates.niri]
 input_path = "~/dotfiles/config/themes/matugen/templates/niri.template"
 output_path = "~/dotfiles/config/wm/niri/config.kdl"
+
+[templates.hyprlock]
+input_path = "~/dotfiles/config/themes/matugen/templates/hyprlock.template"
+output_path = "~/dotfiles/config/wm/hypr/hyprlock.conf"
 

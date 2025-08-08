@@ -58,7 +58,7 @@ fi
 # Package categories
 ESSENTIAL_PACKAGES=(
     # Core system
-    hyprland waybar kitty fuzzel dunst
+    hyprland waybar kitty rofi dunst
     # Fonts and media
     google-noto-fonts-common google-noto-emoji-fonts
     # Tools

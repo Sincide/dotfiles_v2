@@ -307,7 +307,7 @@ matugen image ~/assets/wallpapers/abstract/abstract1.jpg
 - GTK apps ↔ Hyprland colors
 - GTK apps ↔ Kitty terminal colors
 - GTK apps ↔ Dunst notification colors
-- GTK apps ↔ Fuzzel launcher colors
+ - GTK apps ↔ Rofi launcher colors
 
 ### **Step 6.3: Performance and Stability Testing**
 - **Theme switching speed**: Should be fast

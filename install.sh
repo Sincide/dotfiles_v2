@@ -71,7 +71,7 @@ show_structure() {
     echo -e "${CYAN}├── config/${NC}            # All configuration files organized by purpose"
     echo -e "${CYAN}│   ├── shell/${NC}         # Shell configurations (fish)"
     echo -e "${CYAN}│   ├── editors/${NC}       # Editors (nvim, kitty)"
-    echo -e "${CYAN}│   ├── ui/${NC}            # UI components (waybar, dunst, fuzzel)"
+    echo -e "${CYAN}│   ├── ui/${NC}            # UI components (waybar, dunst, rofi)"
     echo -e "${CYAN}│   ├── themes/${NC}        # Theming system (matugen, GTK)"
     echo -e "${CYAN}│   └── wm/${NC}            # Window manager (hyprland)"
     echo -e "${CYAN}├── apps/${NC}              # Application-specific configs"
@@ -215,7 +215,7 @@ show_documentation() {
     echo -e "${CYAN}Configuration Structure:${NC}"
     echo -e "• config/shell/fish/ - Shell configuration"
     echo -e "• config/editors/ - Neovim and Kitty setup"
-    echo -e "• config/ui/ - Waybar, Dunst, Fuzzel configs"
+    echo -e "• config/ui/ - Waybar, Dunst, Rofi configs"
     echo -e "• config/themes/ - Matugen and GTK theming"
     echo -e "• config/wm/hypr/ - Hyprland window manager"
     echo

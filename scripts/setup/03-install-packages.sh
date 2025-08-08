@@ -203,12 +203,14 @@ get_essential_packages() {
         "hyprland"
         "waybar"
         "dunst"
-        "fuzzel"
+        "rofi-wayland"
         "grim"
         "slurp"
         "swappy"
         "wl-clipboard"
-        "polkit-gnome"
+        "hyprpolkitagent"
+        "hypridle"
+        "hyprlock"
         
         # Fonts
         "ttf-jetbrains-mono-nerd"
