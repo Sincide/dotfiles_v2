@@ -26,8 +26,8 @@ function format_bytes
     end
 end
 
-# Check if qbittorrent-nox is running
-if not systemctl --user is-active --quiet qbittorrent-nox.service
+# Check if qbittorrent-nox is running (process or service)
+if not pgrep -f qbittorrent-nox >/dev/null 2>&1
     echo "⚠️ qBT: OFF"
     exit 0
 end

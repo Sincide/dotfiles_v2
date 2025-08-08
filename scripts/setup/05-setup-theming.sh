@@ -175,10 +175,10 @@ install_additional_themes() {
     
     log_section "Installing Additional Themes"
     
-    # High-quality themes to install
+    # Essential themes only (matugen handles dynamic theming)
     local additional_themes=(
-        "orchis-theme"
-        "tela-circle-icon-theme-all"
+        "papirus-icon-theme"
+        "bibata-cursor-theme"
     )
     
     if [[ "$DRY_RUN" == "true" ]]; then
@@ -374,16 +374,17 @@ OPTIONS:
 DESCRIPTION:
     This script sets up the complete dynamic theming system including:
     - Theming directories and wallpaper collection
-    - Additional high-quality themes (Orchis, etc.)
+    - Essential themes (Papirus icons, Bibata cursors)
     - Theme restart utilities
     - GTK theme integration
     - Testing of the dynamic theme system
 
 FEATURES:
-    • Automatic theme switching based on wallpapers
-    • High-quality icon and GTK themes
+    • Dynamic Material Design 3 theming via matugen
+    • Automatic color generation from wallpapers
+    • Essential icon and cursor themes only
     • Theme restart utilities for seamless updates
-    • Integration with matugen color generation
+    • Minimal theme footprint (no bloated theme collections)
 
 EXAMPLES:
     $SCRIPT_NAME                    # Full theming setup

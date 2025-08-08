@@ -120,6 +120,5 @@ end
 function fish_right_prompt
 end
 
-alias claude="/home/martin/.npm-global/bin/claude"
 set -gx PATH $HOME/.local/bin $PATH
 fish_add_path $HOME/.local/bin

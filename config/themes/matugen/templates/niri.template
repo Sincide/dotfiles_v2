@@ -267,10 +267,12 @@ spawn-at-startup "bash" "-c" "waybar -c ~/.config/waybar/config-bottom -s ~/.con
 spawn-at-startup "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh restore"
 spawn-at-startup "swww-daemon"
 spawn-at-startup "dunst"
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "hyprpolkitagent"
 spawn-at-startup "bash" "-c" "cliphist wipe"
 spawn-at-startup "bash" "-c" "wl-paste --type text --watch cliphist store"
 spawn-at-startup "bash" "-c" "wl-paste --type image --watch cliphist store"
+spawn-at-startup "hypridle" "-c" "~/dotfiles/config/wm/niri/hypridle.conf"
+spawn-at-startup "bash" "-c" "~/dotfiles/config/wm/hypr/scripts/start-corectrl.sh"
 spawn-at-startup "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh restore"
 
 // Uncomment this line to ask the clients to omit their client-side decorations if possible.

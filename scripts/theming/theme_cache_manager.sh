@@ -12,25 +12,16 @@ USER_ICONS_DIR="$HOME/.icons"
 mkdir -p "$THEMES_CACHE_DIR"/{gtk,icons,cursors}
 mkdir -p "$USER_THEMES_DIR" "$USER_ICONS_DIR"
 
-# Theme definitions with download information
+# Theme definitions with download information (minimal set - dynamic theming via matugen is primary)
 declare -A THEME_DOWNLOADS=(
-    # GTK Themes
-    ["Nordic"]="aur|nordic-theme|gtk"
-    ["Orchis-Green-Dark"]="aur|orchis-theme|gtk"
-    ["Ultimate-Dark"]="aur|arc-gtk-theme|gtk"
-    ["Graphite-Dark"]="aur|arc-gtk-theme|gtk"
-    ["Yaru-Colors"]="aur|yaru-colors-git|gtk"
+    # Essential GTK Themes (keep only what you actually use)
+    ["Graphite-Dark"]="aur|graphite-gtk-theme|gtk"
     
-    # Icon Themes
-    ["Papirus-Dark"]="aur|papirus-icon-theme|icons"
+    # Essential Icon Themes
     ["Papirus"]="aur|papirus-icon-theme|icons"
-    ["Tela-circle-green"]="aur|tela-circle-icon-theme-green|icons"
     
-    # Cursor Themes
-    ["Bibata-Modern-Ice"]="aur|bibata-cursor-theme|cursors"
-    ["Bibata-Modern-Amber"]="aur|bibata-cursor-theme|cursors"
+    # Essential Cursor Themes
     ["Bibata-Modern-Classic"]="aur|bibata-cursor-theme|cursors"
-    ["Capitaine-Cursors"]="aur|capitaine-cursors|cursors"
 )
 
 # Function to check if theme is already installed

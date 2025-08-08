@@ -42,10 +42,6 @@ output_path = "~/dotfiles/config/editors/kitty/theme-dynamic.conf"
 input_path = "~/dotfiles/config/themes/matugen/templates/adw-gtk.template"
 output_path = "~/dotfiles/config/themes/gtk/gtk-3.0/gtk.css"
 
-# AGS theming template
-[templates.ags]
-input_path = "~/.config/matugen/templates/ags.template"
-output_path = "~/.config/ags/style.scss"
 
 # Bottom Waybar templates
 [templates.waybar-bottom-config]
@@ -70,25 +66,12 @@ output_path = "~/dotfiles/config/ui/waybar/style-left.css"
 input_path = "~/dotfiles/config/themes/matugen/templates/quickshell.template"
 output_path = "~/.local/state/quickshell/user/generated/colors.json"
 
-# Fish shell theming
-[templates.fish-colors]
-input_path = "~/dotfiles/config/themes/matugen/templates/fish-colors.template"
-output_path = "~/dotfiles/config/shell/fish/theme-dynamic.fish"
-
-# Fish right prompt theming
-[templates.fish-right-prompt]
-input_path = "~/dotfiles/config/themes/matugen/templates/fish-right-prompt.template"
-output_path = "~/dotfiles/config/shell/fish/functions/fish_right_prompt.fish"
 
 # Starship removed - using native fish prompt
 # [templates.starship-dynamic]
 # input_path = "~/dotfiles/matugen/templates/starship.template"
 # output_path = "~/dotfiles/starship/starship-dynamic.toml"
 
-# Fabric Void Launcher theming
-[templates.fabric-void-launcher]
-input_path = "~/.config/matugen/templates/fabric-void-launcher.template"
-output_path = "~/.config/fabric/void-theme.py"
 
 [templates.niri]
 input_path = "~/dotfiles/config/themes/matugen/templates/niri.template"
