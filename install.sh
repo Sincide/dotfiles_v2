@@ -286,12 +286,89 @@ run_phase() {
     else
         # Show enhanced progress for package-installing scripts
         case "$script" in
-            "08-setup-ollama.sh"|"09-setup-virt-manager.sh")
+            "09-setup-virt-manager.sh"|"19-setup-dashboard.sh")
                 printf "${BLUE}[$(date '+%H:%M:%S')] 🔄 Running: %s...${NC}\n" "$description"
                 printf "${YELLOW}💡 Installing additional packages for this component...${NC}\n"
                 "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1 &
                 local script_pid=$!
-                show_spinner $script_pid "Installing $description packages"
+                
+                # Enhanced spinner with progress tracking for package-installing scripts
+                local elapsed=0
+                local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+                local i=0
+                local current_pkg=""
+                local current_count=0
+                local total_count=0
+                local current_category=""
+                
+                while kill -0 $script_pid 2>/dev/null; do
+                    elapsed=$((SECONDS - start_time))
+                    local minutes=$((elapsed / 60))
+                    local seconds=$((elapsed % 60))
+                    
+                    # Try to read latest progress from log file
+                    if [[ -f "$LOG_FILE" ]]; then
+                        local latest_progress
+                        latest_progress=$(grep "PROGRESS:" "$LOG_FILE" | tail -1 2>/dev/null || echo "")
+                        
+                        if [[ -n "$latest_progress" ]]; then
+                            # Parse: PROGRESS:count:total:package:category
+                            IFS=':' read -r _ current_count total_count current_pkg current_category <<< "$latest_progress"
+                        fi
+                    fi
+                    
+                    # Display enhanced progress information
+                    printf "\r${BLUE}[$(date '+%H:%M:%S')] 🔄 Installing $description packages... ${spinner[i]} [${minutes}m ${seconds}s elapsed]${NC}"
+                    if [[ -n "$current_pkg" && $current_count -gt 0 ]]; then
+                        printf "\n${YELLOW}           📥 Package ${current_count}/${total_count}: ${current_pkg}${NC}"
+                        printf "\033[1A"
+                    fi
+                    
+                    i=$(((i + 1) % ${#spinner[@]}))
+                    sleep 1
+                done
+                printf "\r\033[K"
+                if [[ -n "$current_pkg" ]]; then
+                    printf "\033[1B\033[K"
+                    printf "\033[1A"
+                fi
+                
+                wait $script_pid
+                local exit_code=$?
+                ;;
+            "08-setup-ollama.sh")
+                printf "${BLUE}[$(date '+%H:%M:%S')] 🔄 Running: %s...${NC}\n" "$description"
+                printf "${YELLOW}💡 Installing Ollama AI platform and downloading models...${NC}\n"
+                printf "${YELLOW}   This can take 15-45 minutes for AI model downloads (1-7GB each)${NC}\n"
+                printf "${YELLOW}   The script will show progress - please be patient during downloads!${NC}\n"
+                "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1 &
+                local script_pid=$!
+                
+                # Enhanced spinner for Ollama with longer timeout awareness
+                local elapsed=0
+                local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+                local i=0
+                
+                while kill -0 $script_pid 2>/dev/null; do
+                    elapsed=$((SECONDS - start_time))
+                    local minutes=$((elapsed / 60))
+                    local seconds=$((elapsed % 60))
+                    
+                    printf "\r${BLUE}[$(date '+%H:%M:%S')] 🤖 Installing $description... ${spinner[i]} [${minutes}m ${seconds}s elapsed]${NC}"
+                    if [[ $minutes -gt 5 ]]; then
+                        printf "\n${YELLOW}           📥 Still working... AI models are large downloads (be patient!)${NC}"
+                        printf "\033[1A"
+                    fi
+                    
+                    i=$(((i + 1) % ${#spinner[@]}))
+                    sleep 2  # Slower updates for long-running operations
+                done
+                printf "\r\033[K"
+                if [[ $minutes -gt 5 ]]; then
+                    printf "\033[1B\033[K"
+                    printf "\033[1A"
+                fi
+                
                 wait $script_pid
                 local exit_code=$?
                 ;;

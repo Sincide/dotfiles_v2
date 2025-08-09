@@ -233,9 +233,16 @@ install_virt_packages() {
     
     log_info "Installing virtualization packages..."
     local failed_packages=()
+    local installed_count=0
+    local total_packages=${#VIRT_PACKAGES[@]}
     
     for package in "${VIRT_PACKAGES[@]}"; do
-        log_info "Installing: $package"
+        ((installed_count++))
+        
+        # Output progress information for parsing (same format as main script)
+        echo "PROGRESS:$installed_count:$total_packages:$package:Virtualization"
+        
+        log_info "Installing: $package ($installed_count/$total_packages)"
         
         if yay -Q "$package" &>/dev/null; then
             log_success "$package is already installed"

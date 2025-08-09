@@ -149,9 +149,38 @@ install_ollama() {
     fi
     
     log_info "Installing Ollama via official installer..."
+    echo -e "${YELLOW}⏳ This may take a few minutes to download and install...${NC}"
     
-    # Download and install Ollama
-    if curl -fsSL https://ollama.com/install.sh | sh; then
+    # Download and install Ollama with progress indication
+    echo -e "${BLUE}💡 Downloading Ollama installer and installing...${NC}"
+    
+    # Run installation in background to show progress
+    (curl -fsSL https://ollama.com/install.sh | sh) &
+    local install_pid=$!
+    
+    # Show progress while installation is running
+    local elapsed=0
+    local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local i=0
+    
+    while kill -0 $install_pid 2>/dev/null; do
+        elapsed=$((elapsed + 1))
+        local minutes=$((elapsed / 60))
+        local seconds=$((elapsed % 60))
+        
+        printf "\r${BLUE}[$(date '+%H:%M:%S')] 📦 Installing Ollama... ${spinner[i]} [${minutes}m ${seconds}s elapsed]${NC}"
+        
+        i=$(((i + 1) % ${#spinner[@]}))
+        sleep 1
+    done
+    
+    # Wait for installation to complete and get exit code
+    wait $install_pid
+    local exit_code=$?
+    
+    printf "\r\033[K"  # Clear the progress line
+    
+    if [[ $exit_code -eq 0 ]]; then
         log_success "Ollama installed successfully"
         
         # Verify installation
@@ -517,13 +546,60 @@ install_ai_models() {
             continue
         fi
         
-        # Install model with progress
-        echo "This may take several minutes depending on model size..."
-        if timeout 1800 ollama pull "$model"; then
-            log_success "Model installed: $model"
+        # Install model with progress tracking
+        echo -e "${YELLOW}⏳ This may take 5-30 minutes depending on model size (${AVAILABLE_MODELS[$model]})${NC}"
+        echo -e "${BLUE}💡 Progress: The download is running in background - please be patient!${NC}"
+        echo -e "${BLUE}   If it seems stuck, it's likely still downloading. Check network usage.${NC}"
+        
+        # Start ollama pull in background to capture output
+        local temp_log="/tmp/ollama_pull_$$.log"
+        touch "$temp_log"
+        
+        # Run ollama pull with timeout and output redirection
+        (timeout 1800 ollama pull "$model" 2>&1 | tee "$temp_log") &
+        local pull_pid=$!
+        
+        # Show progress while download is running
+        local elapsed=0
+        local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+        local i=0
+        local last_size=""
+        
+        while kill -0 $pull_pid 2>/dev/null; do
+            elapsed=$((elapsed + 1))
+            local minutes=$((elapsed / 60))
+            local seconds=$((elapsed % 60))
+            
+            # Try to extract download progress from log if available
+            local progress_info=""
+            if [[ -f "$temp_log" ]]; then
+                # Look for download progress indicators
+                local latest_line=$(tail -1 "$temp_log" 2>/dev/null || echo "")
+                if [[ "$latest_line" =~ pulling|downloaded|total ]]; then
+                    progress_info=" - $latest_line"
+                fi
+            fi
+            
+            printf "\r${BLUE}[$(date '+%H:%M:%S')] 📥 Downloading $model... ${spinner[i]} [${minutes}m ${seconds}s elapsed]${NC}$progress_info"
+            
+            i=$(((i + 1) % ${#spinner[@]}))
+            sleep 1
+        done
+        
+        # Wait for process to complete and get exit code
+        wait $pull_pid
+        local exit_code=$?
+        
+        printf "\r\033[K"  # Clear the progress line
+        
+        # Clean up temp log
+        rm -f "$temp_log"
+        
+        if [[ $exit_code -eq 0 ]]; then
+            log_success "Model installed: $model (took ${minutes}m ${seconds}s)"
             installed_count=$((installed_count + 1))
         else
-            log_error "Failed to install model: $model"
+            log_error "Failed to install model: $model (after ${minutes}m ${seconds}s)"
             failed_models+=("$model")
         fi
         echo

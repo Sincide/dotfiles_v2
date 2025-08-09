@@ -111,10 +111,11 @@ install_dependencies() {
     fi
     
     # Install python-psutil (required for full monitoring)
+    echo "PROGRESS:1:2:python-psutil:Dashboard"
     if pacman -Qi python-psutil >/dev/null 2>&1; then
-        log_success "python-psutil already installed"
+        log_success "python-psutil already installed (1/2)"
     else
-        log_info "Installing python-psutil..."
+        log_info "Installing python-psutil... (1/2)"
         if sudo pacman -S --needed --noconfirm python-psutil; then
             log_success "python-psutil installed"
         else
@@ -124,10 +125,11 @@ install_dependencies() {
     fi
     
     # Install rocm-smi-lib (optional for GPU monitoring)
+    echo "PROGRESS:2:2:rocm-smi-lib:Dashboard"
     if pacman -Qi rocm-smi-lib >/dev/null 2>&1; then
-        log_success "rocm-smi-lib already installed"
+        log_success "rocm-smi-lib already installed (2/2)"
     else
-        log_info "Installing rocm-smi-lib for GPU monitoring..."
+        log_info "Installing rocm-smi-lib for GPU monitoring... (2/2)"
         if sudo pacman -S --needed --noconfirm rocm-smi-lib; then
             log_success "rocm-smi-lib installed"
         else
