@@ -472,24 +472,24 @@ Examples:
             return 1
     
     try:
-        # Initialize advanced features
+        # Check if we need TUI mode (handle outside async context)
+        if not (args.cli or args.analyze or args.packages):
+            if ADVANCED_DEPS_AVAILABLE:
+                # Initialize and then launch TUI outside async
+                await installer.initialize()
+                return "launch_tui"  # Special return value
+            else:
+                print("❌ TUI mode not available without advanced dependencies")
+                return 1
+        
+        # Initialize advanced features for CLI modes
         if not await installer.initialize():
             print("❌ Failed to initialize advanced features")
             return 1
         
-        # Determine mode and run
-        if args.cli or args.analyze or args.packages:
-            success = await installer.run_cli_mode(args)
-            return 0 if success else 1
-        else:
-            # Default to TUI mode
-            if ADVANCED_DEPS_AVAILABLE:
-                installer.console.print("🎨 [bold cyan]Launching advanced TUI interface...[/bold cyan]")
-                run_tui()
-                return 0
-            else:
-                print("❌ TUI mode not available without advanced dependencies")
-                return 1
+        # Run CLI modes
+        success = await installer.run_cli_mode(args)
+        return 0 if success else 1
                 
     except KeyboardInterrupt:
         print("\n🛑 Installation cancelled by user")
@@ -523,4 +523,13 @@ if __name__ == "__main__":
 [/bold cyan]
 """)
     
-    sys.exit(asyncio.run(main()))
+    result = asyncio.run(main())
+    
+    # Handle TUI launch outside async context
+    if result == "launch_tui":
+        console = Console()
+        console.print("🎨 [bold cyan]Launching advanced TUI interface...[/bold cyan]")
+        run_tui()
+        sys.exit(0)
+    else:
+        sys.exit(result)
