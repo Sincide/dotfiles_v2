@@ -12,6 +12,7 @@ USER_NAME="${USER_NAME:-$USER}"
 HOST_PROFILE="${HOST_PROFILE:-main}"
 NIX_DIR="$HOME/dotfiles/nix"
 ETC_NIXOS="/etc/nixos"
+DOTFILES_DIR="$HOME/dotfiles"
 
 echo "== Evil Space NixOS bootstrap =="
 echo "User: $USER_NAME | Host profile: $HOST_PROFILE"
@@ -51,6 +52,18 @@ fi
 
 echo "-- Using hardware-configuration at: $TARGET_HW"
 sed -n '1,80p' "$TARGET_HW" | sed 's/^/   | /' || true
+
+# Ensure the hardware file is part of the flake source (must be tracked by git)
+REL_PATH="nix/hosts/$HOST_PROFILE/hardware-configuration.nix"
+if command -v git >/dev/null 2>&1 && git -C "$DOTFILES_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "-- Adding $REL_PATH to git so flake can include it"
+  git -C "$DOTFILES_DIR" add -f "$REL_PATH" || true
+  if [[ "${AUTO_COMMIT_HARDWARE:-1}" == "1" ]]; then
+    git -C "$DOTFILES_DIR" commit -m "nixos($HOST_PROFILE): add hardware-configuration.nix (bootstrap)" --no-verify >/dev/null 2>&1 || true
+  fi
+else
+  echo "WARN: Not a git repo; flake may not include $REL_PATH if the source filter excludes it"
+fi
 
 echo "-- Switch system using repo flake"
 sudo nixos-rebuild switch --flake "$NIX_DIR#${HOST_PROFILE}"
