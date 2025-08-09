@@ -73,17 +73,15 @@ readonly -A PACKAGES=(
 # --- Functions ---
 install_packages() {
     local packages_to_install="$1"
-    local package_manager="$2"
 
     if [[ -z "$packages_to_install" ]]; then
         return
     fi
 
-    log "INFO" "Installing packages with ${package_manager}..."
-    # shellcheck disable=SC2086
-    if ! ${package_manager} -S --noconfirm --needed ${packages_to_install};
+    log "INFO" "Installing packages with yay..."
+    if ! yay -S --noconfirm --needed ${packages_to_install};
     then
-        log "ERROR" "Failed to install packages with ${package_manager}."
+        log "ERROR" "Failed to install packages with yay."
         return 1
     fi
 }
@@ -109,15 +107,7 @@ main() {
         packages_to_install+="${PACKAGES["dev"]}"
     fi
 
-    install_packages "${packages_to_install}" "sudo pacman"
-
-    # Install AUR packages
-    local aur_packages_to_install=""
-    aur_packages_to_install+="${PACKAGES["aur_helper"]}"
-
-    if [[ -n "${aur_packages_to_install}" ]]; then
-        install_packages "${aur_packages_to_install}" "yay"
-    fi
+    install_packages "${packages_to_install}"
 
     log "SUCCESS" "Package installation completed successfully."
 }
