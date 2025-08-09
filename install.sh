@@ -151,14 +151,18 @@ OPTIONS:
     -m, --minimal     Install only essential components
     -y, --yes         Auto-confirm all prompts
     -d, --dry-run     Preview installation without changes
-    -v, --verbose     Show detailed output
+    -v, --verbose     Show detailed output (interactive prompts visible)
     -h, --help        Show this help message
 
 EXAMPLES:
-    ./install.sh                    # Interactive full installation
-    ./install.sh --yes              # Automated full installation
-    ./install.sh --minimal --yes    # Automated minimal installation
+    ./install.sh                    # Automated full installation (--yes implied)
+    ./install.sh --verbose          # Interactive installation with visible prompts
+    ./install.sh --minimal          # Automated minimal installation
     ./install.sh --dry-run          # Preview what will be installed
+
+NOTE:
+    By default, --yes is automatically enabled in non-verbose mode to prevent
+    hanging on hidden confirmation prompts. Use --verbose for interactive mode.
 
 EOF
 }
@@ -264,9 +268,11 @@ run_phase() {
         return 0
     fi
     
-    # Build script arguments
+    # Build script arguments - always pass --yes in non-verbose mode
     local script_args=()
-    [[ "$YES_TO_ALL" == "true" ]] && script_args+=("--yes")
+    if [[ "$YES_TO_ALL" == "true" ]] || [[ "$VERBOSE" == "false" ]]; then
+        script_args+=("--yes")
+    fi
     [[ "$MINIMAL" == "true" ]] && script_args+=("--minimal")
     
     # Execute with progress tracking
@@ -347,7 +353,10 @@ run_installation() {
     # Phase 2: Package installation (with enhanced progress tracking)
     show_progress 2 $total_phases "Package Installation"
     local package_args=()
-    [[ "$YES_TO_ALL" == "true" ]] && package_args+=("--yes")
+    # Always pass --yes for package installation to avoid hanging on prompts
+    if [[ "$YES_TO_ALL" == "true" ]] || [[ "$VERBOSE" == "false" ]]; then
+        package_args+=("--yes")
+    fi
     if [[ "$MINIMAL" == "true" ]]; then
         package_args+=("--no-gaming" "--no-optional" "--no-multimedia")
     fi
