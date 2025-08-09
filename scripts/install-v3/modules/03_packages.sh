@@ -18,8 +18,8 @@ core_pkgs=(
 # Development
 dev_pkgs=(python nodejs npm rust go gcc clang cmake make ninja meson git-lfs github-cli lazygit neovim)
 
-# Theming
-theme_pkgs=(matugen imagemagick swww papirus-icon-theme bibata-cursor-theme fontconfig)
+# Theming (repo packages only; AUR handled below)
+theme_pkgs=(imagemagick swww papirus-icon-theme bibata-cursor-theme fontconfig)
 
 # Multimedia (optional)
 media_pkgs=(mpv ffmpeg gstreamer gst-plugins-base gst-plugins-good webp-pixbuf-loader yt-dlp vlc)
@@ -35,6 +35,8 @@ pac_update || true
 install_pkgs "${core_pkgs[@]}"
 install_pkgs "${dev_pkgs[@]}"
 install_pkgs "${theme_pkgs[@]}"
+# AUR theming tools
+yay_install matugen-bin || yay_install matugen || true
 
 if ! $MINIMAL; then
   install_pkgs "${media_pkgs[@]}"
