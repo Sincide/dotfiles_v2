@@ -70,6 +70,8 @@ Errors discovered and fixes
     - VM profile: GRUB (BIOS) in `nix/hosts/vm/default.nix`
     - Main profile: `systemd-boot` + `canTouchEfiVariables` in `nix/hosts/main/default.nix`
   - Missing `system.stateVersion`: added `system.stateVersion = "25.05";` in `nix/modules/base.nix`
+  - Root filesystem assertion: ensure hardware config import is present for host
+    - Main profile now imports `/etc/nixos/hardware-configuration.nix` directly so root FS is specified
 
 - Home Manager option `home.stateVersion` missing
   - Symptom: error referencing `home-manager.users.<name>.home.stateVersion` during evaluation
