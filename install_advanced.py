@@ -397,6 +397,7 @@ Examples:
     parser.add_argument('--no-rollback', action='store_true', help='Disable automatic rollback')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
     parser.add_argument('--yes', '-y', action='store_true', help='Auto-confirm all prompts')
+    parser.add_argument('--deps-installing', action='store_true', help=argparse.SUPPRESS)  # Hidden flag
     
     args = parser.parse_args()
     
@@ -414,23 +415,52 @@ Examples:
         'enable_rollback': not args.no_rollback,
     })
     
-    # Handle missing dependencies automatically
-    if not ADVANCED_DEPS_AVAILABLE:
+    # Handle missing dependencies automatically (but avoid infinite loops)
+    if not ADVANCED_DEPS_AVAILABLE and "--deps-installing" not in sys.argv:
         print("🚀 Installing advanced dependencies for full TUI experience...")
+        
+        # Install dependencies directly without using the basic installer
+        import subprocess
+        import shutil
+        
         try:
-            # Import and use the dependency installer from the basic installer
-            sys.path.insert(0, str(Path(__file__).parent))
-            from install import IntelligentInstaller
+            # Try system packages first
+            print("📥 Installing advanced dependencies via system packages...")
             
-            basic_installer = IntelligentInstaller()
-            if await basic_installer.initialize_dependencies():
-                # Dependencies installed and installer restarted automatically
-                return 0
-            else:
-                print("❌ Failed to install dependencies")
-                print("💡 Try the reliable Bash installer: ./install.sh")
-                return 1
+            if shutil.which("pacman"):
+                advanced_packages = [
+                    "python-rich", "python-psutil", "python-requests", 
+                    "python-textual", "python-aiohttp"
+                ]
                 
+                result = subprocess.run(
+                    ["sudo", "pacman", "-S", "--needed", "--noconfirm"] + advanced_packages,
+                    capture_output=True, text=True, timeout=300
+                )
+                
+                if result.returncode == 0:
+                    print("✅ System packages installed successfully!")
+                    print("🔄 Restarting with full TUI capabilities...")
+                    # Restart with flag to prevent loop
+                    os.execv(sys.executable, [sys.executable, __file__, "--deps-installing"] + sys.argv[1:])
+                else:
+                    print("⚠️ System packages failed, trying pip...")
+                    raise subprocess.CalledProcessError(result.returncode, "pacman")
+            
+            # Fallback to pip
+            print("📥 Installing via pip...")
+            pip_packages = ["rich>=13.0.0", "textual>=0.40.0", "psutil>=5.9.0", "requests>=2.28.0", "aiohttp>=3.8.0"]
+            
+            for package in pip_packages:
+                print(f"  Installing {package}...")
+                subprocess.run([sys.executable, "-m", "pip", "install", package], 
+                             check=True, timeout=120)
+            
+            print("✅ Dependencies installed successfully!")
+            print("🔄 Restarting with full TUI capabilities...")
+            # Restart with flag to prevent loop
+            os.execv(sys.executable, [sys.executable, __file__, "--deps-installing"] + sys.argv[1:])
+            
         except Exception as e:
             print(f"❌ Dependency installation failed: {e}")
             print("💡 Try the reliable Bash installer: ./install.sh")
