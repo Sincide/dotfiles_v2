@@ -12,6 +12,7 @@ core_pkgs=(
   pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol
   ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji ttf-liberation ttf-dejavu
   kitty fish tmux ripgrep fd fzf eza bat jq fastfetch htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist
+  swww
 )
 
 # Development
