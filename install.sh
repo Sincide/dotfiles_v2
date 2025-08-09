@@ -284,17 +284,27 @@ run_phase() {
         "$script_path" "${script_args[@]}"
         local exit_code=$?
     else
-        # Show spinner with background execution
-        printf "${BLUE}[$(date '+%H:%M:%S')] 🔄 Running: %s...${NC}\n" "$description"
-        "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1 &
-        local script_pid=$!
-        
-        # Show spinner while script runs
-        show_spinner $script_pid "Processing $description"
-        
-        # Wait for completion and get exit code
-        wait $script_pid
-        local exit_code=$?
+        # Show enhanced progress for package-installing scripts
+        case "$script" in
+            "08-setup-ollama.sh"|"09-setup-virt-manager.sh")
+                printf "${BLUE}[$(date '+%H:%M:%S')] 🔄 Running: %s...${NC}\n" "$description"
+                printf "${YELLOW}💡 Installing additional packages for this component...${NC}\n"
+                "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1 &
+                local script_pid=$!
+                show_spinner $script_pid "Installing $description packages"
+                wait $script_pid
+                local exit_code=$?
+                ;;
+            *)
+                # Regular spinner for non-package scripts
+                printf "${BLUE}[$(date '+%H:%M:%S')] 🔄 Running: %s...${NC}\n" "$description"
+                "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1 &
+                local script_pid=$!
+                show_spinner $script_pid "Processing $description"
+                wait $script_pid
+                local exit_code=$?
+                ;;
+        esac
     fi
     
     local duration=$((SECONDS - start_time))
