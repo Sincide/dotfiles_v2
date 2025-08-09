@@ -182,10 +182,10 @@ layout {
         width 4
 
         // Color of the ring on the active monitor.
-        active-color "#ffdad5"
+        active-color "#d8e2ff"
 
         // Color of the ring on inactive monitors.
-        inactive-color "#d8c2be"
+        inactive-color "#c4c6d0"
     }
 
     // You can also add a border. It's similar to the focus ring, but always visible.
@@ -195,8 +195,8 @@ layout {
         off
 
         width 4
-        active-color "#ffb4a9"
-        inactive-color "#534341"
+        active-color "#adc6ff"
+        inactive-color "#44474f"
 
         // Color of the border around windows that request your attention.
         urgent-color "#ffb4ab"
