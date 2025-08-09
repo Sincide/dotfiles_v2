@@ -28,10 +28,29 @@ fi
 echo "-- Ensure /etc/nixos exists"
 sudo mkdir -p "$ETC_NIXOS"
 
-echo "-- Copy hardware-configuration.nix into repo host dir if present"
+TARGET_HW="$NIX_DIR/hosts/$HOST_PROFILE/hardware-configuration.nix"
+echo "-- Ensure hardware-configuration.nix exists in repo host dir: $TARGET_HW"
+mkdir -p "$NIX_DIR/hosts/$HOST_PROFILE"
 if [[ -f "$ETC_NIXOS/hardware-configuration.nix" ]]; then
-  sudo cp -f "$ETC_NIXOS/hardware-configuration.nix" "$NIX_DIR/hosts/$HOST_PROFILE/" || true
+  sudo cp -f "$ETC_NIXOS/hardware-configuration.nix" "$TARGET_HW" || true
 fi
+
+# If still missing or malformed, (re)generate using nixos-generate-config
+if [[ ! -f "$TARGET_HW" ]] || ! grep -q 'fileSystems\.\"/\"' "$TARGET_HW" 2>/dev/null; then
+  echo "-- Generating hardware-configuration via nixos-generate-config"
+  tmpdir=$(mktemp -d)
+  sudo nixos-generate-config --root / --dir "$tmpdir"
+  if [[ -f "$tmpdir/hardware-configuration.nix" ]]; then
+    sudo cp -f "$tmpdir/hardware-configuration.nix" "$TARGET_HW"
+  else
+    echo "ERROR: nixos-generate-config did not produce hardware-configuration.nix" >&2
+    exit 1
+  fi
+  rm -rf "$tmpdir"
+fi
+
+echo "-- Using hardware-configuration at: $TARGET_HW"
+sed -n '1,80p' "$TARGET_HW" | sed 's/^/   | /' || true
 
 echo "-- Switch system using repo flake"
 sudo nixos-rebuild switch --flake "$NIX_DIR#${HOST_PROFILE}"

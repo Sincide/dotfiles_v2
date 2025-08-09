@@ -72,7 +72,8 @@ Errors discovered and fixes
   - Missing `system.stateVersion`: added `system.stateVersion = "25.05";` in `nix/modules/base.nix`
   - Root filesystem assertion: ensure hardware config import is present for host
     - Importing `/etc/...` from a flake is forbidden under pure evaluation; switched to importing `./hardware-configuration.nix` from the repo host dir
-    - Bootstrap now force-copies `/etc/nixos/hardware-configuration.nix` into `nix/hosts/<profile>/hardware-configuration.nix`
+  - Bootstrap now force-copies `/etc/nixos/hardware-configuration.nix` into `nix/hosts/<profile>/hardware-configuration.nix`
+  - If missing or malformed, bootstrap runs `nixos-generate-config --root /` and writes the generated `hardware-configuration.nix` into the repo host dir automatically
 
 - Home Manager option `home.stateVersion` missing
   - Symptom: error referencing `home-manager.users.<name>.home.stateVersion` during evaluation
