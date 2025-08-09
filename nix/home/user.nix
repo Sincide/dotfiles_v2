@@ -1,6 +1,7 @@
 { config, pkgs, lib, userName ? "martin", ... }:
 let
   dotfiles = "${config.home.homeDirectory}/dotfiles";
+  link = path: config.lib.file.mkOutOfStoreSymlink path;
 in
 {
   home.username = userName;
@@ -21,17 +22,17 @@ in
   # Link existing configs from repo into ~/.config (templates untouched)
   xdg.enable = true;
   xdg.configFile = {
-    "hypr".source = dotfiles + "/config/wm/hypr";
-    "niri".source = dotfiles + "/config/wm/niri";
-    "waybar".source = dotfiles + "/config/ui/waybar";
-    "kitty".source = dotfiles + "/config/editors/kitty";
-    "fish".source = dotfiles + "/config/shell/fish";
-    "dunst".source = dotfiles + "/config/ui/dunst";
-    "rofi".source = dotfiles + "/config/ui/rofi";
-    "swappy".source = dotfiles + "/config/ui/swappy";
-    "matugen".source = dotfiles + "/config/themes/matugen";
-    "gtk-3.0".source = dotfiles + "/config/themes/gtk/gtk-3.0";
-    "gtk-4.0".source = dotfiles + "/config/themes/gtk/gtk-4.0";
+    "hypr".source = link (dotfiles + "/config/wm/hypr");
+    "niri".source = link (dotfiles + "/config/wm/niri");
+    "waybar".source = link (dotfiles + "/config/ui/waybar");
+    "kitty".source = link (dotfiles + "/config/editors/kitty");
+    "fish".source = link (dotfiles + "/config/shell/fish");
+    "dunst".source = link (dotfiles + "/config/ui/dunst");
+    "rofi".source = link (dotfiles + "/config/ui/rofi");
+    "swappy".source = link (dotfiles + "/config/ui/swappy");
+    "matugen".source = link (dotfiles + "/config/themes/matugen");
+    "gtk-3.0".source = link (dotfiles + "/config/themes/gtk/gtk-3.0");
+    "gtk-4.0".source = link (dotfiles + "/config/themes/gtk/gtk-4.0");
   };
 
   # systemd --user services for session components
