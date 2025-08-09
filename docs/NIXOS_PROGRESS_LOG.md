@@ -34,11 +34,12 @@ Notes
 - HM is integrated into NixOS; one `nixos-rebuild` applies both system + user.
 
 Next
-- Add bootstrap script (document-only for now): writes flake link/imports to `/etc/nixos` or uses `--flake` directly.
+- Add bootstrap script inside `nix/` only (keep Nix assets contained). Script should copy `/etc/nixos/hardware-configuration.nix` into `nix/hosts/<profile>/` if present and run `nixos-rebuild switch --flake nix#<profile>`.
 - Validate package attribute names on a VM build; adjust if any mismatches.
 - Add optional `greetd` module (disabled by default).
 
 Fixes/Adjustments
+- bootstrap: created `nix/bootstrap.sh` and removed mixed-location script plan
 - desktop: add `niri` to system packages for parity with Hyprland
 - gaming: switch to `wineWowPackages.full` for 32/64-bit support
 - virtualization: install `virt-manager` via packages; parametrize username; add groups to the chosen user
