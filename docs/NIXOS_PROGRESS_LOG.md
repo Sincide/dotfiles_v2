@@ -64,6 +64,10 @@ Errors discovered and fixes
   - Requirement: keep all Nix assets inside `nix/`
   - Fix: added `nix/bootstrap.sh`; host `main` imports `hardware-configuration.nix` if present; bootstrap copies it from `/etc/nixos` when available
 
+- Home Manager option `home.stateVersion` missing
+  - Symptom: error referencing `home-manager.users.<name>.home.stateVersion` during evaluation
+  - Fix: set `home.stateVersion = "25.05";` in `nix/home/user.nix`
+
 Risks / Pitfalls
 - Waybar service ordering: keep After dependencies on `swww-daemon.service` and `graphical-session.target`.
 - Ollama model storage at `/var/lib/ollama` requires disk space.

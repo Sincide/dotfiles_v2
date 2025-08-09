@@ -5,6 +5,8 @@ in
 {
   home.username = userName;
   home.homeDirectory = "/home/${userName}";
+  # Required by Home Manager; choose the release you're targeting
+  home.stateVersion = "25.05";
   programs.home-manager.enable = true;
 
   # User packages (duplicates with system for convenience; harmless)
