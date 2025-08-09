@@ -69,6 +69,11 @@ parse_args() {
                 log_info "Disabling all services"
                 shift
                 ;;
+            --minimal)
+                # Minimal mode - just skip this flag (services script doesn't need special minimal behavior)
+                log_info "Minimal mode detected"
+                shift
+                ;;
             --help|-h)
                 show_help
                 exit 0

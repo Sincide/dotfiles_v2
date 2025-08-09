@@ -724,6 +724,11 @@ parse_args() {
                     exit 1
                 fi
                 ;;
+            --minimal)
+                # Minimal mode - virt-manager script doesn't need special minimal behavior
+                log_info "Minimal mode detected"
+                shift
+                ;;
             *)
                 log_error "Unknown option: $1"
                 show_usage
