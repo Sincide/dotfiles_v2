@@ -71,7 +71,8 @@ Errors discovered and fixes
     - Main profile: `systemd-boot` + `canTouchEfiVariables` in `nix/hosts/main/default.nix`
   - Missing `system.stateVersion`: added `system.stateVersion = "25.05";` in `nix/modules/base.nix`
   - Root filesystem assertion: ensure hardware config import is present for host
-    - Main profile now imports `/etc/nixos/hardware-configuration.nix` directly so root FS is specified
+    - Importing `/etc/...` from a flake is forbidden under pure evaluation; switched to importing `./hardware-configuration.nix` from the repo host dir
+    - Bootstrap now force-copies `/etc/nixos/hardware-configuration.nix` into `nix/hosts/<profile>/hardware-configuration.nix`
 
 - Home Manager option `home.stateVersion` missing
   - Symptom: error referencing `home-manager.users.<name>.home.stateVersion` during evaluation

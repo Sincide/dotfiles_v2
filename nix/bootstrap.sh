@@ -30,7 +30,7 @@ sudo mkdir -p "$ETC_NIXOS"
 
 echo "-- Copy hardware-configuration.nix into repo host dir if present"
 if [[ -f "$ETC_NIXOS/hardware-configuration.nix" ]]; then
-  sudo cp -n "$ETC_NIXOS/hardware-configuration.nix" "$NIX_DIR/hosts/$HOST_PROFILE/" || true
+  sudo cp -f "$ETC_NIXOS/hardware-configuration.nix" "$NIX_DIR/hosts/$HOST_PROFILE/" || true
 fi
 
 echo "-- Switch system using repo flake"
