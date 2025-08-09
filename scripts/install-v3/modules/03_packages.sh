@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -Euo pipefail
+DOTFILES_DIR="${DOTFILES_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
+LOG_DIR="${DOTFILES_DIR}/logs"; MASTER_LOG="${MASTER_LOG:-$LOG_DIR/install_v3_current.log}"
+AUTO_YES=${AUTO_YES:-false}; DRY_RUN=${DRY_RUN:-false}; VERBOSE=${VERBOSE:-false}; MINIMAL=${MINIMAL:-false}
+source "${DOTFILES_DIR}/scripts/install-v3/lib.sh"
+
+# Define curated package sets (lean but matching capabilities)
+core_pkgs=(
+  wayland wayland-protocols xorg-xwayland qt5-wayland qt6-wayland
+  hyprland waybar dunst rofi-wayland grim slurp swappy wl-clipboard hyprpolkitagent hypridle hyprlock
+  pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol
+  ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji ttf-liberation ttf-dejavu
+  kitty fish tmux ripgrep fd fzf eza bat jq fastfetch htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist
+)
+
+# Development
+dev_pkgs=(python nodejs npm rust go gcc clang cmake make ninja meson git-lfs github-cli lazygit neovim)
+
+# Theming
+theme_pkgs=(matugen imagemagick swww papirus-icon-theme bibata-cursor-theme fontconfig)
+
+# Multimedia (optional)
+media_pkgs=(mpv ffmpeg gstreamer gst-plugins-base gst-plugins-good webp-pixbuf-loader yt-dlp vlc)
+
+# Gaming (optional)
+game_pkgs=(steam gamemode lib32-gamemode mangohud lib32-mangohud wine winetricks dxvk-bin vkd3d corectrl radeontop vulkan-tools mesa-utils ddcutil)
+
+# Optional apps
+optional_pkgs=(brave-bin signal-desktop telegram-desktop rclone putty filezilla remmina bitwarden cpu-x gnome-disk-utility)
+
+pac_update || true
+
+install_pkgs "${core_pkgs[@]}"
+install_pkgs "${dev_pkgs[@]}"
+install_pkgs "${theme_pkgs[@]}"
+
+if ! $MINIMAL; then
+  install_pkgs "${media_pkgs[@]}"
+  yay_install brave-bin || true
+  yay_install "${game_pkgs[@]}" || true
+  yay_install "${optional_pkgs[@]}" || true
+else
+  _log INFO "Minimal mode: skipping multimedia, gaming, optional"
+fi
+
+_log SUCCESS "Packages installed"
