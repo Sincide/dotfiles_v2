@@ -77,6 +77,10 @@ Errors discovered and fixes
   - Cause: `nerdfonts` attr deprecated; fonts now under `pkgs.nerd-fonts.*`
   - Fix: replaced `nerdfonts` with `nerd-fonts.jetbrains-mono` in `nix/modules/base.nix`
 
+- xdg-desktop-portal 1.17 evaluation warning
+  - Cause: must specify portal backend priority
+  - Fix: set `xdg.portal.extraPortals` to include hyprland/wlr/gtk and `xdg.portal.config.common.default = [ "hyprland" "wlr" "gtk" ];` in `nix/modules/base.nix`
+
 - NixOS assertions during system build
   - `sound.enable` deprecated / overloaded: removed in favor of PipeWire-only setup in `nix/modules/base.nix`
   - Missing boot loader configuration: set safe defaults

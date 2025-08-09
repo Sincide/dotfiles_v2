@@ -31,8 +31,11 @@
   # Portals for Wayland (screensharing, etc.)
   xdg.portal = {
     enable = true;
-    extraPortals = with pkgs; [ xdg-desktop-portal-wlr xdg-desktop-portal-gtk ];
+    extraPortals = with pkgs; [ xdg-desktop-portal-hyprland xdg-desktop-portal-wlr xdg-desktop-portal-gtk ];
     wlr.enable = true;
+    config = {
+      common.default = [ "hyprland" "wlr" "gtk" ];
+    };
   };
 
   # Fonts

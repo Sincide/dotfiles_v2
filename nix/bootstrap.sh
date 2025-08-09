@@ -9,7 +9,20 @@ set -euo pipefail
 #    bash nix/bootstrap.sh
 
 USER_NAME="${USER_NAME:-$USER}"
-HOST_PROFILE="${HOST_PROFILE:-main}"
+# Auto-select host profile when not provided, prefer GRUB/BIOS in VMs
+if [[ -z "${HOST_PROFILE:-}" ]]; then
+  if [[ -d /sys/firmware/efi ]]; then
+    HOST_PROFILE="main"
+  else
+    HOST_PROFILE="vm"
+  fi
+else
+  # If main selected but system lacks EFI, fallback to vm to avoid systemd-boot failure
+  if [[ "$HOST_PROFILE" == "main" && ! -d /sys/firmware/efi ]]; then
+    echo "WARN: No EFI detected but 'main' profile selected; switching to 'vm' to use GRUB."
+    HOST_PROFILE="vm"
+  fi
+fi
 NIX_DIR="$HOME/dotfiles/nix"
 ETC_NIXOS="/etc/nixos"
 DOTFILES_DIR="$HOME/dotfiles"
