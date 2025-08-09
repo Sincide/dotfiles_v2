@@ -65,13 +65,25 @@ run() {
   if $VERBOSE; then "$@" 2>&1 | tee -a "$MASTER_LOG"; else "$@" >>"$MASTER_LOG" 2>&1; fi
 }
 
-pac_update() { run sudo pacman -Sy --noconfirm; }
+pac_update() {
+  if command -v yay >/dev/null 2>&1; then
+    run yay -Sy --noconfirm
+  else
+    run sudo pacman -Sy --noconfirm
+  fi
+}
 
 install_pkgs() {
-  # install core repos pkgs (pacman) with idempotency
+  # Install packages using yay when available (works for repo + AUR). Fallback to pacman.
   (($#==0)) && return 0
-  local pkgs=("$@"); _log STEP "Installing (${#pkgs[@]}) via pacman: ${pkgs[*]}"
-  run sudo pacman -S --needed --noconfirm "${pkgs[@]}"
+  local pkgs=("$@");
+  if command -v yay >/dev/null 2>&1; then
+    _log STEP "Installing (${#pkgs[@]}) via yay: ${pkgs[*]}"
+    run yay -S --needed --noconfirm --removemake --cleanafter --sudoloop --overwrite '*' "${pkgs[@]}"
+  else
+    _log STEP "Installing (${#pkgs[@]}) via pacman: ${pkgs[*]}"
+    run sudo pacman -S --needed --noconfirm "${pkgs[@]}"
+  fi
 }
 
 yay_install() {

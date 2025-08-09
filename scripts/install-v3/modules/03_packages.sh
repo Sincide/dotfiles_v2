@@ -40,9 +40,9 @@ yay_install matugen-bin || yay_install matugen || true
 
 if ! $MINIMAL; then
   install_pkgs "${media_pkgs[@]}"
-  yay_install brave-bin || true
-  yay_install "${game_pkgs[@]}" || true
-  yay_install "${optional_pkgs[@]}" || true
+  install_pkgs brave-bin
+  install_pkgs "${game_pkgs[@]}"
+  install_pkgs "${optional_pkgs[@]}"
 else
   _log INFO "Minimal mode: skipping multimedia, gaming, optional"
 fi
