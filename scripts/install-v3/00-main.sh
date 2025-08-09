@@ -82,5 +82,74 @@ for ent in "${PHASES[@]}"; do
 
 done
 
+post_install_checks() {
+  _log SECTION "Post-install checks"
+
+  # Core commands
+  local core_cmds=(hyprland waybar dunst rofi kitty fish neovim yay pipewire wireplumber)
+  local missing_cmds=()
+  for c in "${core_cmds[@]}"; do
+    command -v "$c" >/dev/null 2>&1 || missing_cmds+=("$c")
+  done
+  if ((${#missing_cmds[@]}==0)); then
+    _log SUCCESS "Core commands present"
+  else
+    _log WARN "Missing commands: ${missing_cmds[*]}"
+  fi
+
+  # Key symlinks
+  local cfgs=(hypr waybar kitty fish dunst rofi swappy matugen gtk-3.0 gtk-4.0)
+  local missing_links=()
+  for n in "${cfgs[@]}"; do
+    local dst
+    case "$n" in
+      gtk-3.0|gtk-4.0) dst="$HOME/.config/$n" ;;
+      *) dst="$HOME/.config/$n" ;;
+    esac
+    [[ -e "$dst" || -L "$dst" ]] || missing_links+=("$n")
+  done
+  if ((${#missing_links[@]}==0)); then
+    _log SUCCESS "Dotfile links present"
+  else
+    _log WARN "Missing dotfile links: ${missing_links[*]}"
+  fi
+
+  # Package repo (chaotic-aur)
+  if grep -q '\[chaotic-aur\]' /etc/pacman.conf 2>/dev/null; then
+    _log SUCCESS "Chaotic-AUR configured"
+  else
+    _log WARN "Chaotic-AUR repo not configured"
+  fi
+
+  # Services (best-effort)
+  systemctl is-enabled --quiet NetworkManager 2>/dev/null && \
+    _log SUCCESS "NetworkManager enabled" || _log WARN "NetworkManager not enabled"
+  if command -v bluetoothctl >/dev/null 2>&1; then
+    systemctl is-enabled --quiet bluetooth 2>/dev/null && \
+      _log SUCCESS "Bluetooth enabled" || _log WARN "Bluetooth not enabled"
+  fi
+
+  if command -v ollama >/dev/null 2>&1; then
+    systemctl --user is-enabled ollama.service >/dev/null 2>&1 && \
+      _log SUCCESS "Ollama user service enabled" || _log WARN "Ollama user service not enabled"
+  fi
+
+  _log SUCCESS "Checks complete"
+}
+
+post_install_checks
+
 _log SECTION "Installation Complete"
 _log SUCCESS "All phases finished"
+
+# Offer reboot (skips if AUTO_YES=true in which case we reboot automatically)
+if confirm "Reboot now to finalize setup?"; then
+  _log INFO "Rebooting..."
+  if ! $DRY_RUN; then
+    systemctl reboot || sudo reboot || true
+  else
+    _log INFO "[DRY] systemctl reboot"
+  fi
+else
+  _log INFO "You can reboot later to apply all changes."
+fi
