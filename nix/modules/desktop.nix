@@ -14,7 +14,7 @@
     unzip p7zip unrar
     brightnessctl libnotify cliphist
     neovim git gh lazygit
-    python3 nodejs npm rustc cargo go gcc clang cmake ninja meson
+    python3 nodejs rustc cargo go gcc clang cmake ninja meson
   ];
 
   # No display manager: user will start WM manually from TTY

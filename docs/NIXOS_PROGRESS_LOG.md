@@ -63,6 +63,15 @@ Errors discovered and fixes
 - Bootstrap placement/flow
   - Requirement: keep all Nix assets inside `nix/`
   - Fix: added `nix/bootstrap.sh`; host `main` imports `hardware-configuration.nix` if present; bootstrap copies it from `/etc/nixos` when available
+  - If missing or malformed, bootstrap runs `nixos-generate-config --root /` and writes the generated `hardware-configuration.nix` into the repo host dir automatically
+
+- Pure evaluation errors referencing `/home/...` in Home Manager `xdg.configFile`
+  - Cause: HM was trying to import out-of-store paths during pure evaluation
+  - Fix: use `config.lib.file.mkOutOfStoreSymlink` for each `xdg.configFile.*.source` so HM creates symlinks at activation time without reading files at eval time
+
+- Undefined variable `npm` in desktop package list
+  - Cause: nixpkgs exposes Node.js; npm is bundled within nodejs and is not a top-level package attr
+  - Fix: removed `npm` from `nix/modules/desktop.nix` package list (Node provides it)
 
 - NixOS assertions during system build
   - `sound.enable` deprecated / overloaded: removed in favor of PipeWire-only setup in `nix/modules/base.nix`
