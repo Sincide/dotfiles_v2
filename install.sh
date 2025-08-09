@@ -373,25 +373,57 @@ run_installation() {
         else
             # Show enhanced progress for package installation
             printf "${BLUE}[$(date '+%H:%M:%S')] 📦 Installing packages (this may take 15-45 minutes)...${NC}\n"
-            printf "${YELLOW}💡 Tip: You can monitor progress in another terminal with: tail -f $LOG_FILE${NC}\n"
+            printf "${YELLOW}💡 Package installation in progress - this is the longest phase, please be patient!${NC}\n"
+            printf "${YELLOW}   The spinner shows it's working. Avoid Ctrl+C - let it complete.${NC}\n"
             
             "$SETUP_DIR/03-install-packages.sh" "${package_args[@]}" >> "$LOG_FILE" 2>&1 &
             local pkg_pid=$!
             
-            # Enhanced spinner with time tracking
+            # Enhanced spinner with package progress tracking
             local elapsed=0
             local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
             local i=0
+            local current_pkg=""
+            local current_count=0
+            local total_count=0
+            local current_category=""
+            local progress_percent=0
             
             while kill -0 $pkg_pid 2>/dev/null; do
                 elapsed=$((SECONDS - start_time))
                 local minutes=$((elapsed / 60))
                 local seconds=$((elapsed % 60))
+                
+                # Try to read latest progress from log file
+                if [[ -f "$LOG_FILE" ]]; then
+                    local latest_progress
+                    latest_progress=$(grep "PROGRESS:" "$LOG_FILE" | tail -1 2>/dev/null || echo "")
+                    
+                    if [[ -n "$latest_progress" ]]; then
+                        # Parse: PROGRESS:count:total:package:category
+                        IFS=':' read -r _ current_count total_count current_pkg current_category <<< "$latest_progress"
+                        if [[ $total_count -gt 0 ]]; then
+                            progress_percent=$(( (current_count * 100) / total_count ))
+                        fi
+                    fi
+                fi
+                
+                # Display enhanced progress information
                 printf "\r${BLUE}[$(date '+%H:%M:%S')] 📦 Installing packages... ${spinner[i]} [${minutes}m ${seconds}s elapsed]${NC}"
+                if [[ -n "$current_pkg" && $current_count -gt 0 ]]; then
+                    printf "\n${YELLOW}           📥 Package ${current_count}/${total_count}: ${current_pkg} (${current_category}) - ${progress_percent}%%${NC}"
+                    # Move cursor back up to overwrite on next iteration
+                    printf "\033[1A"
+                fi
+                
                 i=$(((i + 1) % ${#spinner[@]}))
                 sleep 1
             done
-            printf "\r"
+            printf "\r\033[K"  # Clear the line
+            if [[ -n "$current_pkg" ]]; then
+                printf "\033[1B\033[K"  # Clear the package info line too
+                printf "\033[1A"
+            fi
             
             wait $pkg_pid
             local exit_code=$?

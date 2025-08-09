@@ -33,6 +33,10 @@ SKIP_CONFIRMATION=false
 # Add --only-gaming flag
 ONLY_GAMING=false
 
+# Global progress tracking
+TOTAL_PACKAGES=0
+PROCESSED_PACKAGES=0
+
 # Initialize logging
 init_logging() {
     mkdir -p "$LOG_DIR"
@@ -122,13 +126,17 @@ install_packages() {
     local installed_count=0
     
     for package in "${packages[@]}"; do
+        ((installed_count++))
         echo
-        log_info "Installing: $package"
+        
+        # Output progress information for parsing (simple format)
+        echo "PROGRESS:$installed_count:${#packages[@]}:$package:$category"
+        
+        log_info "Installing: $package ($installed_count/${#packages[@]})"
         
         # Check if already installed
         if yay -Q "$package" &>/dev/null; then
             log_success "$package is already installed"
-            installed_count=$((installed_count + 1))
             continue
         fi
         
