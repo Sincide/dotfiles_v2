@@ -33,6 +33,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Export flags so they are visible to module subprocesses
+export DOTFILES_DIR LOG_DIR MASTER_LOG AUTO_YES DRY_RUN VERBOSE MINIMAL RESUME
+
 source "${DOTFILES_DIR}/scripts/install-v3/lib.sh"
 
 require_not_root

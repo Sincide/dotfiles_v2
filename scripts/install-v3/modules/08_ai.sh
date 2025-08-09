@@ -6,14 +6,27 @@ AUTO_YES=${AUTO_YES:-false}; DRY_RUN=${DRY_RUN:-false}; VERBOSE=${VERBOSE:-false
 source "${DOTFILES_DIR}/scripts/install-v3/lib.sh"
 
 _log SECTION "AI Platform (Ollama)"
+
+# Install Ollama if missing
 if ! command -v ollama >/dev/null 2>&1; then
   _log STEP "Installing Ollama"
-  if $DRY_RUN; then _log INFO "[DRY] curl | sh"; else curl -fsSL https://ollama.com/install.sh | sh >>"$MASTER_LOG" 2>&1; fi
+  if $DRY_RUN; then
+    _log INFO "[DRY] curl -fsSL https://ollama.com/install.sh | sh"
+  else
+    run bash -lc "curl -fsSL https://ollama.com/install.sh | sh"
+  fi
+fi
+
+# Validate installation
+if ! command -v ollama >/dev/null 2>&1; then
+  _log ERROR "Ollama binary not found after install"
+  exit 1
 fi
 
 # Create/enable user service
 run mkdir -p "$HOME/.config/systemd/user"
-cat > "$HOME/.config/systemd/user/ollama.service" <<EOF
+if ! $DRY_RUN; then
+  cat > "$HOME/.config/systemd/user/ollama.service" <<EOF
 [Unit]
 Description=Ollama
 After=network-online.target
@@ -25,8 +38,20 @@ RestartSec=3
 [Install]
 WantedBy=default.target
 EOF
+fi
 run systemctl --user daemon-reload
 run systemctl --user enable --now ollama.service || true
+
+# Wait for service (best-effort)
+if ! $DRY_RUN; then
+  _log STEP "Waiting for Ollama service"
+  for _ in {1..60}; do
+    if ollama --version >/dev/null 2>&1; then
+      curl -fsS "http://127.0.0.1:11434/api/tags" >/dev/null 2>&1 && break
+    fi
+    sleep 1
+  done
+fi
 
 # Optional small default models
 if $AUTO_YES; then
