@@ -81,6 +81,10 @@ Errors discovered and fixes
   - Cause: must specify portal backend priority
   - Fix: set `xdg.portal.extraPortals` to include hyprland/wlr/gtk and `xdg.portal.config.common.default = [ "hyprland" "wlr" "gtk" ];` in `nix/modules/base.nix`
 
+- Bootloader failure in VM (systemd-boot) due to missing EFI mount
+  - Cause: 'main' profile used on BIOS VM, which tries to install systemd-boot without EFI
+  - Fix: bootstrap auto-detects firmware; selects `vm` profile when no EFI is present (GRUB), or overrides a user-selected `main` when EFI is missing
+
 - NixOS assertions during system build
   - `sound.enable` deprecated / overloaded: removed in favor of PipeWire-only setup in `nix/modules/base.nix`
   - Missing boot loader configuration: set safe defaults
