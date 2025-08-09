@@ -179,37 +179,73 @@ class IntelligentInstaller:
         print("🚀 Evil Space Installer - Initializing...")
         print("📦 Installing required dependencies...")
         
-        required_packages = [
-            "rich>=13.0.0",
-            "textual>=0.40.0", 
-            "psutil>=5.9.0",
-            "requests>=2.28.0"
-        ]
-        
         try:
-            # Use system package manager first (faster)
+            # First try to install via system package manager (faster and more reliable)
+            print("📥 Installing via system packages...")
             arch_packages = ["python-rich", "python-psutil", "python-requests"]
-            result = subprocess.run(
-                ["sudo", "pacman", "-S", "--needed", "--noconfirm"] + arch_packages,
-                capture_output=True, text=True, timeout=300
-            )
             
-            if result.returncode != 0:
-                # Fallback to pip
+            # Check if pacman is available
+            if shutil.which("pacman"):
+                result = subprocess.run(
+                    ["sudo", "pacman", "-S", "--needed", "--noconfirm"] + arch_packages,
+                    capture_output=True, text=True, timeout=300
+                )
+                
+                if result.returncode == 0:
+                    print("✅ System packages installed successfully!")
+                else:
+                    print(f"⚠️ System packages failed: {result.stderr}")
+                    print("📥 Falling back to pip installation...")
+                    raise subprocess.CalledProcessError(result.returncode, "pacman")
+            else:
+                # Not on Arch, skip to pip
+                raise subprocess.CalledProcessError(1, "pacman not available")
+            
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            # Fallback to pip installation
+            try:
                 print("📥 Installing via pip...")
+                required_packages = [
+                    "rich>=13.0.0",
+                    "textual>=0.40.0", 
+                    "psutil>=5.9.0",
+                    "requests>=2.28.0"
+                ]
+                
+                # Ensure pip is available
+                subprocess.run([sys.executable, "-m", "pip", "--version"], 
+                             check=True, capture_output=True, timeout=10)
+                
+                # Install packages one by one for better error handling
                 for package in required_packages:
+                    print(f"  Installing {package}...")
                     subprocess.run([sys.executable, "-m", "pip", "install", package], 
                                  check=True, timeout=120)
-            
-            print("✅ Dependencies installed successfully!")
-            print("🔄 Restarting installer with full capabilities...")
-            
+                
+                print("✅ Pip packages installed successfully!")
+                
+            except Exception as pip_error:
+                print(f"❌ Failed to install via pip: {pip_error}")
+                print("\n🔧 Manual installation required:")
+                print("   sudo pacman -S python-rich python-psutil python-requests")
+                print("   OR")
+                print("   pip install rich textual psutil requests")
+                print("\n💡 Alternatively, use the Bash installer:")
+                print("   ./install.sh")
+                return False
+        
+        except Exception as e:
+            print(f"❌ Unexpected error during dependency installation: {e}")
+            return False
+        
+        print("🔄 Restarting installer with full capabilities...")
+        
+        try:
             # Restart with dependencies available
             os.execv(sys.executable, [sys.executable, __file__] + sys.argv[1:])
-            
         except Exception as e:
-            print(f"❌ Failed to install dependencies: {e}")
-            print("Please install manually: pip install rich textual psutil requests")
+            print(f"❌ Failed to restart installer: {e}")
+            print("Please run the installer again manually")
             return False
         
         return True
