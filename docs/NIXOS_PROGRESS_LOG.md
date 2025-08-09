@@ -64,6 +64,10 @@ Errors discovered and fixes
   - Requirement: keep all Nix assets inside `nix/`
   - Fix: added `nix/bootstrap.sh`; host `main` imports `hardware-configuration.nix` if present; bootstrap copies it from `/etc/nixos` when available
 
+- NixOS assertions during system build
+  - `sound.enable` deprecated / overloaded: removed in favor of PipeWire-only setup in `nix/modules/base.nix`
+  - Missing boot loader configuration: set safe defaults in `nix/hosts/main/default.nix` (`systemd-boot` + `canTouchEfiVariables`), which users can override later
+
 - Home Manager option `home.stateVersion` missing
   - Symptom: error referencing `home-manager.users.<name>.home.stateVersion` during evaluation
   - Fix: set `home.stateVersion = "25.05";` in `nix/home/user.nix`

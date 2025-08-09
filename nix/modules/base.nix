@@ -14,8 +14,7 @@
   # Networking
   networking.networkmanager.enable = true;
 
-  # Audio
-  sound.enable = true;
+  # Audio (sound.enable deprecated; PipeWire stack handles ALSA/Pulse/Jack)
   services.pipewire = {
     enable = true;
     alsa.enable = true;
