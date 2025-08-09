@@ -398,7 +398,7 @@ get_multimedia_packages() {
         "yt-dlp"
         
         # Media organization and metadata
-        "filebot"
+        #"filebot"  # Commented out - may cause installation issues
         "libmediainfo"
         "libzen"
         "mediainfo"
