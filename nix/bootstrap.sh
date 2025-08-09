@@ -36,7 +36,7 @@ if [[ -f "$ETC_NIXOS/hardware-configuration.nix" ]]; then
 fi
 
 # If still missing or malformed, (re)generate using nixos-generate-config
-if [[ ! -f "$TARGET_HW" ]] || ! grep -q 'fileSystems\.\"/\"' "$TARGET_HW" 2>/dev/null; then
+if [[ ! -f "$TARGET_HW" ]] || ! grep -q 'fileSystems\..*"/"' "$TARGET_HW" 2>/dev/null; then
   echo "-- Generating hardware-configuration via nixos-generate-config"
   tmpdir=$(mktemp -d)
   sudo nixos-generate-config --root / --dir "$tmpdir"
