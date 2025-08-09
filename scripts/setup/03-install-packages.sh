@@ -675,12 +675,18 @@ show_summary() {
     
     log_info "Total packages to process: $total_packages"
     
+    # Skip confirmation if called with --yes or if running from main installer
     if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
-        echo
-        read -p "Continue with installation? (y/N): " -r
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            log_info "Installation cancelled by user"
-            exit 0
+        # Check if we're being called from the main installer
+        if [[ "${BASH_SOURCE[1]}" == *"install.sh"* ]]; then
+            log_info "Auto-confirming installation (called from main installer)"
+        else
+            echo
+            read -p "Continue with installation? (y/N): " -r
+            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+                log_info "Installation cancelled by user"
+                exit 0
+            fi
         fi
     fi
 }
