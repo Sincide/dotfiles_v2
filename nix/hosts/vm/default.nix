@@ -8,8 +8,12 @@
     extraGroups = [ "wheel" "networkmanager" ];
   };
 
-  # VM friendly tweaks can be added here later
-  # imports = [ ./hardware-configuration.nix ];
+  # Import VM hardware config if present
+  imports = lib.optional (builtins.pathExists ./hardware-configuration.nix) ./hardware-configuration.nix;
+
+  # VM bootloader: use GRUB (BIOS) as default
+  boot.loader.grub.enable = lib.mkDefault true;
+  boot.loader.grub.device = lib.mkDefault "/dev/vda"; # adjust if using different disk
 }
 
 

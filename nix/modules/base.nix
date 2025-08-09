@@ -43,6 +43,9 @@
     dejavu_fonts
     nerdfonts
   ];
+
+  # Pin system state version for stable migrations
+  system.stateVersion = "25.05";
 }
 
 

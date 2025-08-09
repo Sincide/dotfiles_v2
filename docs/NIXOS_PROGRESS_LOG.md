@@ -66,7 +66,10 @@ Errors discovered and fixes
 
 - NixOS assertions during system build
   - `sound.enable` deprecated / overloaded: removed in favor of PipeWire-only setup in `nix/modules/base.nix`
-  - Missing boot loader configuration: set safe defaults in `nix/hosts/main/default.nix` (`systemd-boot` + `canTouchEfiVariables`), which users can override later
+  - Missing boot loader configuration: set safe defaults
+    - VM profile: GRUB (BIOS) in `nix/hosts/vm/default.nix`
+    - Main profile: `systemd-boot` + `canTouchEfiVariables` in `nix/hosts/main/default.nix`
+  - Missing `system.stateVersion`: added `system.stateVersion = "25.05";` in `nix/modules/base.nix`
 
 - Home Manager option `home.stateVersion` missing
   - Symptom: error referencing `home-manager.users.<name>.home.stateVersion` during evaluation
