@@ -4,7 +4,8 @@
 # Author: Martin's Dotfiles - Modular Version
 # Description: Install all package categories using yay with full output visibility
 
-set -euo pipefail
+set -uo pipefail  # Removed -e to prevent immediate exit on errors
+# We'll handle errors manually for better debugging
 
 # Configuration
 readonly SCRIPT_NAME="$(basename "$0")"
@@ -676,17 +677,19 @@ show_summary() {
     log_info "Total packages to process: $total_packages"
     
     # Skip confirmation if called with --yes or if running from main installer
-    if [[ "$SKIP_CONFIRMATION" != "true" && "$DRY_RUN" != "true" ]]; then
-        # Check if we're being called from the main installer
-        if [[ "${BASH_SOURCE[1]}" == *"install.sh"* ]]; then
-            log_info "Auto-confirming installation (called from main installer)"
-        else
-            echo
-            read -p "Continue with installation? (y/N): " -r
-            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-                log_info "Installation cancelled by user"
-                exit 0
-            fi
+    if [[ "$SKIP_CONFIRMATION" == "true" ]]; then
+        log_info "Skipping confirmation (--yes flag provided)"
+    elif [[ "$DRY_RUN" == "true" ]]; then
+        log_info "Skipping confirmation (dry run mode)"
+    elif [[ "${BASH_SOURCE[1]:-}" == *"install.sh"* ]]; then
+        log_info "Auto-confirming installation (called from main installer)"
+    else
+        echo
+        echo "About to install $total_packages packages across multiple categories."
+        read -p "Continue with installation? (y/N): " -r
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            log_info "Installation cancelled by user"
+            exit 0
         fi
     fi
 }
@@ -699,6 +702,9 @@ main() {
     echo "=== Comprehensive Package Installation ==="
     echo "Log file: $LOG_FILE"
     echo "Dotfiles directory: $DOTFILES_DIR"
+    echo "Arguments received: $*"
+    echo "SKIP_CONFIRMATION: $SKIP_CONFIRMATION"
+    echo "DRY_RUN: $DRY_RUN"
     echo
     
     check_prerequisites
@@ -750,5 +756,13 @@ main() {
     log_info "Comment out packages you don't want with # at the beginning of the line"
 }
 
-# Run main function
-main "$@" 
+# Run main function with error handling
+echo "DEBUG: Starting package script with args: $@"
+if main "$@"; then
+    echo "DEBUG: Package script completed successfully"
+    exit 0
+else
+    echo "DEBUG: Package script failed with exit code: $?"
+    echo "DEBUG: Check log file: $LOG_FILE"
+    exit 1
+fi 
