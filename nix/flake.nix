@@ -31,7 +31,8 @@
             ({ config, ... }: {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.users.${userName} = import ./home/user.nix { inherit userName; }; 
+              home-manager.extraSpecialArgs = { inherit userName; };
+              home-manager.users.${userName} = import ./home/user.nix; 
             })
 
             # NOTE: You must add your hardware-configuration.nix import per-machine.
@@ -54,7 +55,8 @@
             ({ config, ... }: {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.users.${userName} = import ./home/user.nix { inherit userName; };
+              home-manager.extraSpecialArgs = { inherit userName; };
+              home-manager.users.${userName} = import ./home/user.nix;
             })
             ./hosts/vm/default.nix
           ];
