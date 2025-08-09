@@ -224,7 +224,22 @@ check_requirements() {
     fi
 }
 
-# Run installation phase safely
+# Progress spinner function
+show_spinner() {
+    local pid=$1
+    local message="$2"
+    local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local i=0
+    
+    while kill -0 $pid 2>/dev/null; do
+        printf "\r${BLUE}[$(date '+%H:%M:%S')] 🔄 %s ${spinner[i]}${NC}" "$message"
+        i=$(((i + 1) % ${#spinner[@]}))
+        sleep 0.1
+    done
+    printf "\r"
+}
+
+# Run installation phase safely with progress indication
 run_phase() {
     local script="$1"
     local description="$2"
@@ -259,12 +274,23 @@ run_phase() {
     local start_time=$SECONDS
     
     if [[ "$VERBOSE" == "true" ]]; then
+        # Show output directly for verbose mode
         "$script_path" "${script_args[@]}"
+        local exit_code=$?
     else
-        "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1
+        # Show spinner with background execution
+        printf "${BLUE}[$(date '+%H:%M:%S')] 🔄 Running: %s...${NC}\n" "$description"
+        "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1 &
+        local script_pid=$!
+        
+        # Show spinner while script runs
+        show_spinner $script_pid "Processing $description"
+        
+        # Wait for completion and get exit code
+        wait $script_pid
+        local exit_code=$?
     fi
     
-    local exit_code=$?
     local duration=$((SECONDS - start_time))
     
     if [[ $exit_code -eq 0 ]]; then
@@ -272,8 +298,35 @@ run_phase() {
         return 0
     else
         log "ERROR" "Phase failed after ${duration}s: $description (exit code: $exit_code)"
+        log "INFO" "Check log file for details: $LOG_FILE"
         return 1
     fi
+}
+
+# Show overall progress
+show_progress() {
+    local current_phase=$1
+    local total_phases=$2
+    local phase_name="$3"
+    
+    local progress=$((current_phase * 100 / total_phases))
+    local bar_length=30
+    local filled_length=$((progress * bar_length / 100))
+    
+    printf "\n${WHITE}╭─────────────────────────────────────────────────────────────╮${NC}\n"
+    printf "${WHITE}│${NC} ${PURPLE}Overall Progress:${NC} ${progress}%% ${WHITE}│${NC} Phase ${current_phase}/${total_phases}: ${phase_name}\n"
+    printf "${WHITE}│${NC} ["
+    
+    for ((i=0; i<bar_length; i++)); do
+        if [[ $i -lt $filled_length ]]; then
+            printf "${GREEN}█${NC}"
+        else
+            printf "${WHITE}░${NC}"
+        fi
+    done
+    
+    printf "] ${WHITE}│${NC}\n"
+    printf "${WHITE}╰─────────────────────────────────────────────────────────────╯${NC}\n\n"
 }
 
 # Main installation phases
@@ -281,15 +334,18 @@ run_installation() {
     local total_phases=6
     local start_time=$SECONDS
     
-    log "SECTION" "Starting Installation"
+    log "SECTION" "Starting Evil Space Installation"
     log "INFO" "Mode: $([ "$MINIMAL" == "true" ] && echo "Minimal" || echo "Full")"
     log "INFO" "Log file: $LOG_FILE"
+    echo ""
     
     # Phase 1: Prerequisites
+    show_progress 1 $total_phases "System Prerequisites"
     run_phase "01-prerequisites.sh" "System Prerequisites" 1 $total_phases || return 1
     run_phase "02-setup-chaotic-aur.sh" "Chaotic AUR Repository" 1 $total_phases || return 1
     
-    # Phase 2: Package installation
+    # Phase 2: Package installation (with enhanced progress tracking)
+    show_progress 2 $total_phases "Package Installation"
     local package_args=()
     [[ "$YES_TO_ALL" == "true" ]] && package_args+=("--yes")
     if [[ "$MINIMAL" == "true" ]]; then
@@ -297,37 +353,88 @@ run_installation() {
     fi
     
     log "SECTION" "Phase 2/$total_phases: Package Installation"
-    log "STEP" "Installing packages with args: ${package_args[*]}"
+    log "STEP" "Installing $([ "$MINIMAL" == "true" ] && echo "~200" || echo "397") packages"
+    log "INFO" "This is typically the longest phase (15-45 minutes depending on internet speed)"
     
     if [[ "$DRY_RUN" == "false" ]]; then
+        local start_time=$SECONDS
         if [[ "$VERBOSE" == "true" ]]; then
             "$SETUP_DIR/03-install-packages.sh" "${package_args[@]}"
+            local exit_code=$?
         else
-            "$SETUP_DIR/03-install-packages.sh" "${package_args[@]}" >> "$LOG_FILE" 2>&1
+            # Show enhanced progress for package installation
+            printf "${BLUE}[$(date '+%H:%M:%S')] 📦 Installing packages (this may take 15-45 minutes)...${NC}\n"
+            printf "${YELLOW}💡 Tip: You can monitor progress in another terminal with: tail -f $LOG_FILE${NC}\n"
+            
+            "$SETUP_DIR/03-install-packages.sh" "${package_args[@]}" >> "$LOG_FILE" 2>&1 &
+            local pkg_pid=$!
+            
+            # Enhanced spinner with time tracking
+            local elapsed=0
+            local spinner=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+            local i=0
+            
+            while kill -0 $pkg_pid 2>/dev/null; do
+                elapsed=$((SECONDS - start_time))
+                local minutes=$((elapsed / 60))
+                local seconds=$((elapsed % 60))
+                printf "\r${BLUE}[$(date '+%H:%M:%S')] 📦 Installing packages... ${spinner[i]} [${minutes}m ${seconds}s elapsed]${NC}"
+                i=$(((i + 1) % ${#spinner[@]}))
+                sleep 1
+            done
+            printf "\r"
+            
+            wait $pkg_pid
+            local exit_code=$?
         fi
-        log "SUCCESS" "Package installation completed"
+        
+        local duration=$((SECONDS - start_time))
+        if [[ $exit_code -eq 0 ]]; then
+            log "SUCCESS" "Package installation completed in $((duration / 60))m $((duration % 60))s"
+        else
+            log "ERROR" "Package installation failed after $((duration / 60))m $((duration % 60))s"
+            return 1
+        fi
     else
-        log "INFO" "[DRY RUN] Would install packages"
+        log "INFO" "[DRY RUN] Would install $([ "$MINIMAL" == "true" ] && echo "~200" || echo "397") packages"
     fi
     
     # Phase 3: Configuration deployment
+    show_progress 3 $total_phases "Configuration Deployment"
     run_phase "04-deploy-dotfiles.sh" "Dotfiles Deployment" 3 $total_phases || return 1
     run_phase "05-setup-theming.sh" "Theming System" 3 $total_phases || return 1
     
     # Phase 4: Services and optimization (conditional)
+    show_progress 4 $total_phases "Services & Optimization"
     if [[ "$MINIMAL" == "false" ]]; then
         run_phase "08-setup-ollama.sh" "AI Platform (Ollama)" 4 $total_phases
         run_phase "09-setup-virt-manager.sh" "Virtualization" 4 $total_phases
+    else
+        log "INFO" "Skipping AI and virtualization setup (minimal mode)"
     fi
     
     # Phase 5: User configuration
+    show_progress 5 $total_phases "User Configuration"
     run_phase "13-setup-user-groups.sh" "User Groups" 5 $total_phases || return 1
     run_phase "14-setup-services.sh" "System Services" 5 $total_phases || return 1
     
     # Phase 6: Final setup
+    show_progress 6 $total_phases "Final Setup"
     if [[ "$MINIMAL" == "false" ]]; then
         run_phase "19-setup-dashboard.sh" "Web Dashboard" 6 $total_phases
+    else
+        log "INFO" "Skipping web dashboard setup (minimal mode)"
     fi
+    
+    # Show completion
+    printf "\n${WHITE}╭─────────────────────────────────────────────────────────────╮${NC}\n"
+    printf "${WHITE}│${NC} ${GREEN}Installation Complete! 🎉${NC}                               ${WHITE}│${NC}\n"
+    printf "${WHITE}│${NC} ["
+    for ((i=0; i<30; i++)); do
+        printf "${GREEN}█${NC}"
+    done
+    printf "] 100%% ${WHITE}│${NC}\n"
+    printf "${WHITE}╰─────────────────────────────────────────────────────────────╯${NC}\n\n"
     
     local total_time=$((SECONDS - start_time))
     log "SUCCESS" "All phases completed in $((total_time / 60))m $((total_time % 60))s"
