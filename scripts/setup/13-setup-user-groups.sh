@@ -60,8 +60,8 @@ add_user_to_group() {
     
     # Check if group exists
     if ! getent group "$group" >/dev/null 2>&1; then
-        log_warning "Group '$group' doesn't exist, skipping"
-        return 1
+        log_warning "Group '$group' doesn't exist, skipping ($description)"
+        return 0  # Don't fail for missing optional groups
     fi
     
     # Check if user is already in group
@@ -72,13 +72,13 @@ add_user_to_group() {
     
     # Add user to group
     log_info "Adding $(whoami) to $group group ($description)"
-    if sudo usermod -a -G "$group" "$(whoami)"; then
+    if sudo usermod -a -G "$group" "$(whoami)" 2>/dev/null; then
         log_success "Added to $group group"
         echo "$group" >> "$LOG_DIR/groups_added_$(date +%Y%m%d).log"
         return 0
     else
-        log_error "Failed to add user to $group group"
-        return 1
+        log_warning "Failed to add user to $group group (group may not exist)"
+        return 0  # Don't fail the entire script
     fi
 }
 
@@ -114,14 +114,11 @@ setup_essential_groups() {
     # Essential groups for basic system functionality
     local essential_groups=(
         "wheel:Sudo access and administrative privileges"
-        "users:Standard user group"
         "audio:Audio device access"
         "video:Video device access"
         "input:Input device access"
         "storage:Storage device access"
         "optical:Optical drive access"
-        "scanner:Scanner device access"
-        "power:Power management access"
     )
     
     local groups_added=0
@@ -150,11 +147,6 @@ setup_hardware_groups() {
         "kvm:KVM virtualization access"
         "libvirt:Libvirt virtualization management"
         "docker:Docker container management"
-        "vboxusers:VirtualBox access"
-        "wireshark:Network packet capture"
-        "uucp:Serial device access"
-        "lock:Lock file access"
-        "rfkill:Radio frequency management"
     )
     
     local groups_added=0
@@ -177,13 +169,9 @@ setup_hardware_groups() {
 setup_service_groups() {
     log_section "Service-Specific Groups"
     
-    # Service and media groups
+    # Service and media groups (only if they exist)
     local service_groups=(
-        "media:Media server and file access"
-        "transmission:Transmission torrent client"
-        "deluge:Deluge torrent client"
         "rtkit:Real-time kit for audio"
-        "gamemode:GameMode optimization"
     )
     
     local groups_added=0
@@ -206,14 +194,9 @@ setup_service_groups() {
 setup_development_groups() {
     log_section "Development Groups"
     
-    # Development and debugging groups
+    # Development and debugging groups (only common ones)
     local dev_groups=(
-        "debugfs:Debug filesystem access"
         "systemd-journal:Journal log access"
-        "systemd-network:Network management"
-        "systemd-resolve:DNS resolution management"
-        "git:Git repository access"
-        "builders:Build system access"
     )
     
     local groups_added=0

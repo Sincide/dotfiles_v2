@@ -1,302 +1,432 @@
 #!/bin/bash
-
-# Evil Space Dotfiles - Bootstrap Installation Script
-# Comprehensive setup for the refactored dotfiles structure
+#
+# Evil Space Dotfiles - One-Command Installation
+# Complete Arch Linux + Hyprland desktop environment setup
+#
 
 set -euo pipefail
 
-readonly SCRIPT_NAME="$(basename "$0")"
+readonly SCRIPT_NAME="Evil Space Installer"
 readonly DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly LOG_DIR="${DOTFILES_DIR}/logs"
-readonly LOG_FILE="${LOG_DIR}/bootstrap_$(date +%Y%m%d_%H%M%S).log"
+readonly LOG_FILE="${LOG_DIR}/install_$(date +%Y%m%d_%H%M%S).log"
+readonly SETUP_DIR="${DOTFILES_DIR}/scripts/setup"
 
-# Colors for output
+# Installation flags
+MINIMAL=false
+YES_TO_ALL=false
+DRY_RUN=false
+VERBOSE=false
+
+# Colors
 readonly RED='\033[0;31m'
 readonly GREEN='\033[0;32m'
-readonly YELLOW='\033[0;33m'
+readonly YELLOW='\033[1;33m'
 readonly BLUE='\033[0;34m'
-readonly CYAN='\033[0;36m'
 readonly PURPLE='\033[0;35m'
+readonly CYAN='\033[0;36m'
+readonly WHITE='\033[1;37m'
 readonly NC='\033[0m' # No Color
 
-# Initialize logging
+# Ensure log directory exists
 mkdir -p "$LOG_DIR"
 
-# Logging functions
-log_info() {
-    echo -e "${BLUE}[INFO]${NC} $1" | tee -a "$LOG_FILE"
+# Enhanced logging functions
+log() {
+    local level="$1"
+    local msg="$2"
+    local timestamp="$(date '+%H:%M:%S')"
+    
+    case "$level" in
+        "INFO")
+            echo -e "${CYAN}[${timestamp}] INFO${NC} $msg" | tee -a "$LOG_FILE"
+            ;;
+        "SUCCESS")
+            echo -e "${GREEN}[${timestamp}] ✅ SUCCESS${NC} $msg" | tee -a "$LOG_FILE"
+            ;;
+        "WARNING")
+            echo -e "${YELLOW}[${timestamp}] ⚠️  WARNING${NC} $msg" | tee -a "$LOG_FILE"
+            ;;
+        "ERROR")
+            echo -e "${RED}[${timestamp}] ❌ ERROR${NC} $msg" | tee -a "$LOG_FILE"
+            ;;
+        "SECTION")
+            echo -e "\n${PURPLE}[${timestamp}] 🚀 === $msg ===${NC}" | tee -a "$LOG_FILE"
+            ;;
+        "STEP")
+            echo -e "${BLUE}[${timestamp}] 🔧 $msg${NC}" | tee -a "$LOG_FILE"
+            ;;
+    esac
 }
 
-log_success() {
-    echo -e "${GREEN}[SUCCESS]${NC} $1" | tee -a "$LOG_FILE"
-}
-
-log_error() {
-    echo -e "${RED}[ERROR]${NC} $1" | tee -a "$LOG_FILE"
-}
-
-log_warning() {
-    echo -e "${YELLOW}[WARNING]${NC} $1" | tee -a "$LOG_FILE"
-}
-
-log_section() {
-    echo -e "\n${PURPLE}=== $1 ===${NC}" | tee -a "$LOG_FILE"
-}
-
-# Show banner
+# Show installation banner
 show_banner() {
-    echo -e "${CYAN}"
+    clear
+    echo -e "${PURPLE}"
     cat << 'EOF'
- _____     _ _   _____                       
-|   __|_ _|_| | |   __|___ ___ ___ ___       
-|   __|  _| | | |__   | . | .'|  _| -_|      
-|_____|_| |_|_| |_____|  _|__,|___|___|      
-                      |_|                   
-  ____        _      __  _ _              
- |    \  ___ | |_   |  ||_| |___ ___      
- |  |  || . ||  _|  |  _|| | | -_|_ -|     
- |____/ |___||_|    |_| |_|_|___|___|     
-                                          
+    ███████╗██╗   ██╗██╗██╗         ███████╗██████╗  █████╗  ██████╗███████╗
+    ██╔════╝██║   ██║██║██║         ██╔════╝██╔══██╗██╔══██╗██╔════╝██╔════╝
+    █████╗  ██║   ██║██║██║         ███████╗██████╔╝███████║██║     █████╗  
+    ██╔══╝  ╚██╗ ██╔╝██║██║         ╚════██║██╔═══╝ ██╔══██║██║     ██╔══╝  
+    ███████╗ ╚████╔╝ ██║███████╗    ███████║██║     ██║  ██║╚██████╗███████╗
+    ╚══════╝  ╚═══╝  ╚═╝╚══════╝    ╚══════╝╚═╝     ╚═╝  ╚═╝ ╚═════╝╚══════╝
+    
+    🌌 ARCH LINUX + HYPRLAND DOTFILES 💀
+    
+    Complete automation for the digital void
+    Sophisticated desktop environment with:
+    
+    ⚡ Dynamic Material Design 3 theming
+    🎮 AMD GPU monitoring & optimization  
+    🤖 Local AI integration (Ollama)
+    📊 Real-time system dashboard
+    🚀 397 packages across 6 categories
+    
 EOF
     echo -e "${NC}"
-    echo -e "${CYAN}🌌 Evil Space Dotfiles - Refactored & Organized${NC}"
-    echo -e "${CYAN}📁 New modular structure for better maintainability${NC}"
-    echo
 }
 
-# Show directory structure
-show_structure() {
-    log_section "New Directory Structure"
-    echo -e "${CYAN}dotfiles/${NC}"
-    echo -e "${CYAN}├── config/${NC}            # All configuration files organized by purpose"
-    echo -e "${CYAN}│   ├── shell/${NC}         # Shell configurations (fish)"
-    echo -e "${CYAN}│   ├── editors/${NC}       # Editors (nvim, kitty)"
-    echo -e "${CYAN}│   ├── ui/${NC}            # UI components (waybar, dunst, rofi)"
-    echo -e "${CYAN}│   ├── themes/${NC}        # Theming system (matugen, GTK)"
-    echo -e "${CYAN}│   └── wm/${NC}            # Window manager (hyprland)"
-    echo -e "${CYAN}├── apps/${NC}              # Application-specific configs"
-    echo -e "${CYAN}├── scripts/${NC}           # All automation scripts"
-    echo -e "${CYAN}├── assets/${NC}            # Static resources (wallpapers)"
-    echo -e "${CYAN}├── docs/${NC}              # Documentation"
-    echo -e "${CYAN}└── install.sh${NC}         # This bootstrap script"
-    echo
+# Show installation options
+show_options() {
+    echo -e "${WHITE}Installation Options:${NC}"
+    echo "  🚀 Full Installation    - Complete desktop environment (recommended)"
+    echo "  ⚡ Minimal Installation - Essential components only"
+    echo "  👀 Dry Run             - Preview what will be installed"
+    echo ""
+    echo -e "${WHITE}Features:${NC}"
+    echo "  • Hyprland wayland compositor with 10+ config modules"
+    echo "  • Dual waybar system (controls + AMD GPU monitoring)"
+    echo "  • Dynamic theming that adapts to any wallpaper"
+    echo "  • AI-powered git automation with local LLMs"
+    echo "  • Web dashboard for system monitoring"
+    echo "  • Zero-intervention setup from fresh Arch installation"
+    echo ""
+}
+
+# Parse command line arguments
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            --minimal|-m)
+                MINIMAL=true
+                log "INFO" "Minimal installation mode enabled"
+                shift
+                ;;
+            --yes|-y)
+                YES_TO_ALL=true
+                log "INFO" "Auto-confirmation enabled"
+                shift
+                ;;
+            --dry-run|-d)
+                DRY_RUN=true
+                log "INFO" "Dry run mode enabled"
+                shift
+                ;;
+            --verbose|-v)
+                VERBOSE=true
+                log "INFO" "Verbose mode enabled"
+                shift
+                ;;
+            --help|-h)
+                show_help
+                exit 0
+                ;;
+            *)
+                log "ERROR" "Unknown option: $1"
+                show_help
+                exit 1
+                ;;
+        esac
+    done
+}
+
+show_help() {
+    cat << EOF
+Evil Space Dotfiles - One-Command Installation
+
+USAGE:
+    ./install.sh [OPTIONS]
+
+OPTIONS:
+    -m, --minimal     Install only essential components
+    -y, --yes         Auto-confirm all prompts
+    -d, --dry-run     Preview installation without changes
+    -v, --verbose     Show detailed output
+    -h, --help        Show this help message
+
+EXAMPLES:
+    ./install.sh                    # Interactive full installation
+    ./install.sh --yes              # Automated full installation
+    ./install.sh --minimal --yes    # Automated minimal installation
+    ./install.sh --dry-run          # Preview what will be installed
+
+EOF
 }
 
 # Check system requirements
 check_requirements() {
-    log_section "System Requirements Check"
+    log "SECTION" "System Requirements Check"
+    
+    # Check if running as root
+    if [[ $EUID -eq 0 ]]; then
+        log "ERROR" "This script should not be run as root!"
+        log "INFO" "Run as regular user with sudo privileges"
+        exit 1
+    fi
     
     # Check if running on Arch Linux
     if [[ ! -f /etc/arch-release ]]; then
-        log_error "This dotfiles setup is designed for Arch Linux"
-        log_error "Please adapt the setup scripts for your distribution"
+        log "WARNING" "This script is designed for Arch Linux"
+        if [[ "$YES_TO_ALL" == "false" ]]; then
+            read -p "Continue anyway? [y/N]: " -n 1 -r
+            echo
+            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+                log "INFO" "Installation cancelled"
+                exit 0
+            fi
+        fi
+    fi
+    
+    # Check internet connection
+    log "STEP" "Checking internet connection..."
+    if ! ping -c 1 archlinux.org &> /dev/null; then
+        log "ERROR" "No internet connection detected"
+        log "INFO" "Internet connection required for package installation"
         exit 1
     fi
-    log_success "Running on Arch Linux"
+    log "SUCCESS" "Internet connection verified"
     
-    # Check if running as regular user
-    if [[ $EUID -eq 0 ]]; then
-        log_error "This script should not be run as root"
-        exit 1
+    # Check sudo privileges
+    log "STEP" "Verifying sudo privileges..."
+    if ! sudo -n true 2>/dev/null; then
+        log "INFO" "Sudo access required - please enter password if prompted"
+        sudo -v
     fi
-    log_success "Running as regular user"
+    log "SUCCESS" "Sudo privileges verified"
     
-    # Check basic requirements
-    local required_tools=("git" "curl" "wget")
-    for tool in "${required_tools[@]}"; do
-        if command -v "$tool" >/dev/null 2>&1; then
-            log_success "$tool is installed"
-        else
-            log_error "$tool is required but not installed"
-            exit 1
-        fi
-    done
-}
-
-# Show installation options
-show_menu() {
-    log_section "Installation Options"
-    echo -e "${YELLOW}Choose your installation type:${NC}"
-    echo
-    echo -e "${CYAN}1.${NC} 🚀 Quick Start    - Essential setup (15-30 minutes)"
-    echo -e "${CYAN}2.${NC} 🌟 Full Install   - Complete environment (45-90 minutes)"
-    echo -e "${CYAN}3.${NC} 🔧 Custom Install - Choose specific components"
-    echo -e "${CYAN}4.${NC} 📖 Show Documentation"
-    echo -e "${CYAN}5.${NC} 🔄 Update Existing Installation"
-    echo -e "${CYAN}6.${NC} ❌ Exit"
-    echo
-}
-
-# Quick start installation
-quick_start() {
-    log_section "Quick Start Installation"
-    log_info "Installing essential components for immediate use..."
+    # Check available disk space (at least 4GB)
+    local available_space
+    available_space=$(df / | awk 'NR==2 {print $4}')
+    local required_space=$((4 * 1024 * 1024)) # 4GB in KB
     
-    # Run essential setup scripts
-    "$DOTFILES_DIR/scripts/setup/01-prerequisites.sh" --yes
-    "$DOTFILES_DIR/scripts/setup/02-setup-chaotic-aur.sh" --yes
-    "$DOTFILES_DIR/scripts/setup/03-install-packages.sh" --yes --no-gaming --no-optional --no-multimedia
-    "$DOTFILES_DIR/scripts/setup/04-deploy-dotfiles.sh" --yes
-    "$DOTFILES_DIR/scripts/setup/05-setup-theming.sh" --yes
-    
-    # Set fish as default shell
-    log_section "Setting Up Fish Shell"
-    if command -v fish >/dev/null 2>&1; then
-        log_info "Setting fish as default shell..."
-        if chsh -s "$(which fish)"; then
-            log_success "Fish shell set as default"
-            log_info "Fish configuration deployed to ~/.config/fish/"
-        else
-            log_warning "Failed to set fish as default shell - you may need to run: chsh -s \$(which fish)"
+    if [[ $available_space -lt $required_space ]]; then
+        log "WARNING" "Low disk space: $(($available_space / 1024 / 1024))GB available, 4GB recommended"
+        if [[ "$YES_TO_ALL" == "false" ]]; then
+            read -p "Continue with limited space? [y/N]: " -n 1 -r
+            echo
+            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+                log "INFO" "Installation cancelled due to disk space"
+                exit 0
+            fi
         fi
     else
-        log_warning "Fish shell not found - it should be installed but may need a reload"
+        log "SUCCESS" "Sufficient disk space available: $(($available_space / 1024 / 1024))GB"
+    fi
+}
+
+# Run installation phase safely
+run_phase() {
+    local script="$1"
+    local description="$2"
+    local phase_num="$3"
+    local total_phases="$4"
+    
+    log "SECTION" "Phase $phase_num/$total_phases: $description"
+    
+    local script_path="$SETUP_DIR/$script"
+    
+    if [[ ! -f "$script_path" ]]; then
+        log "ERROR" "Installation script not found: $script"
+        return 1
     fi
     
-    log_success "Quick start installation completed!"
-    log_info "You can now log out and log back in to use Hyprland with Fish shell"
-    log_info "Run '$0' again to install additional components"
-}
-
-# Full installation
-full_install() {
-    log_section "Full Installation"
-    log_info "Installing complete Evil Space environment..."
+    if [[ ! -x "$script_path" ]]; then
+        chmod +x "$script_path"
+    fi
     
-    # Run complete installation
-    "$DOTFILES_DIR/scripts/setup/00-complete-installation.sh" --yes
+    if [[ "$DRY_RUN" == "true" ]]; then
+        log "INFO" "[DRY RUN] Would execute: $script ($description)"
+        return 0
+    fi
     
-    log_success "Full installation completed!"
-    log_info "Your Evil Space environment is ready!"
-    log_info "Reboot your system and log in to Hyprland"
-}
-
-# Custom installation
-custom_install() {
-    log_section "Custom Installation"
-    log_info "Choose specific components to install..."
+    # Build script arguments
+    local script_args=()
+    [[ "$YES_TO_ALL" == "true" ]] && script_args+=("--yes")
+    [[ "$MINIMAL" == "true" ]] && script_args+=("--minimal")
     
-    echo -e "${YELLOW}Available components:${NC}"
-    echo -e "${CYAN}1.${NC} Prerequisites & System Setup"
-    echo -e "${CYAN}2.${NC} Package Installation"
-    echo -e "${CYAN}3.${NC} Dotfiles Deployment"
-    echo -e "${CYAN}4.${NC} Theming System"
-    echo -e "${CYAN}5.${NC} AI Integration (Ollama)"
-    echo -e "${CYAN}6.${NC} Dashboard & Monitoring (included in full install)"
-    echo -e "${CYAN}7.${NC} Media & Storage Setup (included in full install)"
-    echo -e "${CYAN}8.${NC} Back to Main Menu"
-    echo
+    # Execute with progress tracking
+    log "STEP" "Executing: $script"
+    local start_time=$SECONDS
     
-    read -p "Select component (1-8): " choice
-    
-    case $choice in
-        1) "$DOTFILES_DIR/scripts/setup/01-prerequisites.sh" ;;
-        2) "$DOTFILES_DIR/scripts/setup/03-install-packages.sh" ;;
-        3) "$DOTFILES_DIR/scripts/setup/04-deploy-dotfiles.sh" ;;
-        4) "$DOTFILES_DIR/scripts/setup/05-setup-theming.sh" ;;
-        5) "$DOTFILES_DIR/scripts/setup/08-setup-ollama.sh" ;;
-        6) log_info "Dashboard is included in full installation" ;;
-        7) log_info "Media setup is included in full installation" ;;
-        8) return ;;
-        *) log_error "Invalid choice"; custom_install ;;
-    esac
-}
-
-# Show documentation
-show_documentation() {
-    log_section "Documentation"
-    echo -e "${CYAN}📖 Available Documentation:${NC}"
-    echo
-    echo -e "${CYAN}Main Documentation:${NC}"
-    echo -e "• README.md - Overview and quick start"
-    echo -e "• docs/ARCHITECTURE.md - System architecture"
-    echo -e "• docs/DYNAMIC_THEMES.md - Theming system"
-    echo
-    echo -e "${CYAN}Configuration Structure:${NC}"
-    echo -e "• config/shell/fish/ - Shell configuration"
-    echo -e "• config/editors/ - Neovim and Kitty setup"
-    echo -e "• config/ui/ - Waybar, Dunst, Rofi configs"
-    echo -e "• config/themes/ - Matugen and GTK theming"
-    echo -e "• config/wm/hypr/ - Hyprland window manager"
-    echo
-    echo -e "${CYAN}Scripts:${NC}"
-    echo -e "• scripts/setup/ - Installation scripts"
-    echo -e "• scripts/theming/ - Theme management"
-    echo -e "• scripts/ai/ - AI integration tools"
-    echo
-    read -p "Press Enter to return to main menu..."
-}
-
-# Update existing installation
-update_installation() {
-    log_section "Update Installation"
-    log_info "Updating existing Evil Space installation..."
-    
-    # Pull latest changes
-    if git -C "$DOTFILES_DIR" pull origin main; then
-        log_success "Pulled latest changes from repository"
+    if [[ "$VERBOSE" == "true" ]]; then
+        "$script_path" "${script_args[@]}"
     else
-        log_warning "Could not pull latest changes"
+        "$script_path" "${script_args[@]}" >> "$LOG_FILE" 2>&1
     fi
     
-    # Re-deploy configurations
-    "$DOTFILES_DIR/scripts/setup/04-deploy-dotfiles.sh" --force --yes
+    local exit_code=$?
+    local duration=$((SECONDS - start_time))
     
-    # Update theming
-    "$DOTFILES_DIR/scripts/setup/05-setup-theming.sh" --yes
-    
-    log_success "Installation updated successfully!"
+    if [[ $exit_code -eq 0 ]]; then
+        log "SUCCESS" "Phase completed in ${duration}s: $description"
+        return 0
+    else
+        log "ERROR" "Phase failed after ${duration}s: $description (exit code: $exit_code)"
+        return 1
+    fi
 }
 
-# Main installation loop
+# Main installation phases
+run_installation() {
+    local total_phases=6
+    local start_time=$SECONDS
+    
+    log "SECTION" "Starting Installation"
+    log "INFO" "Mode: $([ "$MINIMAL" == "true" ] && echo "Minimal" || echo "Full")"
+    log "INFO" "Log file: $LOG_FILE"
+    
+    # Phase 1: Prerequisites
+    run_phase "01-prerequisites.sh" "System Prerequisites" 1 $total_phases || return 1
+    run_phase "02-setup-chaotic-aur.sh" "Chaotic AUR Repository" 1 $total_phases || return 1
+    
+    # Phase 2: Package installation
+    local package_args=()
+    [[ "$YES_TO_ALL" == "true" ]] && package_args+=("--yes")
+    if [[ "$MINIMAL" == "true" ]]; then
+        package_args+=("--no-gaming" "--no-optional" "--no-multimedia")
+    fi
+    
+    log "SECTION" "Phase 2/$total_phases: Package Installation"
+    log "STEP" "Installing packages with args: ${package_args[*]}"
+    
+    if [[ "$DRY_RUN" == "false" ]]; then
+        if [[ "$VERBOSE" == "true" ]]; then
+            "$SETUP_DIR/03-install-packages.sh" "${package_args[@]}"
+        else
+            "$SETUP_DIR/03-install-packages.sh" "${package_args[@]}" >> "$LOG_FILE" 2>&1
+        fi
+        log "SUCCESS" "Package installation completed"
+    else
+        log "INFO" "[DRY RUN] Would install packages"
+    fi
+    
+    # Phase 3: Configuration deployment
+    run_phase "04-deploy-dotfiles.sh" "Dotfiles Deployment" 3 $total_phases || return 1
+    run_phase "05-setup-theming.sh" "Theming System" 3 $total_phases || return 1
+    
+    # Phase 4: Services and optimization (conditional)
+    if [[ "$MINIMAL" == "false" ]]; then
+        run_phase "08-setup-ollama.sh" "AI Platform (Ollama)" 4 $total_phases
+        run_phase "09-setup-virt-manager.sh" "Virtualization" 4 $total_phases
+    fi
+    
+    # Phase 5: User configuration
+    run_phase "13-setup-user-groups.sh" "User Groups" 5 $total_phases || return 1
+    run_phase "14-setup-services.sh" "System Services" 5 $total_phases || return 1
+    
+    # Phase 6: Final setup
+    if [[ "$MINIMAL" == "false" ]]; then
+        run_phase "19-setup-dashboard.sh" "Web Dashboard" 6 $total_phases
+    fi
+    
+    local total_time=$((SECONDS - start_time))
+    log "SUCCESS" "All phases completed in $((total_time / 60))m $((total_time % 60))s"
+}
+
+# Show installation summary
+show_summary() {
+    log "SECTION" "Installation Complete! 🎉"
+    
+    local total_time=$((SECONDS / 60))
+    
+    echo -e "\n${GREEN}🌌 Evil Space dotfiles installed successfully! 💀${NC}"
+    echo -e "${WHITE}Total time: ${total_time} minutes${NC}"
+    echo ""
+    echo -e "${WHITE}What's installed:${NC}"
+    echo "  ✅ Hyprland wayland compositor"
+    echo "  ✅ Dual waybar system with AMD GPU monitoring"
+    echo "  ✅ Dynamic Material Design 3 theming"
+    if [[ "$MINIMAL" == "false" ]]; then
+        echo "  ✅ Local AI platform (Ollama)"
+        echo "  ✅ Virtualization support"
+        echo "  ✅ Web monitoring dashboard"
+    fi
+    echo ""
+    echo -e "${WHITE}Next steps:${NC}"
+    echo "  1. ${CYAN}logout${NC} and login again (for group changes)"
+    echo "  2. Start Hyprland: ${CYAN}Hyprland${NC}"
+    echo "  3. Set wallpaper: ${CYAN}Super + W${NC}"
+    echo "  4. Launch dashboard: ${CYAN}dashboard${NC}"
+    echo "  5. Check services: ${CYAN}systemctl --user status${NC}"
+    echo ""
+    echo -e "${WHITE}Useful commands:${NC}"
+    echo "  ${CYAN}dashboard${NC}         - Web monitoring interface"
+    echo "  ${CYAN}wallpaper-manager${NC} - Interactive wallpaper selector"
+    echo "  ${CYAN}theme-space${NC}       - Apply space theme"
+    echo "  ${CYAN}groups_info check${NC} - Verify user groups"
+    echo ""
+    echo -e "${GREEN}Welcome to the void! 🚀${NC}"
+    echo -e "Full log: ${LOG_FILE}"
+}
+
+# Failure recovery
+handle_failure() {
+    log "ERROR" "Installation failed!"
+    echo ""
+    echo -e "${RED}💀 Installation failed at phase: $1${NC}"
+    echo -e "${WHITE}Recovery options:${NC}"
+    echo "  1. Check the log file: ${LOG_FILE}"
+    echo "  2. Re-run with --verbose for detailed output"
+    echo "  3. Try minimal installation: ./install.sh --minimal"
+    echo "  4. Report the issue with log file"
+    echo ""
+    echo -e "${WHITE}Common fixes:${NC}"
+    echo "  • Ensure internet connection is stable"
+    echo "  • Verify sudo privileges work"
+    echo "  • Check available disk space (4GB+ recommended)"
+    echo ""
+    exit 1
+}
+
+# Confirmation prompt
+confirm_installation() {
+    if [[ "$YES_TO_ALL" == "true" ]]; then
+        return 0
+    fi
+    
+    echo -e "${WHITE}Ready to install Evil Space dotfiles?${NC}"
+    echo ""
+    echo "This will:"
+    echo "  • Install $([ "$MINIMAL" == "true" ] && echo "~200" || echo "397") packages"
+    echo "  • Configure complete desktop environment"
+    echo "  • Take approximately $([ "$MINIMAL" == "true" ] && echo "20-30" || echo "45-60") minutes"
+    echo ""
+    
+    read -p "Proceed with installation? [y/N]: " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        log "INFO" "Installation cancelled by user"
+        exit 0
+    fi
+}
+
+# Main execution
 main() {
     show_banner
-    show_structure
+    show_options
     check_requirements
+    confirm_installation
     
-    while true; do
-        show_menu
-        read -p "Enter your choice (1-6): " choice
-        
-        case $choice in
-            1) quick_start; break ;;
-            2) full_install; break ;;
-            3) custom_install ;;
-            4) show_documentation ;;
-            5) update_installation; break ;;
-            6) log_info "Exiting installer"; exit 0 ;;
-            *) log_error "Invalid choice. Please select 1-6." ;;
-        esac
-        
-        echo
-    done
-    
-    log_section "Installation Complete"
-    log_success "Evil Space dotfiles installation finished!"
-    log_info "Log file: $LOG_FILE"
-    
-    if [[ $choice -eq 1 || $choice -eq 2 ]]; then
-        echo
-        echo -e "${CYAN}🚀 Next Steps:${NC}"
-        echo -e "1. ${YELLOW}Reboot your system${NC}"
-        echo -e "2. ${YELLOW}Log in to Hyprland${NC}"
-        echo -e "3. ${YELLOW}Press Super+D to open the launcher${NC}"
-        echo -e "4. ${YELLOW}Change wallpaper to see dynamic theming${NC}"
-        echo
-        echo -e "${CYAN}🎨 Theming:${NC}"
-        echo -e "• Use the wallpaper manager: ${YELLOW}Super+W${NC}"
-        echo -e "• Manual theme switching: ${YELLOW}theme${NC}"
-        echo
-        echo -e "${CYAN}📊 Dashboard:${NC}"
-        echo -e "• Start dashboard: ${YELLOW}fish ~/dotfiles/apps/dashboard/start_dashboard.fish${NC}"
-        echo -e "• Access at: ${YELLOW}http://localhost:8080${NC}"
-        echo
-        echo -e "${CYAN}🤖 AI Tools:${NC}"
-        echo -e "• AI health check: ${YELLOW}ai${NC}"
-        echo -e "• Git with AI: ${YELLOW}dots${NC}"
-        echo
+    if run_installation; then
+        show_summary
+    else
+        handle_failure "Installation phases"
     fi
 }
 
-# Run main function
-main "$@" 
+# Trap errors
+trap 'handle_failure "Unexpected error"' ERR
+
+# Parse arguments and run
+parse_args "$@"
+main 
