@@ -134,7 +134,7 @@ manage_system_service() {
     # Check if service exists
     if ! systemctl list-unit-files | grep -q "^$service"; then
         log_warning "$service service not found, skipping"
-        return 1
+        return 0  # Return success so script doesn't exit
     fi
     
     case "$action" in
@@ -190,7 +190,7 @@ manage_user_service() {
     # Check if service exists
     if ! systemctl --user list-unit-files | grep -q "^$service"; then
         log_warning "User service $service not found, skipping"
-        return 1
+        return 0  # Return success so script doesn't exit
     fi
     
     case "$action" in
@@ -274,11 +274,15 @@ show_service_status() {
 enable_essential_services() {
     log_section "Enabling Essential Services"
     
-    # Essential system services
+    # Essential system services (only enable if installed)
     local essential_system=(
         "NetworkManager:Network connection management"
-        "libvirtd:Virtualization support"
     )
+    
+    # Add libvirtd only if it's installed (virtualization is optional)
+    if systemctl list-unit-files | grep -q "^libvirtd.service"; then
+        essential_system+=("libvirtd:Virtualization support")
+    fi
     
     for service_info in "${essential_system[@]}"; do
         IFS=':' read -r service description <<< "$service_info"
@@ -336,9 +340,12 @@ enable_ai_services() {
 enable_development_services() {
     log_section "Enabling Development Services"
     
-    local dev_services=(
-        "docker:Container platform"
-    )
+    local dev_services=()
+    
+    # Add docker only if it's installed
+    if systemctl list-unit-files | grep -q "^docker.service"; then
+        dev_services+=("docker:Container platform")
+    fi
     
     for service_info in "${dev_services[@]}"; do
         IFS=':' read -r service description <<< "$service_info"
