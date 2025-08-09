@@ -6,7 +6,7 @@
 
   environment.systemPackages = with pkgs; [
     mangohud
-    wine
+    wineWowPackages.full
     winetricks
     vkd3d
     corectrl

@@ -36,8 +36,8 @@ in
   systemd.user.services = {
     "swww-daemon" = {
       Unit = { Description = "swww daemon"; After = [ "graphical-session.target" ]; }; 
-      Service = { ExecStart = "${pkgs.swww}/bin/swww-daemon"; Restart = "on-failure"; RestartSec = 2; };
-      Install = { WantedBy = [ "default.target" "graphical-session.target" ]; };
+      Service = { ExecStart = "${pkgs.swww}/bin/swww-daemon"; Restart = "on-failure"; RestartSec = 2; }; 
+      Install = { WantedBy = [ "graphical-session.target" ]; };
     };
 
     "wallpaper-restore" = {

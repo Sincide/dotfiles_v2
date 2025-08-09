@@ -1,9 +1,11 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, userName ? "martin", ... }:
 {
   virtualisation.libvirtd.enable = true;
-  programs.virt-manager.enable = true;
 
-  users.users.martin.extraGroups = [ "kvm" "libvirt" ];
+  # Install virt-manager explicitly (some systems lack a module toggle)
+  environment.systemPackages = [ pkgs.virt-manager ];
+
+  users.users.${userName}.extraGroups = [ "kvm" "libvirt" ];
 }
 
 

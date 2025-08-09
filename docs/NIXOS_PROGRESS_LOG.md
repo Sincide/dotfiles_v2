@@ -38,6 +38,12 @@ Next
 - Validate package attribute names on a VM build; adjust if any mismatches.
 - Add optional `greetd` module (disabled by default).
 
+Fixes/Adjustments
+- desktop: add `niri` to system packages for parity with Hyprland
+- gaming: switch to `wineWowPackages.full` for 32/64-bit support
+- virtualization: install `virt-manager` via packages; parametrize username; add groups to the chosen user
+- base: explicitly enable `xdg.portal.wlr`
+
 Risks / Pitfalls
 - Waybar service ordering: keep After dependencies on `swww-daemon.service` and `graphical-session.target`.
 - Ollama model storage at `/var/lib/ollama` requires disk space.

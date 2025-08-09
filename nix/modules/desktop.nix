@@ -3,6 +3,7 @@
   # Core desktop package set (no DM; TTY manual start of Hyprland or Niri)
   environment.systemPackages = with pkgs; [
     hyprland
+    niri
     waybar
     dunst
     rofi-wayland
