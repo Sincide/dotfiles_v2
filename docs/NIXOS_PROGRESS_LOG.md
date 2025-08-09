@@ -39,11 +39,30 @@ Next
 - Add optional `greetd` module (disabled by default).
 
 Fixes/Adjustments
-- bootstrap: created `nix/bootstrap.sh` and removed mixed-location script plan
 - desktop: add `niri` to system packages for parity with Hyprland
 - gaming: switch to `wineWowPackages.full` for 32/64-bit support
 - virtualization: install `virt-manager` via packages; parametrize username; add groups to the chosen user
 - base: explicitly enable `xdg.portal.wlr`
+- bootstrap: created `nix/bootstrap.sh` and removed mixed-location script plan
+
+Errors discovered and fixes
+- flake syntax error (unexpected '}', expecting ';' or '=') when running bootstrap
+  - Cause: duplicate/experimental second outputs block in `nix/flake.nix` with an inline `${if ...}` expression
+  - Fix: removed the duplicate block; kept a single, clean outputs set that defines `nixosConfigurations.{main,vm}` and integrates Home Manager
+
+- HM evaluation error: `function 'anonymous lambda' called without required argument 'pkgs'` at `nix/home/user.nix:1:1`
+  - Cause: importing `./home/user.nix` with arguments while HM already injects module args; `pkgs` wasn’t being passed
+  - Fix: pass `userName` via `home-manager.extraSpecialArgs`, and import `./home/user.nix` without args in `nix/flake.nix`
+
+- Nix module parity mismatches and missing bits
+  - Added `niri` alongside `hyprland` to `nix/modules/desktop.nix`
+  - Switched to `wineWowPackages.full` in `nix/modules/gaming.nix` for 32/64-bit wine support
+  - Ensured `virt-manager` is installed and `users.users.<name>.extraGroups = ["kvm" "libvirt"]` in `nix/modules/virtualization.nix`
+  - Enabled `xdg.portal.wlr` explicitly in `nix/modules/base.nix`
+
+- Bootstrap placement/flow
+  - Requirement: keep all Nix assets inside `nix/`
+  - Fix: added `nix/bootstrap.sh`; host `main` imports `hardware-configuration.nix` if present; bootstrap copies it from `/etc/nixos` when available
 
 Risks / Pitfalls
 - Waybar service ordering: keep After dependencies on `swww-daemon.service` and `graphical-session.target`.
