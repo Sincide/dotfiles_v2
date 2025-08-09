@@ -428,24 +428,29 @@ Examples:
             print("📥 Installing advanced dependencies via system packages...")
             
             if shutil.which("pacman"):
-                advanced_packages = [
-                    "python-rich", "python-psutil", "python-requests", 
-                    "python-textual", "python-aiohttp"
-                ]
+                # Install basic packages via system, but use pip for textual to ensure latest version
+                basic_packages = ["python-rich", "python-psutil", "python-requests"]
                 
+                print("📥 Installing basic packages via system...")
                 result = subprocess.run(
-                    ["sudo", "pacman", "-S", "--needed", "--noconfirm"] + advanced_packages,
+                    ["sudo", "pacman", "-S", "--needed", "--noconfirm"] + basic_packages,
                     capture_output=True, text=True, timeout=300
                 )
                 
                 if result.returncode == 0:
-                    print("✅ System packages installed successfully!")
-                    print("🔄 Restarting with full TUI capabilities...")
-                    # Restart with flag to prevent loop
-                    os.execv(sys.executable, [sys.executable, __file__, "--deps-installing"] + sys.argv[1:])
+                    print("✅ Basic system packages installed successfully!")
                 else:
-                    print("⚠️ System packages failed, trying pip...")
-                    raise subprocess.CalledProcessError(result.returncode, "pacman")
+                    print("⚠️ Some system packages failed, continuing with pip...")
+                
+                # Always use pip for textual to get latest version with Tabs support
+                print("📥 Installing textual via pip for latest features...")
+                subprocess.run([sys.executable, "-m", "pip", "install", "textual>=0.40.0"], 
+                             check=True, timeout=120)
+                
+                print("✅ All dependencies installed successfully!")
+                print("🔄 Restarting with full TUI capabilities...")
+                # Restart with flag to prevent loop
+                os.execv(sys.executable, [sys.executable, __file__, "--deps-installing"] + sys.argv[1:])
             
             # Fallback to pip
             print("📥 Installing via pip...")

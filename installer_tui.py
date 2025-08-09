@@ -8,7 +8,7 @@ intelligent recommendations, and beautiful visualizations.
 """
 
 from textual.app import App, ComposeResult
-from textual.containers import Container, Horizontal, Vertical, Tabs, TabPane
+from textual.containers import Container, Horizontal, Vertical
 from textual.widgets import (
     Header, Footer, Button, Static, ProgressBar, Log, Tree, 
     Checkbox, Select, Input, Label, Switch, DataTable
@@ -17,6 +17,17 @@ from textual.reactive import reactive
 from textual.message import Message
 from textual.binding import Binding
 from textual.screen import Screen
+
+# Handle version differences in textual
+try:
+    from textual.containers import Tabs, TabPane
+except ImportError:
+    try:
+        from textual.widgets import Tabs, TabPane
+    except ImportError:
+        # For older versions, we'll create simple alternatives
+        Tabs = Container
+        TabPane = Container
 from rich.text import Text
 from rich.table import Table
 from rich.panel import Panel
