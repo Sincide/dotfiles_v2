@@ -55,7 +55,7 @@ try:
     ADVANCED_DEPS_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️  Advanced features not available: {e}")
-    print("Run the basic installer first to install dependencies")
+    print("📦 Installing advanced dependencies automatically...")
     ADVANCED_DEPS_AVAILABLE = False
 
 class AdvancedInstaller:
@@ -414,11 +414,32 @@ Examples:
         'enable_rollback': not args.no_rollback,
     })
     
+    # Handle missing dependencies automatically
+    if not ADVANCED_DEPS_AVAILABLE:
+        print("🚀 Installing advanced dependencies for full TUI experience...")
+        try:
+            # Import and use the dependency installer from the basic installer
+            sys.path.insert(0, str(Path(__file__).parent))
+            from install import IntelligentInstaller
+            
+            basic_installer = IntelligentInstaller()
+            if await basic_installer.initialize_dependencies():
+                # Dependencies installed and installer restarted automatically
+                return 0
+            else:
+                print("❌ Failed to install dependencies")
+                print("💡 Try the reliable Bash installer: ./install.sh")
+                return 1
+                
+        except Exception as e:
+            print(f"❌ Dependency installation failed: {e}")
+            print("💡 Try the reliable Bash installer: ./install.sh")
+            return 1
+    
     try:
         # Initialize advanced features
         if not await installer.initialize():
             print("❌ Failed to initialize advanced features")
-            print("Try running the basic installer first: ./install.sh")
             return 1
         
         # Determine mode and run
