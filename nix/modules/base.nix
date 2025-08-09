@@ -41,7 +41,7 @@
     noto-fonts-emoji
     liberation_ttf
     dejavu_fonts
-    nerdfonts
+    nerd-fonts.jetbrains-mono
   ];
 
   # Pin system state version for stable migrations

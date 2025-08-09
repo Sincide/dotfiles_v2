@@ -73,6 +73,10 @@ Errors discovered and fixes
   - Cause: nixpkgs exposes Node.js; npm is bundled within nodejs and is not a top-level package attr
   - Fix: removed `npm` from `nix/modules/desktop.nix` package list (Node provides it)
 
+- Nerd fonts packaging change
+  - Cause: `nerdfonts` attr deprecated; fonts now under `pkgs.nerd-fonts.*`
+  - Fix: replaced `nerdfonts` with `nerd-fonts.jetbrains-mono` in `nix/modules/base.nix`
+
 - NixOS assertions during system build
   - `sound.enable` deprecated / overloaded: removed in favor of PipeWire-only setup in `nix/modules/base.nix`
   - Missing boot loader configuration: set safe defaults
