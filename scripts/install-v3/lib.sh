@@ -7,6 +7,24 @@ RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; PU
 
 # Globals expected by callers:
 # DOTFILES_DIR, LOG_DIR, MASTER_LOG, AUTO_YES, DRY_RUN, VERBOSE
+# Provide safe defaults without reassigning read-only variables.
+if [[ -z ${AUTO_YES+x} ]];   then AUTO_YES=false; fi
+if [[ -z ${DRY_RUN+x} ]];    then DRY_RUN=false;  fi
+if [[ -z ${VERBOSE+x} ]];    then VERBOSE=false;  fi
+
+# Set LOG_DIR only if truly unset. Respect read-only vars defined by callers.
+if [[ -z ${LOG_DIR+x} ]]; then
+  if [[ -n ${DOTFILES_DIR+x} && -n "${DOTFILES_DIR}" ]]; then
+    LOG_DIR="${DOTFILES_DIR}/logs"
+  else
+    LOG_DIR="${HOME}/dotfiles-install-logs"
+  fi
+fi
+
+# Ensure MASTER_LOG is defined if unset.
+if [[ -z ${MASTER_LOG+x} ]]; then
+  MASTER_LOG="${LOG_DIR}/install_v3_current.log"
+fi
 
 mkdir -p "${LOG_DIR}"
 
@@ -28,7 +46,11 @@ require_not_root() { if [[ $EUID -eq 0 ]]; then _log ERROR "Run as regular user,
 
 check_arch() { if [[ ! -f /etc/arch-release ]]; then _log WARN "Not Arch Linux"; fi; }
 
-ensure_sudo() { if ! sudo -n true 2>/dev/null; then _log INFO "Requesting sudo"; sudo -v; fi; }
+ensure_sudo() {
+  # In dry-run mode, never prompt for sudo
+  if $DRY_RUN; then return 0; fi
+  if ! sudo -n true 2>/dev/null; then _log INFO "Requesting sudo"; sudo -v; fi
+}
 
 check_net() { _log STEP "Checking internet"; ping -c1 archlinux.org &>/dev/null || { _log ERROR "No internet"; exit 1; }; _log SUCCESS "Internet OK"; }
 

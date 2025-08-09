@@ -10,10 +10,10 @@ pac_update || true
 install_pkgs base-devel git curl wget networkmanager bluez bluez-utils openssh rsync || true
 
 _log STEP "Enable essential services"
-$DRY_RUN || {
+if ! $DRY_RUN; then
   sudo systemctl enable --now NetworkManager || true
   sudo systemctl enable --now bluetooth || true
   sudo systemctl enable --now sshd || true
-}
+fi
 
 _log SUCCESS "Prerequisites ready"
