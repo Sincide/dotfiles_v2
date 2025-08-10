@@ -234,24 +234,59 @@ Examples:
         return False
     
     def process_image_ai(self, args):
-        """AI-powered image processing using Claude Code vision"""
+        """AI-powered image processing using Claude Code vision with caching"""
         self.logger.info("🤖 Starting AI image processing")
         self.logger.debug(f"Image: {args.image_path}")
         self.logger.debug(f"Config: {args.config}")
         
         try:
-            # Import vision analyzer
+            # Import required modules
             import sys
             from pathlib import Path
             core_path = Path(__file__).parent / "core"
             sys.path.insert(0, str(core_path))
             from vision_analyzer import ClaudeVisionAnalyzer
+            from cache_manager import CacheManager
+            from md3_generator import MD3Generator
+            from template_processor import TemplateIntegrator
+            
+            # Initialize cache manager
+            cache_manager = CacheManager(self.logger)
+            
+            # Check cache first
+            cached_result = cache_manager.get_cached_analysis(args.image_path)
+            if cached_result:
+                self.logger.info("⚡ Using cached analysis (instant theming!)")
+                # Use cached analysis and palette
+                analysis_data = cached_result['analysis']
+                palette_data = cached_result['palette']
+                
+                self.logger.info(f"   📂 Cached category: {analysis_data.get('category', 'unknown')}")
+                self.logger.info(f"   🎭 Cached mood: {analysis_data.get('mood', 'unknown')}")
+                self.logger.info(f"   🌡️ Cached temperature: {analysis_data.get('color_temperature', 'unknown')}")
+                self.logger.info(f"   🎨 Cached colors: {', '.join(analysis_data.get('dominant_colors', [])[:3])}")
+                
+                # Apply cached palette to templates
+                template_integrator = TemplateIntegrator(self.logger)
+                config_path = args.config if args.config else "/home/martin/dotfiles/config/themes/matugen/config.toml"
+                
+                success = template_integrator.apply_ai_colors_to_templates(palette_data, config_path)
+                if success:
+                    self.logger.success("✅ Cached AI color processing completed successfully!")
+                    self.logger.info("🎉 All configuration files updated with cached AI colors")
+                    self._restart_applications(args.image_path)
+                    return True
+                else:
+                    self.logger.error("❌ Template processing failed with cached data")
+                    return False
+            
+            # No cache - perform fresh AI analysis
+            self.logger.info("🔍 No cache found - performing fresh Claude Code vision analysis...")
             
             # Initialize vision analyzer
             analyzer = ClaudeVisionAnalyzer(self.logger)
             
             # Perform AI vision analysis
-            self.logger.info("🔍 Performing Claude Code vision analysis...")
             analysis = analyzer.analyze_image(args.image_path)
             
             if not analysis.success:
@@ -263,10 +298,6 @@ Examples:
             self.logger.info(f"   🎭 Mood: {analysis.mood}")
             self.logger.info(f"   🌡️ Color temperature: {analysis.color_temperature}")
             self.logger.info(f"   🎨 Dominant colors: {', '.join(analysis.dominant_colors[:3])}")
-            
-            # Import MD3 generator and template processor
-            from md3_generator import MD3Generator
-            from template_processor import TemplateIntegrator
             
             # Generate Material Design 3 palette from AI analysis
             self.logger.info("🎨 Generating Material Design 3 color palette...")
@@ -288,6 +319,18 @@ Examples:
                 if success:
                     self.logger.success("✅ AI color processing completed successfully!")
                     self.logger.info("🎉 All configuration files updated with AI-generated colors")
+                    
+                    # Store results in cache for future instant access
+                    analysis_result = {
+                        'category': analysis.category,
+                        'mood': analysis.mood,
+                        'dominant_colors': analysis.dominant_colors,
+                        'color_temperature': analysis.color_temperature,
+                        'contrast_level': analysis.contrast_level,
+                        'subject_matter': analysis.subject_matter,
+                        'atmosphere': analysis.atmosphere
+                    }
+                    cache_manager.store_analysis(args.image_path, analysis_result, palette)
                     
                     # Restart applications to apply new colors (use existing reload_apps.sh)
                     self.logger.info("🔄 Restarting applications to apply new theme...")
