@@ -1,12 +1,16 @@
-# Clean Fish Configuration
-# No plugins - just essential settings
+# Clean Fish Configuration - All-in-One
+# No plugins - just essential settings and functions
 
 # Use fastfetch as greeting
 function fish_greeting
     fastfetch
 end
 
-# Essential aliases
+# =============================================================================
+# DOTFILES & AI SHORTCUTS
+# =============================================================================
+
+# Dotfiles management
 alias dot='$HOME/dotfiles/scripts/git/ai-commit.sh'
 alias dots='$HOME/dotfiles/scripts/git/ai-commit.sh sync'
 alias dotps='$HOME/dotfiles/scripts/git/ai-commit.sh pull-sync'
@@ -25,10 +29,16 @@ alias ollama-models='ollama list'
 alias llama='ollama run llama3.2:3b'
 alias coder='ollama run qwen2.5-coder:14b'
 
-# System shortcuts
+# =============================================================================
+# SYSTEM & FILE MANAGEMENT
+# =============================================================================
+
+# Enhanced file listing (using eza)
 alias ll='eza -l --all --header --git --icons --group-directories-first'
 alias la='eza -A'
 alias l='eza -CF'
+
+# System utilities
 alias cls='clear'
 alias ff='fastfetch'
 alias grep='grep --color=auto'
@@ -47,6 +57,40 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 
+# =============================================================================
+# GIT SHORTCUTS
+# =============================================================================
+
+alias g='git'
+alias gs='git status'
+alias ga='git add'
+alias gc='git commit'
+alias gp='git push'
+alias gl='git log --oneline'
+
+# =============================================================================
+# SYSTEM MONITORING & MANAGEMENT
+# =============================================================================
+
+# System information
+function sysinfo
+    system-monitor all
+end
+
+# System logs
+function logs
+    journalctl -f $argv
+end
+
+# Network ports
+function ports
+    netstat -tuln $argv
+end
+
+# =============================================================================
+# THEMING & MEDIA
+# =============================================================================
+
 # Theming shortcuts
 alias theme='~/dotfiles/scripts/theming/dynamic_theme_switcher.sh'
 alias wall='swww img'
@@ -57,14 +101,23 @@ alias organize-preview='~/dotfiles/scripts/media/organize_media_enhanced.fish --
 alias organize-debug='~/dotfiles/scripts/media/organize_media_enhanced.fish --debug'
 alias autosubsyncall='~/dotfiles/scripts/media/subdlsync.fish'
 
+# =============================================================================
+# SPECIALIZED SHORTCUTS
+# =============================================================================
+
 # Quiz shortcuts
 alias clquiz='cd /mnt/Stuff/AI_creations/clquiz && ./cybersec-quiz'
 
-# Simple functions
+# =============================================================================
+# UTILITY FUNCTIONS
+# =============================================================================
+
+# Create directory and cd into it
 function mkcd
     mkdir -p $argv[1]; and cd $argv[1]
 end
 
+# Comprehensive file extraction function
 function extract
     if test -f $argv[1]
         switch $argv[1]
@@ -72,19 +125,48 @@ function extract
                 tar xjf $argv[1]
             case '*.tar.gz'
                 tar xzf $argv[1]
-            case '*.zip'
-                unzip $argv[1]
+            case '*.bz2'
+                bunzip2 $argv[1]
+            case '*.rar'
+                unrar x $argv[1]
+            case '*.gz'
+                gunzip $argv[1]
             case '*.tar'
                 tar xf $argv[1]
+            case '*.tbz2'
+                tar xjf $argv[1]
+            case '*.tgz'
+                tar xzf $argv[1]
+            case '*.zip'
+                unzip $argv[1]
+            case '*.Z'
+                uncompress $argv[1]
             case '*.7z'
                 7z x $argv[1]
             case '*'
-                echo "'$argv[1]' cannot be extracted"
+                echo "'$argv[1]' cannot be extracted via extract()"
         end
     else
         echo "'$argv[1]' is not a valid file"
     end
 end
+
+# =============================================================================
+# PATH CONFIGURATION
+# =============================================================================
+
+# Add npm global bin to PATH for user-installed npm packages
+if not contains $HOME/.npm-global/bin $fish_user_paths
+    set -U fish_user_paths $HOME/.npm-global/bin $fish_user_paths
+end
+
+# Local bin directories
+set -gx PATH $HOME/.local/bin $PATH
+fish_add_path $HOME/.local/bin
+
+# =============================================================================
+# PROMPT CONFIGURATION
+# =============================================================================
 
 # Evil Space prompt (recreated without plugins)
 function fish_prompt
