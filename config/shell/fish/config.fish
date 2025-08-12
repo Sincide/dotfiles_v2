@@ -1,8 +1,10 @@
 # Clean Fish Configuration
 # No plugins - just essential settings
 
-# No greeting
-set -g fish_greeting ""
+# Use fastfetch as greeting
+function fish_greeting
+    fastfetch
+end
 
 # Essential aliases
 alias dot='$HOME/dotfiles/scripts/git/ai-commit.sh'

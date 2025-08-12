@@ -250,6 +250,7 @@ get_config_directories() {
         "config/themes/gtk/gtk-3.0"
         "config/themes/gtk/gtk-4.0"
         "config/editors/nvim"
+        "config/cli"
     )
     printf '%s\n' "${configs[@]}"
 }
