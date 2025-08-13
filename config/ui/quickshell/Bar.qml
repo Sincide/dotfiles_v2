@@ -5,8 +5,39 @@ import QtQuick
 import QtQuick.Layouts
 import "./components"
 
+/*
+ * QuickShell Main Bar - Optimized Architecture
+ * 
+ * CURRENT FEATURES:
+ * - Real-time Material Design 3 theming via ThemeColors.qml import
+ * - Multi-monitor support with workspace management
+ * - Static configuration preserved during theme changes
+ * 
+ * PLANNED FEATURES:
+ * - System Configuration Management Sidebar:
+ *   • Network settings panel
+ *   • Audio/Bluetooth controls
+ *   • Display configuration
+ *   • Power management
+ *   • System monitoring (CPU, RAM, GPU)
+ * 
+ * - Advanced Notification System:
+ *   • Custom notification center widget
+ *   • Notification history and management
+ *   • Action buttons and quick replies
+ *   • Do not disturb modes
+ *   • App-specific notification settings
+ * 
+ * - Additional Modules:
+ *   • Weather widget with forecasts
+ *   • Calendar with event management
+ *   • System tray replacement
+ *   • Media controls with album art
+ *   • Quick settings toggles
+ */
+
 Scope {
-    // Import dynamic colors
+    // Import dynamic colors - updates in real-time without restart
     ThemeColors {
         id: themeColors
     }
