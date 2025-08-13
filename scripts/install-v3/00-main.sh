@@ -98,7 +98,7 @@ post_install_checks() {
   fi
 
   # Key symlinks
-  local cfgs=(hypr waybar kitty fish dunst rofi swappy matugen gtk-3.0 gtk-4.0)
+  local cfgs=(hypr waybar quickshell kitty fish dunst rofi swappy matugen gtk-3.0 gtk-4.0)
   local missing_links=()
   for n in "${cfgs[@]}"; do
     local dst

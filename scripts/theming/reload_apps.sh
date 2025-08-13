@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-# This script reloads applications to apply new themes.
+# This script reloads applications to apply new optimized themes.
+# Works with the new architecture: static configs + dynamic color imports.
 # It checks for the running window manager and executes the appropriate commands.
 
 echo "🔄 Reloading applications with new theme..."
@@ -24,10 +25,20 @@ if pgrep -x waybar > /dev/null; then
     pkill waybar
     sleep 0.5
 fi
-echo "  • Starting top Waybar..."
+echo "  • Starting top Waybar (static config + calendar colors)..."
 waybar > /dev/null 2>&1 &
-echo "  • Starting bottom Waybar (AMDGPU monitoring)..."
+echo "  • Starting bottom Waybar (static config + style colors)..."
 waybar -c ~/.config/waybar/config-bottom -s ~/.config/waybar/style-bottom.css > /dev/null 2>&1 &
+
+# QuickShell (real-time theming - no restart needed)
+if command -v quickshell >/dev/null 2>&1 && [[ -f "$HOME/.config/quickshell/Bar.qml" ]]; then
+    if pgrep -x quickshell > /dev/null; then
+        echo "  ✨ QuickShell detected - real-time theming (no restart needed)!"
+    else
+        echo "  • Starting QuickShell (real-time theming)..."
+        quickshell > /dev/null 2>&1 &
+    fi
+fi
 
 # Restart Dunst
 if pgrep -x dunst > /dev/null; then
@@ -56,7 +67,7 @@ if command -v gsettings >/dev/null 2>&1; then
     current_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo "'Adwaita-dark'")
     gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null || true
     sleep 0.1
-    gsettings set org.gnome.desktop.interface gtk-theme "${current_theme//\'/'}" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme "${current_theme//\'/}" 2>/dev/null || true
     echo "    ✓ GTK theme refreshed"
 fi
 
@@ -75,14 +86,17 @@ fi
 echo "    ℹ️  Browsers (Brave, Firefox) may need manual restart for cursor changes"
 
 echo ""
-echo "✨ Theme applied successfully!"
-echo "   🎨 Wallpaper: $(basename "$(cat $HOME/.cache/wallpaper/current_wallpaper)")"
+echo "✨ Optimized theme applied successfully!"
+echo "   🎨 Wallpaper: $(basename "$(cat $HOME/.cache/wallpaper/current_wallpaper 2>/dev/null || echo 'current wallpaper')")"
+echo "   🏗️  Architecture: Static configs preserved + dynamic colors updated"
 echo "   🌈 Material You colors generated for:"
 echo "      • Hyprland or Niri window manager"
-echo "      • Waybar dual bars (top + bottom AMDGPU)"
+echo "      • Waybar dual bars (calendar colors + style)"
+echo "      • QuickShell (real-time via ThemeColors.qml)"
 echo "      • Kitty terminal"
 echo "      • Dunst notifications"
- echo "      • Rofi launcher"
+echo "      • Rofi launcher"
 echo "      • GTK3/GTK4 applications"
 echo ""
+echo "   🔧 Safe Development: Static configs can be edited without losing changes!"
 echo "   💡 Some GTK applications may need to be restarted to see the new theme"

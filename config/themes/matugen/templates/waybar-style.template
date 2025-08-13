@@ -1,4 +1,5 @@
 @import url("colors.css");
+@import url("calendar-colors.css");
 
 /* ╭─────────────────────────────────────────────────────────╮ */
 /* │               SPACE THEME WAYBAR (GTK)                  │ */

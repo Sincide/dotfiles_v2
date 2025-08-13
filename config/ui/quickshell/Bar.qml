@@ -6,6 +6,11 @@ import QtQuick.Layouts
 import "./components"
 
 Scope {
+    // Import dynamic colors
+    ThemeColors {
+        id: themeColors
+    }
+    
     // Create bars for each screen
     Variants {
         model: Quickshell.screens
@@ -29,15 +34,15 @@ Scope {
             
             implicitHeight: 32
             
-            // Material Design 3 colors from matugen
+            // Use colors from imported ThemeColors
             property var colors: {
-                "background": "#19120c",
-                "surface": "#19120c", 
-                "primary": "#fdb876",
-                "on_surface": "#efe0d5",
-                "outline": "#9e8e81",
-                "surface_container": "#261e18",
-                "on_primary": "#4a2800"
+                "background": themeColors.background,
+                "surface": themeColors.surface,
+                "primary": themeColors.primary,
+                "on_surface": themeColors.on_surface,
+                "outline": themeColors.outline,
+                "surface_container": themeColors.surface_container,
+                "on_primary": themeColors.on_primary
             }
             
             Rectangle {
@@ -49,32 +54,62 @@ Scope {
                 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 12
+                    anchors.margins: 6
+                    spacing: 4
                     
-                    // Left section - Workspaces
+                    // LEFT MODULES (launcher + workspaces + window)
                     WorkspaceWidget {
-                        Layout.preferredWidth: 200
+                        Layout.preferredWidth: 180
+                        colors: bar.colors
+                    }
+                    
+                    WindowWidget {
+                        Layout.preferredWidth: 250
+                        Layout.fillWidth: false
                         colors: bar.colors
                     }
                     
                     // Center spacer
                     Item { Layout.fillWidth: true }
                     
-                    // Center - Clock
+                    // CENTER MODULES (weather + clock)
+                    WeatherWidget {
+                        Layout.preferredWidth: 80
+                        colors: bar.colors
+                    }
+                    
                     ClockWidget {
-                        Layout.preferredWidth: 120
+                        Layout.preferredWidth: 320
                         colors: bar.colors
                     }
                     
                     // Center spacer  
                     Item { Layout.fillWidth: true }
                     
-                    // Right section - System info
-                    SystemWidget {
-                        Layout.preferredWidth: 180
+                    // RIGHT MODULES (system-stats + network + audio + tray + power)
+                    SystemStatsWidget {
+                        Layout.preferredWidth: 90
                         colors: bar.colors
-                        screenName: bar.modelData.name
+                    }
+                    
+                    NetworkWidget {
+                        Layout.preferredWidth: 120
+                        colors: bar.colors
+                    }
+                    
+                    AudioWidget {
+                        Layout.preferredWidth: 80
+                        colors: bar.colors
+                    }
+                    
+                    SystemWidget {
+                        Layout.preferredWidth: 32
+                        colors: bar.colors
+                    }
+                    
+                    PowerWidget {
+                        Layout.preferredWidth: 32
+                        colors: bar.colors
                     }
                 }
             }

@@ -8,6 +8,7 @@ _log STEP "Deploying dotfiles to ~/.config via symlinks"
 conf_map=(
   "${DOTFILES_DIR}/config/wm/hypr:${HOME}/.config/hypr"
   "${DOTFILES_DIR}/config/ui/waybar:${HOME}/.config/waybar"
+  "${DOTFILES_DIR}/config/ui/quickshell:${HOME}/.config/quickshell"
   "${DOTFILES_DIR}/config/editors/kitty:${HOME}/.config/kitty"
   "${DOTFILES_DIR}/config/shell/fish:${HOME}/.config/fish"
   "${DOTFILES_DIR}/config/ui/dunst:${HOME}/.config/dunst"

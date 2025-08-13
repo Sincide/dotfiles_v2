@@ -21,9 +21,10 @@ output_path = "~/dotfiles/config/ui/waybar/colors.css"
 input_path = "/home/martin/dotfiles/config/themes/matugen/templates/waybar-style.template"
 output_path = "/home/martin/.config/waybar/style.css"
 
-[templates.waybar-config]
-input_path = "~/dotfiles/config/themes/matugen/templates/waybar-config.template"
-output_path = "~/dotfiles/config/ui/waybar/config"
+# Waybar config is now static - only calendar colors are generated
+[templates.waybar-calendar-colors]
+input_path = "~/dotfiles/config/themes/matugen/templates/waybar-calendar-colors.template"
+output_path = "~/dotfiles/config/ui/waybar/calendar-colors.css"
 
 [templates.rofi]
 input_path = "~/dotfiles/config/themes/matugen/templates/rofi.template"
@@ -44,31 +45,24 @@ output_path = "~/dotfiles/config/themes/gtk/gtk-3.0/gtk.css"
 
 
 # Bottom Waybar templates
-[templates.waybar-bottom-config]
-input_path = "~/dotfiles/config/themes/matugen/templates/waybar-bottom-config.template"
-output_path = "~/dotfiles/config/ui/waybar/config-bottom"
+# Waybar bottom config is now static - no colors to generate
 
 [templates.waybar-bottom-style]
 input_path = "~/dotfiles/config/themes/matugen/templates/waybar-bottom-style.template"
 output_path = "~/dotfiles/config/ui/waybar/style-bottom.css"
 
 # Left System Monitor Waybar templates
-[templates.waybar-left-config]
-input_path = "~/dotfiles/config/themes/matugen/templates/waybar-left-config.template"
-output_path = "~/dotfiles/config/ui/waybar/config-left"
-
-[templates.waybar-left-style]
-input_path = "~/dotfiles/config/themes/matugen/templates/waybar-left-style.template"
-output_path = "~/dotfiles/config/ui/waybar/style-left.css"
+# Left waybar removed - will be replaced by QuickShell advanced features
 
 # QuickShell theming
 [templates.quickshell]
 input_path = "~/dotfiles/config/themes/matugen/templates/quickshell.template"
 output_path = "~/.local/state/quickshell/user/generated/colors.json"
 
-[templates.quickshell-bar]
-input_path = "~/dotfiles/config/themes/matugen/templates/quickshell-bar.template"
-output_path = "~/dotfiles/config/ui/quickshell/Bar.qml"
+# QuickShell bar is now static - only colors are generated
+[templates.quickshell-colors]
+input_path = "~/dotfiles/config/themes/matugen/templates/quickshell-colors.template"
+output_path = "~/dotfiles/config/ui/quickshell/ThemeColors.qml"
 
 
 # Starship removed - using native fish prompt
