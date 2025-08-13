@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import "./components"
+import "./notifications"
 
 /*
  * QuickShell Main Bar - Optimized Architecture
@@ -133,6 +134,55 @@ Scope {
                         colors: bar.colors
                     }
                     
+                    // Notification button
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 28
+                        radius: 6
+                        color: notificationButton.hovered ? 
+                            themeColors.primary + "20" : themeColors.surface_container
+                        border.color: themeColors.outline
+                        border.width: notificationButton.hovered ? 1.5 : 0.5
+                        
+                        // Notification count badge
+                        Rectangle {
+                            visible: notificationCenter.notificationModel.unreadCount > 0
+                            width: 12
+                            height: 12
+                            radius: 6
+                            color: themeColors.primary
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 2
+                            
+                            Text {
+                                anchors.centerIn: parent
+                                text: notificationCenter.notificationModel.unreadCount > 9 ? 
+                                    "9+" : notificationCenter.notificationModel.unreadCount.toString()
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 7
+                                font.weight: Font.Bold
+                                color: themeColors.on_primary
+                            }
+                        }
+                        
+                        Text {
+                            anchors.centerIn: parent
+                            text: "🔔"
+                            font.pixelSize: 14
+                        }
+                        
+                        MouseArea {
+                            id: notificationButton
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            
+                            onClicked: {
+                                notificationCenter.toggle()
+                            }
+                        }
+                    }
+                    
                     SystemWidget {
                         Layout.preferredWidth: 32
                         colors: bar.colors
@@ -145,5 +195,22 @@ Scope {
                 }
             }
         }
+    }
+    
+    // Notification Center - positioned above all bars
+    NotificationCenter {
+        id: notificationCenter
+        
+        // Position relative to screen
+        parent: Quickshell.screens[0] // TODO: Handle multi-screen properly
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        
+        // Initially hidden
+        visible: false
+        
+        // Add some top margin to account for the bar
+        anchors.topMargin: 40
     }
 }
