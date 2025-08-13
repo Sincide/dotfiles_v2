@@ -13,29 +13,16 @@ configuration {
 
 * {
   /* Material Design 3 Colors */
-<<<<<<< HEAD
-  background: #1a110fFF;
-  foreground: #f1dfd9FF;
-  accent: #ffb59cFF;
-  container: #271d1aFF;
-  container-high: #322824FF;
-  selected-background: #72351fFF;
-  selected-foreground: #ffdbcfFF;
-  border-color: #53433eFF;
-  secondary-container: #5d4036FF;
-  on-secondary-container: #ffdbcfFF;
-=======
-  background: #111318FF;
-  foreground: #e2e2e9FF;
-  accent: #adc6ffFF;
-  container: #1e1f25FF;
-  container-high: #282a2fFF;
-  selected-background: #2b4678FF;
-  selected-foreground: #d8e2ffFF;
-  border-color: #44474fFF;
-  secondary-container: #3f4759FF;
-  on-secondary-container: #dbe2f9FF;
->>>>>>> c08e967 (feat: add fastfetch config and clean up Fish shell theming)
+  background: #1a1112FF;
+  foreground: #f0dedfFF;
+  accent: #ffb2b8FF;
+  container: #271d1eFF;
+  container-high: #312828FF;
+  selected-background: #72333aFF;
+  selected-foreground: #ffdadbFF;
+  border-color: #524344FF;
+  secondary-container: #5c3f41FF;
+  on-secondary-container: #ffdadbFF;
   error: #ffb4abFF;
   
   /* Theme Variables */
