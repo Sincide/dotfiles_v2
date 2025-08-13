@@ -66,6 +66,10 @@ output_path = "~/dotfiles/config/ui/waybar/style-left.css"
 input_path = "~/dotfiles/config/themes/matugen/templates/quickshell.template"
 output_path = "~/.local/state/quickshell/user/generated/colors.json"
 
+[templates.quickshell-bar]
+input_path = "~/dotfiles/config/themes/matugen/templates/quickshell-bar.template"
+output_path = "~/dotfiles/config/ui/quickshell/Bar.qml"
+
 
 # Starship removed - using native fish prompt
 # [templates.starship-dynamic]

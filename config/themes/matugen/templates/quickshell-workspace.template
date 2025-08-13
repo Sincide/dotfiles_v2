@@ -1,0 +1,77 @@
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import QtQuick
+
+Rectangle {
+    id: workspaceContainer
+    property var colors: ({})
+    
+    color: colors.surface || "{{colors.surface.default.hex}}"
+    border.color: colors.outline || "{{colors.outline.default.hex}}"
+    border.width: 1  
+    radius: 6
+    height: parent.height - 4
+    
+    Row {
+        anchors.centerIn: parent
+        spacing: 6
+        
+        // Launcher button
+        Rectangle {
+            width: 24
+            height: 20
+            radius: 4
+            color: colors.primary || "{{colors.primary.default.hex}}"
+            
+            Text {
+                anchors.centerIn: parent
+                text: "💀"
+                font.pixelSize: 12
+            }
+            
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    // Launch rofi using Process
+                    var rofiProcess = Process {
+                        command: ["rofi", "-show", "drun"]
+                        running: true
+                    }
+                }
+            }
+        }
+        
+        // Workspaces
+        Repeater {
+            model: Hyprland.workspaces
+            
+            Rectangle {
+                width: 24
+                height: 20
+                radius: 4
+                color: modelData.active ? (colors.primary || "{{colors.primary.default.hex}}") : (colors.surface_container || "{{colors.surface_container.default.hex}}")
+                border.color: colors.outline || "{{colors.outline.default.hex}}"
+                border.width: 1
+                
+                Text {
+                    anchors.centerIn: parent
+                    text: modelData.name
+                    color: modelData.active ? (colors.on_primary || "{{colors.on_primary.default.hex}}") : (colors.on_surface || "{{colors.on_surface.default.hex}}")
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: modelData.active
+                }
+                
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        // Convert workspace name to string and dispatch
+                        var workspaceId = String(modelData.name)
+                        Hyprland.dispatch("workspace", workspaceId)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,83 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import QtQuick
+import QtQuick.Layouts
+import "./components"
+
+Scope {
+    // Create bars for each screen
+    Variants {
+        model: Quickshell.screens
+        
+        PanelWindow {
+            id: bar
+            required property var modelData
+            screen: modelData
+            
+            anchors {
+                top: true
+                left: true  
+                right: true
+            }
+            
+            margins {
+                top: 8
+                left: 8
+                right: 8
+            }
+            
+            implicitHeight: 32
+            
+            // Material Design 3 colors from matugen
+            property var colors: {
+                "background": "{{colors.background.default.hex}}",
+                "surface": "{{colors.surface.default.hex}}", 
+                "primary": "{{colors.primary.default.hex}}",
+                "on_surface": "{{colors.on_surface.default.hex}}",
+                "outline": "{{colors.outline.default.hex}}",
+                "surface_container": "{{colors.surface_container.default.hex}}",
+                "on_primary": "{{colors.on_primary.default.hex}}"
+            }
+            
+            Rectangle {
+                anchors.fill: parent
+                color: bar.colors.background
+                border.color: bar.colors.outline
+                border.width: 1
+                radius: 6
+                
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 12
+                    
+                    // Left section - Workspaces
+                    WorkspaceWidget {
+                        Layout.preferredWidth: 200
+                        colors: bar.colors
+                    }
+                    
+                    // Center spacer
+                    Item { Layout.fillWidth: true }
+                    
+                    // Center - Clock
+                    ClockWidget {
+                        Layout.preferredWidth: 120
+                        colors: bar.colors
+                    }
+                    
+                    // Center spacer  
+                    Item { Layout.fillWidth: true }
+                    
+                    // Right section - System info
+                    SystemWidget {
+                        Layout.preferredWidth: 180
+                        colors: bar.colors
+                        screenName: bar.modelData.name
+                    }
+                }
+            }
+        }
+    }
+}
