@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import "./components"
 import "./notifications"
+import "./services"
 
 /*
  * QuickShell Main Bar - Optimized Architecture
@@ -22,12 +23,12 @@ import "./notifications"
  *   • Power management
  *   • System monitoring (CPU, RAM, GPU)
  * 
- * - Advanced Notification System:
- *   • Custom notification center widget
- *   • Notification history and management
- *   • Action buttons and quick replies
- *   • Do not disturb modes
- *   • App-specific notification settings
+ * - IMPLEMENTED: Advanced Notification System:
+ *   ✓ Custom notification center sidebar with Notifs singleton
+ *   ✓ Real-time notification count badge with pulse animation  
+ *   ✓ Top-center popup overlays with auto-dismiss timers
+ *   ✓ Individual dismiss and bulk clear functionality
+ *   • Future: History view, Do not disturb, app-specific settings
  * 
  * - Additional Modules:
  *   • Weather widget with forecasts
@@ -86,17 +87,22 @@ Scope {
                 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 6
+                    anchors.margins: 4
                     spacing: 4
                     
-                    // LEFT MODULES (launcher + workspaces + window)
+                    // LEFT MODULES (launcher + workspaces + window) - Exact Waybar Layout
+                    LauncherWidget {
+                        Layout.preferredWidth: 32
+                        colors: bar.colors
+                    }
+                    
                     WorkspaceWidget {
-                        Layout.preferredWidth: 180
+                        Layout.preferredWidth: 160
                         colors: bar.colors
                     }
                     
                     WindowWidget {
-                        Layout.preferredWidth: 250
+                        Layout.preferredWidth: 240
                         Layout.fillWidth: false
                         colors: bar.colors
                     }
@@ -104,7 +110,7 @@ Scope {
                     // Center spacer
                     Item { Layout.fillWidth: true }
                     
-                    // CENTER MODULES (weather + clock)
+                    // CENTER MODULES (weather + clock) - Waybar Style
                     WeatherWidget {
                         Layout.preferredWidth: 80
                         colors: bar.colors
@@ -118,14 +124,14 @@ Scope {
                     // Center spacer  
                     Item { Layout.fillWidth: true }
                     
-                    // RIGHT MODULES (system-stats + network + audio + tray + power)
+                    // RIGHT MODULES (system-stats + network + audio + tray + power + notifications)
                     SystemStatsWidget {
                         Layout.preferredWidth: 90
                         colors: bar.colors
                     }
                     
                     NetworkWidget {
-                        Layout.preferredWidth: 120
+                        Layout.preferredWidth: 140
                         colors: bar.colors
                     }
                     
@@ -134,42 +140,180 @@ Scope {
                         colors: bar.colors
                     }
                     
-                    // Notification button
+                    SystemTrayWidget {
+                        Layout.preferredWidth: 60
+                        colors: bar.colors
+                    }
+                    
+                    PowerWidget {
+                        Layout.preferredWidth: 32
+                        colors: bar.colors
+                    }
+                    
+                    // Premium notification button with sophisticated styling
                     Rectangle {
-                        Layout.preferredWidth: 40
-                        Layout.preferredHeight: 28
-                        radius: 6
-                        color: notificationButton.hovered ? 
-                            themeColors.primary + "20" : themeColors.surface_container
-                        border.color: themeColors.outline
-                        border.width: notificationButton.hovered ? 1.5 : 0.5
+                        id: notificationButtonRect
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 24
+                        radius: 4
                         
-                        // Notification count badge
+                        property int notificationCount: Notifs.list.length
+                        property bool hasNotifications: notificationCount > 0
+                        
+                        // Simple background color (avoiding gradient scope issues)
+                        color: notificationButton.pressed ?
+                            themeColors.primary + "30" :
+                            notificationButton.hovered ? 
+                                themeColors.primary + "25" : 
+                                notificationButtonRect.hasNotifications ? 
+                                    themeColors.primary + "15" : 
+                                    themeColors.surface_container
+                        
+                        border.color: notificationButtonRect.hasNotifications ? 
+                            themeColors.primary :
+                            notificationButton.hovered ?
+                                themeColors.primary + "60" :
+                                themeColors.outline
+                        border.width: notificationButton.hovered ? 2 : (notificationButtonRect.hasNotifications ? 1.5 : 1)
+                        
+                        // Inner glow effect
                         Rectangle {
-                            visible: notificationCenter.notificationModel.unreadCount > 0
-                            width: 12
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            radius: parent.radius - 1
+                            color: "transparent"
+                            border.color: themeColors.surface + "40"
+                            border.width: 1
+                            opacity: notificationButton.hovered ? 0.8 : 0.4
+                        }
+                        
+                        Behavior on border.width { NumberAnimation { duration: 200 } }
+                        
+                        // Premium notification count badge with glow
+                        Rectangle {
+                            property int badgeCount: parent.notificationCount
+                            visible: badgeCount > 0
+                            width: Math.max(12, badgeText.implicitWidth + 4)
                             height: 12
                             radius: 6
-                            color: themeColors.primary
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: 2
+                            anchors.margins: -2
+                            z: 5
+                            
+                            // Badge background
+                            color: themeColors.primary
+                            border.color: themeColors.on_primary
+                            border.width: 1
+                            
+                            // Simple outer glow ring
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -1
+                                radius: parent.radius + 1
+                                color: "transparent"
+                                border.color: themeColors.primary
+                                border.width: 1
+                                opacity: 0.4
+                                z: -1
+                            }
                             
                             Text {
+                                id: badgeText
                                 anchors.centerIn: parent
-                                text: notificationCenter.notificationModel.unreadCount > 9 ? 
-                                    "9+" : notificationCenter.notificationModel.unreadCount.toString()
+                                text: parent.badgeCount > 99 ? "99+" : parent.badgeCount.toString()
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 7
-                                font.weight: Font.Bold
+                                font.weight: Font.ExtraBold
                                 color: themeColors.on_primary
+                                
+                                style: Text.Raised
+                                styleColor: themeColors.primary + "80"
+                            }
+                            
+                            // Simple pulse animation
+                            SequentialAnimation on opacity {
+                                running: notificationButtonRect.notificationCount > 0
+                                loops: Animation.Infinite
+                                
+                                NumberAnimation { from: 1.0; to: 0.7; duration: 1000 }
+                                NumberAnimation { from: 0.7; to: 1.0; duration: 1000 }
                             }
                         }
                         
                         Text {
                             anchors.centerIn: parent
-                            text: "🔔"
-                            font.pixelSize: 14
+                            text: notificationButtonRect.hasNotifications ? "🔔" : "🔕"
+                            font.pixelSize: 12
+                            color: notificationButtonRect.hasNotifications ? themeColors.primary : themeColors.on_surface
+                            opacity: notificationButtonRect.hasNotifications ? 1.0 : 0.7
+                            
+                            // Enhanced text effects
+                            style: Text.Raised
+                            styleColor: notificationButtonRect.hasNotifications ? 
+                                themeColors.primary + "30" : 
+                                themeColors.outline + "20"
+                            
+                            // Sophisticated animations
+                            Behavior on color { ColorAnimation { duration: 250 } }
+                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            
+                            // Simple scale behavior on notifications change
+                            Behavior on scale {
+                                SequentialAnimation {
+                                    running: notificationButtonRect.hasNotifications
+                                    NumberAnimation { from: 1.0; to: 1.1; duration: 100 }
+                                    NumberAnimation { from: 1.1; to: 1.0; duration: 100 }
+                                }
+                            }
+                        }
+                        
+                        // Premium unread indicator with stunning effects
+                        Rectangle {
+                            id: unreadIndicator
+                            visible: notificationButtonRect.hasNotifications
+                            width: 6
+                            height: 6
+                            radius: 3
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.margins: 2
+                            z: 3
+                            
+                            // Simple indicator
+                            color: themeColors.primary
+                            border.color: themeColors.on_primary
+                            border.width: 1
+                            
+                            // Simple glow ring
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -1
+                                radius: parent.radius + 1
+                                color: "transparent"
+                                border.color: themeColors.primary
+                                border.width: 1
+                                opacity: 0.5
+                                z: -1
+                                
+                                // Simple ring pulse
+                                SequentialAnimation on opacity {
+                                    running: notificationButtonRect.hasNotifications
+                                    loops: Animation.Infinite
+                                    
+                                    NumberAnimation { from: 0.5; to: 1.0; duration: 1000 }
+                                    NumberAnimation { from: 1.0; to: 0.5; duration: 1000 }
+                                }
+                            }
+                            
+                            // Simple core pulse animation
+                            SequentialAnimation on opacity {
+                                running: notificationButtonRect.hasNotifications
+                                loops: Animation.Infinite
+                                
+                                NumberAnimation { from: 1.0; to: 0.4; duration: 800 }
+                                NumberAnimation { from: 0.4; to: 1.0; duration: 800 }
+                            }
                         }
                         
                         MouseArea {
@@ -178,39 +322,78 @@ Scope {
                             hoverEnabled: true
                             
                             onClicked: {
-                                notificationCenter.toggle()
+                                console.log("Premium notification button clicked!")
+                                if (notificationCenter) {
+                                    notificationCenter.toggle()
+                                } else {
+                                    console.log("ERROR: notificationCenter is null!")
+                                }
+                            }
+                        }
+                        
+                        // Premium button press effect
+                        transform: Scale {
+                            origin.x: 16  // half of preferredWidth (32)
+                            origin.y: 12  // half of preferredHeight (24)
+                            xScale: notificationButton.pressed ? 0.92 : 1.0
+                            yScale: notificationButton.pressed ? 0.92 : 1.0
+                            
+                            Behavior on xScale {
+                                NumberAnimation { 
+                                    duration: 100
+                                    easing.type: Easing.OutQuart 
+                                }
+                            }
+                            Behavior on yScale {
+                                NumberAnimation { 
+                                    duration: 100
+                                    easing.type: Easing.OutQuart 
+                                }
                             }
                         }
                     }
                     
-                    SystemWidget {
-                        Layout.preferredWidth: 32
-                        colors: bar.colors
-                    }
-                    
-                    PowerWidget {
-                        Layout.preferredWidth: 32
-                        colors: bar.colors
-                    }
                 }
             }
         }
     }
     
-    // Notification Center - positioned above all bars
+    // Notification Center - as a separate window
     NotificationCenter {
         id: notificationCenter
         
-        // Position relative to screen
-        parent: Quickshell.screens[0] // TODO: Handle multi-screen properly
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        // Pass theme colors from main scope
+        themeColors: themeColors
         
         // Initially hidden
-        visible: false
+        panelVisible: false
         
-        // Add some top margin to account for the bar
-        anchors.topMargin: 40
+        Component.onCompleted: {
+            console.log("NotificationCenter component completed")
+        }
+    }
+    
+    // Notification Popup - shows in center of active screen (single instance for primary screen)
+    NotificationPopup {
+        id: notificationPopup
+        screen: Quickshell.screens[0] // Use primary screen
+        
+        // Pass theme colors from main scope
+        themeColors: themeColors
+        
+        // Handle popup requesting to open notification center
+        onOpenNotificationCenter: {
+            notificationCenter.show()
+        }
+        
+        Component.onCompleted: {
+            console.log("NotificationPopup component completed")
+        }
+    }
+    
+    // Component initialization
+    Component.onCompleted: {
+        console.log("Main Scope completed - using Notifs singleton service")
+        console.log("Notifs service available:", typeof Notifs !== "undefined")
     }
 }

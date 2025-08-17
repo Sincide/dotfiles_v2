@@ -30,15 +30,15 @@ waybar > /dev/null 2>&1 &
 echo "  • Starting bottom Waybar (static config + style colors)..."
 waybar -c ~/.config/waybar/config-bottom -s ~/.config/waybar/style-bottom.css > /dev/null 2>&1 &
 
-# QuickShell (real-time theming - no restart needed)
-if command -v quickshell >/dev/null 2>&1 && [[ -f "$HOME/.config/quickshell/Bar.qml" ]]; then
-    if pgrep -x quickshell > /dev/null; then
-        echo "  ✨ QuickShell detected - real-time theming (no restart needed)!"
-    else
-        echo "  • Starting QuickShell (real-time theming)..."
-        quickshell > /dev/null 2>&1 &
-    fi
-fi
+# QuickShell (real-time theming - no restart needed) - DISABLED
+# if command -v quickshell >/dev/null 2>&1 && [[ -f "$HOME/.config/quickshell/Bar.qml" ]]; then
+#     if pgrep -x quickshell > /dev/null; then
+#         echo "  ✨ QuickShell detected - real-time theming (no restart needed)!"
+#     else
+#         echo "  • Starting QuickShell (real-time theming)..."
+#         quickshell > /dev/null 2>&1 &
+#     fi
+# fi
 
 # Restart Dunst
 if pgrep -x dunst > /dev/null; then

@@ -2,42 +2,93 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
+import "."
+
+/*
+ * SystemStatsWidget.qml - CPU usage monitor matching Waybar style
+ * 
+ * Replicates custom/system-stats module:
+ * - Shows CPU usage percentage with 💀 icon
+ * - Updates every 5 seconds via top command
+ * - Click to launch htop for detailed monitoring
+ * - Premium Material Design 3 tertiary theme colors
+ */
 
 Rectangle {
-    id: systemContainer
+    id: systemStatsContainer
     property var colors: ({})
-    property string cpuUsage: "0"
+    property var themeColors: colors
+    property string cpuUsage: "..."
     
-    color: colors.surface || "#1e1f25"
-    border.color: colors.outline || "#44474f"
-    border.width: 1
-    radius: 6
-    height: parent.height - 4
+    implicitHeight: 24
+    radius: 4
+    
+    // Premium gradient background matching Waybar's system-stats (tertiary theme)
+    gradient: Gradient {
+        GradientStop { 
+            position: 0.0
+            color: statsMouse.containsMouse ?
+                themeColors.surface_container + "E0" :
+                themeColors.surface_container
+        }
+        GradientStop { 
+            position: 1.0
+            color: statsMouse.containsMouse ?
+                themeColors.surface + "C0" :
+                themeColors.surface
+        }
+    }
+    
+    border.color: themeColors.outline
+    border.width: statsMouse.containsMouse ? 1.5 : 1
+    
+    // Inner highlight effect
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: parent.radius - 1
+        color: "transparent"
+        border.color: themeColors.surface + "40"
+        border.width: 1
+        opacity: 0.4
+    }
     
     Text {
         anchors.centerIn: parent
         text: "💀 CPU: " + cpuUsage + "%"
-        color: colors.on_surface || "#e2e2e9"
+        color: themeColors.on_surface
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 11
+        font.weight: Font.Medium
+        
+        // Premium text styling
+        style: Text.Raised
+        styleColor: themeColors.outline + "30"
     }
     
     Process {
         id: cpuProcess
-        command: ["bash", "-c", "top -bn1 | grep 'Cpu(s)' | sed 's/.*, *\\([0-9.]*\\)%* id.*/\\1/' | awk '{print 100 - $1}'"]
+        command: ["bash", "-c", "awk '/^cpu / {idle=$5; total=0; for(i=2;i<=NF;i++) total+=$i; usage=100*(total-idle)/total; printf \"%.0f\", usage}' /proc/stat"]
         
         stdout: StdioCollector {
             onStreamFinished: {
                 var usage = text.trim()
-                if (usage && usage !== "") {
-                    systemContainer.cpuUsage = Math.round(parseFloat(usage))
+                if (usage && usage !== "" && !isNaN(usage)) {
+                    systemStatsContainer.cpuUsage = usage
+                } else {
+                    systemStatsContainer.cpuUsage = "??"
                 }
             }
         }
     }
     
+    Process {
+        id: htopProcess
+        command: ["bash", "-c", "test -x $(which htop) && kitty --class floating -e htop || xterm -e top"]
+    }
+    
     Timer {
-        interval: 5000  // 5 seconds
+        interval: 1000  // 1 second for responsive updates
         running: true
         repeat: true
         onTriggered: cpuProcess.running = true
@@ -48,20 +99,41 @@ Rectangle {
     }
     
     MouseArea {
+        id: statsMouse
         anchors.fill: parent
         hoverEnabled: true
         
         onClicked: {
-            // Launch htop like waybar does
+            console.log("Launching htop system monitor")
             htopProcess.running = true
         }
         
-        ToolTip.visible: containsMouse
-        ToolTip.text: "System Status:\n🔥 CPU: " + cpuUsage + "%\n💀 Death Machine Power"
+        onEntered: tooltip.show()
+        onExited: tooltip.hide()
     }
     
-    Process {
-        id: htopProcess
-        command: ["kitty", "-e", "htop"]
+    // Custom tooltip
+    CustomToolTip {
+        id: tooltip
+        tooltipText: "System Statistics\nClick for htop"
+        delay: 500
+        themeColors: systemStatsContainer.colors
+    }
+    
+    // Premium hover effect
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: themeColors.primary + "15"
+        opacity: statsMouse.containsMouse ? 0.4 : 0.0
+        
+        Behavior on opacity {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+    }
+    
+    // Smooth border animation
+    Behavior on border.width {
+        NumberAnimation { duration: 200 }
     }
 }

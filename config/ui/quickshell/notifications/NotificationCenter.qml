@@ -1,130 +1,260 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Quickshell
+import "../services"
 
 /*
  * NotificationCenter.qml - Main notification panel/sidebar
  * 
- * This is the main notification center that displays:
- * - Active notifications in a scrollable list
- * - Clear all button
- * - Notification count indicator
- * - Future: History view, search, settings
+ * CURRENT ARCHITECTURE: Uses Notifs singleton for centralized notification management
+ * - Direct binding to Notifs.list for real-time updates
+ * - No custom models or signal handling needed
+ * - Individual dismiss via Notifs.remove() calls in NotificationCard
+ * - Bulk clear via Notifs.clearAll() function
+ * 
+ * FEATURES:
+ * - Slide-out panel with smooth animations (exclusiveZone: 0 for overlay mode)
+ * - ScrollView with custom Material Design 3 scrollbar styling
+ * - Real-time notification count badge with primary color theming
+ * - Empty state with friendly messaging when no notifications
+ * - Debug button for troubleshooting notification list state
  * 
  * THEMING: Fully integrated with matugen ThemeColors.qml for real-time theming
- * ARCHITECTURE: Slide-out panel with smooth animations
+ * - All colors update automatically when wallpaper changes
+ * - Material Design 3 color scheme with proper contrast ratios
+ * - Consistent button styling and hover states
  */
 
-Rectangle {
+PanelWindow {
     id: notificationCenter
     
     // Import dynamic theme colors - updates in real-time via matugen
-    ThemeColors {
-        id: themeColors
-    }
+    property var themeColors: null
     
-    // Notification model for data management
-    NotificationModel {
-        id: notificationModel
-    }
+    // Direct access to Notifs singleton - no external properties needed
     
     // Panel properties
-    property bool visible: false
+    property bool panelVisible: false
     property bool expanded: false
     property int animationDuration: 300
+    property bool mouseInside: false
     
-    // Panel dimensions
-    width: 400
-    height: parent.height
+    // QuickShell PanelWindow configuration - positioned from top to middle
+    anchors {
+        top: true
+        right: true
+    }
     
-    // Position (slide from right)
-    x: visible ? parent.width - width : parent.width
-    y: 0
+    // Float as overlay without affecting other windows
+    exclusiveZone: 0 // Don't reserve space for this window
     
-    // Material Design 3 styling
-    color: themeColors.surface
+    margins {
+        top: 48  // Start just below the bar (32px + 8px margin + 8px gap)
+        right: panelVisible ? 8 : -370  // Hide completely off-screen when not visible
+    }
     
-    // Smooth slide animation
-    Behavior on x {
+    implicitWidth: 360  // Slightly smaller for better proportions
+    
+    // Height from top to middle of screen (approximately 50% of screen height)  
+    property int maxPanelHeight: 400  // Fixed height for now
+    implicitHeight: maxPanelHeight
+    color: "transparent"  // Let the child rectangle handle the background
+    
+    // Auto-hide timer (6 seconds when mouse not hovering)
+    Timer {
+        id: autoHideTimer
+        interval: 6000  // 6 seconds
+        running: false
+        repeat: false
+        onTriggered: {
+            if (!mouseInside && panelVisible) {
+                console.log("Auto-hiding notification panel after 6 seconds")
+                hide()
+            }
+        }
+    }
+    
+    // Mouse area to track mouse presence
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton  // Don't capture clicks, just track mouse
+        
+        onEntered: {
+            mouseInside = true
+            autoHideTimer.stop()
+            console.log("Mouse entered notification panel - stopping auto-hide timer")
+        }
+        
+        onExited: {
+            mouseInside = false
+            if (panelVisible) {
+                autoHideTimer.restart()
+                console.log("Mouse exited notification panel - starting 6 second auto-hide timer")
+            }
+        }
+    }
+    
+    // Main panel background with consistent styling
+    Rectangle {
+        anchors.fill: parent
+        color: themeColors.background
+        border.color: themeColors.outline
+        border.width: 1
+        radius: 6  // Matching the bar's radius for consistency
+        
+        // Premium gradient background overlay matching bar style
+        gradient: Gradient {
+            orientation: Gradient.Vertical
+            GradientStop { position: 0.0; color: themeColors.surface_container }
+            GradientStop { position: 1.0; color: themeColors.surface }
+        }
+    }
+    
+    // Smooth slide animation matching bar timing
+    Behavior on margins.right {
         NumberAnimation {
-            duration: notificationCenter.animationDuration
+            duration: 250
             easing.type: Easing.OutCubic
         }
     }
     
-    // Drop shadow effect
+    // Accent border on left edge - consistent with bar styling
     Rectangle {
-        anchors.fill: parent
-        anchors.leftMargin: -8
-        color: "transparent"
-        border.color: themeColors.outline
-        border.width: 1
-        opacity: 0.3
-        radius: 0
-        z: -1
+        width: 3
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.margins: 1  // Inside the main border
         
-        // Shadow gradient
-        LinearGradient {
-            anchors.fill: parent
-            start: Qt.point(0, 0)
-            end: Qt.point(8, 0)
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#00000030" }
-                GradientStop { position: 1; color: "transparent" }
-            }
+        color: themeColors.primary
+        radius: 2  // Slightly rounded to match overall theme
+        
+        opacity: panelVisible ? 1.0 : 0.0
+        Behavior on opacity {
+            NumberAnimation { duration: animationDuration; easing.type: Easing.OutCubic }
         }
     }
     
-    // Main content layout
+    // Main content layout with consistent spacing
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 16
+        anchors.margins: 12  // Slightly smaller margins for better proportions
+        spacing: 8
         
-        // Header section
+        // Header section matching bar styling
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 48  // More compact header
+            
+            color: themeColors.surface_container
+            border.color: themeColors.outline
+            border.width: 1
+            radius: 4  // Consistent with bar widgets
+            
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+                
+                // Title with icon - compact styling
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    
+                    Text {
+                        text: "🔔"
+                        font.pixelSize: 16  // Smaller icon
+                        opacity: 0.8
+                    }
+                    
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Notifications"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 14  // More compact
+                        font.weight: Font.Bold
+                        color: themeColors.on_surface
+                    }
+                }
+                
+                // Notification count badge - compact design
+                Rectangle {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 20
+                    radius: 4
+                    visible: Notifs.list.length > 0
+                    
+                    color: themeColors.primary
+                    border.color: themeColors.outline
+                    border.width: 1
+                    
+                    Text {
+                        anchors.centerIn: parent
+                        text: Notifs.list.length > 99 ? "99+" : Notifs.list.length.toString()
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        color: themeColors.on_primary
+                    }
+                }
+            }
+        }
+        
+        // Action buttons row - compact design
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: 8
             
-            // Title
-            Text {
-                Layout.fillWidth: true
-                text: "Notifications"
+            // Debug button - compact
+            Button {
+                Layout.preferredWidth: 60
+                Layout.preferredHeight: 24
+                text: "Debug"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 20
-                font.weight: Font.Bold
-                color: themeColors.on_surface
-            }
-            
-            // Notification count badge
-            Rectangle {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 20
-                radius: 10
-                color: notificationModel.unreadCount > 0 ? themeColors.primary : themeColors.surface_container
-                visible: notificationModel.activeNotifications.length > 0
+                font.pixelSize: 10
                 
-                Text {
-                    anchors.centerIn: parent
-                    text: notificationModel.activeNotifications.length.toString()
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                    color: notificationModel.unreadCount > 0 ? themeColors.on_primary : themeColors.on_surface
+                background: Rectangle {
+                    radius: 4
+                    color: parent.hovered ? themeColors.primary + "20" : themeColors.surface_container
+                    border.color: themeColors.outline
+                    border.width: 1
+                }
+                
+                contentItem: Text {
+                    text: parent.text
+                    font: parent.font
+                    color: themeColors.primary
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                
+                onClicked: {
+                    console.log("=== NOTIFICATION DEBUG ===")
+                    console.log("Notifs singleton available:", typeof Notifs !== "undefined")
+                    console.log("Current notification count:", Notifs.list.length)
+                    console.log("Notifications:", JSON.stringify(Notifs.list.map(n => ({
+                        summary: n.summary,
+                        appName: n.appName,
+                        expired: n.expired
+                    }))))
+                    console.log("ListView delegate count:", notificationsList.count)
+                    console.log("=== END DEBUG ===")
                 }
             }
             
-            // Clear all button
+            // Clear all button - compact
             Button {
-                Layout.preferredWidth: 80
-                Layout.preferredHeight: 32
+                Layout.preferredWidth: 70
+                Layout.preferredHeight: 24
                 text: "Clear All"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 11
-                enabled: notificationModel.activeNotifications.length > 0
+                font.pixelSize: 10
+                enabled: Notifs.list.length > 0
                 
                 background: Rectangle {
-                    radius: 16
+                    radius: 4
                     color: parent.enabled ? 
                         (parent.hovered ? themeColors.primary + "20" : themeColors.surface_container) :
                         themeColors.surface_container
@@ -143,17 +273,19 @@ Rectangle {
                 }
                 
                 onClicked: {
-                    notificationModel.clearAllActive()
+                    // Use singleton service to clear all (caelestia pattern)
+                    console.log("Clear All clicked - using Notifs.clearAll()")
+                    Notifs.clearAll()
                 }
             }
         }
         
-        // Separator
+        // Simple separator
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
             color: themeColors.outline
-            opacity: 0.3
+            opacity: 0.5
         }
         
         // Notifications list
@@ -163,7 +295,7 @@ Rectangle {
             
             clip: true
             
-            // Custom scrollbar styling
+            // Simple scrollbar matching bar theme
             ScrollBar.vertical: ScrollBar {
                 policy: ScrollBar.AsNeeded
                 width: 8
@@ -171,11 +303,14 @@ Rectangle {
                 background: Rectangle {
                     color: themeColors.surface_container
                     radius: 4
+                    border.color: themeColors.outline
+                    border.width: 1
+                    opacity: 0.3
                 }
                 
                 contentItem: Rectangle {
-                    color: themeColors.outline
-                    radius: 4
+                    radius: 3
+                    color: themeColors.primary + "60"
                 }
             }
             
@@ -183,12 +318,12 @@ Rectangle {
             ListView {
                 id: notificationsList
                 
-                model: notificationModel.activeNotifications
-                spacing: 12
+                model: Notifs.list
+                spacing: 6  // More compact spacing
                 
                 // Empty state
                 Rectangle {
-                    visible: notificationModel.activeNotifications.length === 0
+                    visible: Notifs.list.length === 0
                     anchors.centerIn: parent
                     width: parent.width - 32
                     height: 120
@@ -228,52 +363,18 @@ Rectangle {
                 // Notification delegate
                 delegate: NotificationCard {
                     width: notificationsList.width
-                    notification: modelData
+                    notification: modelData  // Pass entire wrapper object (has both wrapper props and .notification)
                     themeColors: notificationCenter.themeColors
                     
-                    // Handle notification interactions
-                    onDismissed: function(notificationId) {
-                        notificationModel.dismissNotification(notificationId)
-                    }
-                    
-                    onActionTriggered: function(notificationId, actionId) {
-                        console.log("Action triggered:", actionId, "for notification:", notificationId)
-                        // Future: Handle action button clicks
-                        // This would integrate with D-Bus to send action responses
-                    }
-                    
-                    onClicked: function(notificationId) {
-                        notificationModel.markAsRead(notificationId)
-                        console.log("Notification clicked:", notificationId)
-                    }
-                    
-                    // Remove animation when dismissed
-                    ListView.onRemove: SequentialAnimation {
-                        PropertyAnimation {
-                            target: this
-                            property: "opacity"
-                            to: 0
-                            duration: 200
-                        }
-                        PropertyAnimation {
-                            target: this
-                            property: "height"
-                            to: 0
-                            duration: 150
+                    Component.onCompleted: {
+                        console.log("NotificationCard created with modelData:", modelData)
+                        console.log("modelData type:", typeof modelData)
+                        if (modelData) {
+                            console.log("modelData properties:", Object.getOwnPropertyNames(modelData))
                         }
                     }
                     
-                    // Add animation when added
-                    ListView.onAdd: SequentialAnimation {
-                        PropertyAnimation {
-                            target: this
-                            property: "x"
-                            from: 400
-                            to: 0
-                            duration: 300
-                            easing.type: Easing.OutCubic
-                        }
-                    }
+                    // Individual dismiss handled by NotificationCard -> Notifs.remove() direct calls
                 }
             }
         }
@@ -304,47 +405,41 @@ Rectangle {
     
     // Public API methods
     function show() {
-        visible = true
+        console.log("Show function called")
+        panelVisible = true
         expanded = true
+        
+        // Start auto-hide timer if mouse is not inside
+        if (!mouseInside) {
+            autoHideTimer.restart()
+            console.log("Started 6 second auto-hide timer")
+        }
+        
+        console.log("Panel should now be visible. panelVisible =", panelVisible)
     }
     
     function hide() {
-        visible = false
+        console.log("Hide function called")
+        panelVisible = false
         expanded = false
+        autoHideTimer.stop()  // Stop the auto-hide timer
+        console.log("Panel should now be hidden. panelVisible =", panelVisible)
     }
     
     function toggle() {
-        if (visible) {
+        console.log("Toggle called! Current panelVisible:", panelVisible)
+        if (panelVisible) {
+            console.log("Hiding panel...")
             hide()
         } else {
+            console.log("Showing panel...")
             show()
         }
     }
     
-    function addTestNotification() {
-        notificationModel.addTestNotification()
-    }
-    
     // Component initialization  
     Component.onCompleted: {
-        console.log("NotificationCenter initialized")
-        
-        // Connect to notification model signals
-        notificationModel.notificationAdded.connect(function(notification) {
-            console.log("New notification:", notification.title)
-        })
-        
-        notificationModel.unreadCountChanged.connect(function(count) {
-            console.log("Unread count changed:", count)
-        })
-        
-        // Add test notifications in debug mode
-        if (Qt.application.arguments.includes("--notification-debug")) {
-            // Delay to ensure UI is ready
-            Qt.callLater(() => {
-                addTestNotification()
-                addTestNotification()
-            })
-        }
+        console.log("NotificationCenter initialized with Notifs singleton")
+        console.log("Initial notification count:", Notifs.list.length)
     }
 }

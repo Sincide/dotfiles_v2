@@ -1,82 +1,108 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import "./components"
+import "../services"
 
 /*
  * NotificationCard.qml - Individual notification display component
  * 
- * A Material Design 3 notification card that displays:
- * - App icon and name
- * - Notification title and body  
- * - Timestamp
- * - Action buttons
- * - Interactive elements (dismiss, actions)
+ * CURRENT ARCHITECTURE: Direct integration with Notifs singleton service
+ * - Dismiss button calls Notifs.remove() directly (no signals needed)
+ * - MouseArea excludes dismiss button area (anchors.rightMargin: 40)
+ * - Uses QuickShell Notification object properties directly
+ * - No custom signal emissions or model interactions
+ * 
+ * FEATURES:
+ * - Material Design 3 card styling with elevation shadows and hover effects
+ * - App icon placeholder with first letter of app name
+ * - Timestamp formatting (future: real timestamp calculation)
+ * - Action buttons with custom Material Design styling
+ * - Unread indicator bar on left edge (primary color)
+ * - Entry and dismiss animations with smooth easing curves
+ * 
+ * INTERACTION:
+ * - Dismiss button (×) removes notification from Notifs service
+ * - Card click area excludes dismiss button to prevent conflicts
+ * - Action buttons trigger notification.action handlers (future feature)
+ * - Hover states provide visual feedback with color transitions
  * 
  * THEMING: Fully integrated with matugen ThemeColors.qml for real-time theming
+ * - All colors derived from dynamic theme colors passed from parent
+ * - Error color for dismiss button hover state (#ffb4ab)
+ * - Primary color accents for unread state and app name
  */
 
 Rectangle {
     id: notificationCard
     
-    // Import dynamic theme colors - updates in real-time via matugen
-    ThemeColors {
-        id: themeColors
-    }
+    // Import dynamic theme colors - will be passed from parent
+    property var themeColors: null
     
-    // Notification data
+    // Notification data - wrapper object from Notifs.list containing notification + metadata
     property var notification: null
-    property bool isRead: notification?.read ?? false
-    property bool isDismissed: notification?.dismissed ?? false
+    property bool isRead: false // QuickShell notifications don't have read state
+    property bool isDismissed: false
     
     // Visual properties
     property bool hovered: false
     property bool pressed: false
     
-    // Signals
-    signal dismissed(int notificationId)
-    signal actionTriggered(int notificationId, string actionId)
-    signal clicked(int notificationId)
+    // Direct interaction with Notifs singleton - no signals needed
     
-    // Card dimensions
-    width: 380
-    height: Math.max(80, contentColumn.height + 32)
+    // Card dimensions - compact
+    width: 360
+    height: Math.max(80, contentColumn.height + 24)
     
-    // Material Design 3 styling - uses matugen theme colors
+    // Consistent styling matching bar widgets
     color: themeColors.surface_container
-    radius: 16
+    radius: 4
     
-    // Elevation shadow effect
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -2
-        radius: parent.radius + 2
-        color: "transparent"
-        border.color: themeColors.outline
-        border.width: isRead ? 0.5 : 1.5
-        opacity: isRead ? 0.3 : 0.6
-        z: -1
-    }
+    // Simple border matching bar styling
+    border.color: themeColors.outline
+    border.width: isRead ? 1 : 2
     
-    // Hover effect
+    // Premium hover effect with gradient overlay
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        color: themeColors.primary
-        opacity: hovered ? 0.08 : 0.0
+        opacity: hovered ? 1.0 : 0.0
+        
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: themeColors.primary + "12" }
+            GradientStop { position: 0.5; color: themeColors.primary + "08" }
+            GradientStop { position: 1.0; color: themeColors.surface + "06" }
+        }
         
         Behavior on opacity {
-            NumberAnimation { duration: 150 }
+            NumberAnimation { 
+                duration: 250
+                easing.type: Easing.OutCubic
+            }
         }
     }
     
-    // Unread indicator (primary theme color)
+    // Pressed effect with scale animation
+    transform: Scale {
+        origin.x: notificationCard.width / 2
+        origin.y: notificationCard.height / 2
+        xScale: pressed ? 0.98 : 1.0
+        yScale: pressed ? 0.98 : 1.0
+        
+        Behavior on xScale {
+            NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+        }
+        Behavior on yScale {
+            NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+        }
+    }
+    
+    // Simple unread indicator matching bar theme
     Rectangle {
         visible: !isRead
-        width: 4
-        height: parent.height * 0.6
+        width: 3
+        height: parent.height - 4
         anchors.left: parent.left
-        anchors.leftMargin: 2
+        anchors.leftMargin: 1
         anchors.verticalCenter: parent.verticalCenter
         radius: 2
         color: themeColors.primary
@@ -89,22 +115,45 @@ Rectangle {
         anchors.margins: 16
         spacing: 12
         
-        // App icon
+        // Premium app icon with gradient background
         Rectangle {
-            Layout.preferredWidth: 48
-            Layout.preferredHeight: 48
+            Layout.preferredWidth: 56
+            Layout.preferredHeight: 56
             Layout.alignment: Qt.AlignTop
-            radius: 12
-            color: themeColors.surface
+            radius: 16
             
-            // Placeholder icon (future: load actual app icon)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: themeColors.primary + "20" }
+                GradientStop { position: 0.7; color: themeColors.surface_container + "15" }
+                GradientStop { position: 1.0; color: themeColors.surface + "10" }
+            }
+            
+            // Subtle border
+            border.color: themeColors.outline
+            border.width: 1
+            
+            // Inner shadow effect
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 2
+                radius: parent.radius - 2
+                color: "transparent"
+                border.color: themeColors.surface + "40"
+                border.width: 1
+            }
+            
+            // App icon text with enhanced typography
             Text {
                 anchors.centerIn: parent
-                text: notification?.appName?.charAt(0)?.toUpperCase() ?? "?"
+                text: notification?.appName?.charAt(0)?.toUpperCase() ?? "📱"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 20
-                font.weight: Font.Bold
-                color: themeColors.on_surface
+                font.pixelSize: 24
+                font.weight: Font.ExtraBold
+                color: themeColors.on_primary
+                
+                // Subtle text shadow
+                style: Text.Raised
+                styleColor: "#00000020"
             }
         }
         
@@ -121,49 +170,71 @@ Rectangle {
                 
                 Text {
                     Layout.fillWidth: true
-                    text: notification?.appName ?? "Unknown App"
+                    text: notification?.appName ?? "System"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
                     color: themeColors.primary
                     elide: Text.ElideRight
+                    
+                    // Subtle glow effect for app name
+                    style: Text.Raised
+                    styleColor: themeColors.primary + "30"
                 }
                 
-                Text {
-                    text: formatTimestamp(notification?.timestamp ?? 0)
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
-                    color: themeColors.on_surface
-                    opacity: 0.7
+                Rectangle {
+                    Layout.preferredWidth: 60
+                    Layout.preferredHeight: 20
+                    radius: 10
+                    color: themeColors.surface_container + "20"
+                    border.color: themeColors.primary
+                    border.width: 1
+                    
+                    Text {
+                        anchors.centerIn: parent
+                        text: "now"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 9
+                        font.weight: Font.Medium
+                        color: themeColors.on_surface
+                    }
                 }
             }
             
-            // Title
+            // Title with enhanced typography
             Text {
                 Layout.fillWidth: true
-                text: notification?.title ?? ""
+                text: notification?.summary ?? ""
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                font.pixelSize: 16
+                font.weight: Font.Bold
                 color: themeColors.on_surface
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 visible: text.length > 0
+                lineHeight: 1.2
+                
+                // Premium text rendering
+                style: Text.Raised
+                styleColor: "#00000010"
             }
             
-            // Body
+            // Body with elegant styling
             Text {
                 Layout.fillWidth: true
                 text: notification?.body ?? ""
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 12
+                font.pixelSize: 13
                 color: themeColors.on_surface
-                opacity: 0.8
+                opacity: 0.9
                 wrapMode: Text.WordWrap
-                maximumLineCount: 3
+                maximumLineCount: 4
                 elide: Text.ElideRight
                 visible: text.length > 0
+                lineHeight: 1.4
+                
+                // Subtle text enhancement
             }
             
             // Action buttons
@@ -176,26 +247,77 @@ Rectangle {
                     model: notification?.actions ?? []
                     
                     Button {
-                        Layout.preferredHeight: 32
+                        Layout.preferredHeight: 36
                         text: modelData.label
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
+                        font.weight: Font.Medium
                         
                         background: Rectangle {
-                            radius: 16
-                            color: parent.hovered ? 
-                                themeColors.primary + "20" :
-                                themeColors.surface_container
-                            border.color: themeColors.outline
-                            border.width: 1
+                            radius: 18
+                            
+                            gradient: Gradient {
+                                GradientStop { 
+                                    position: 0.0
+                                    color: parent.pressed ? 
+                                        themeColors.primary + "30" :
+                                        parent.hovered ? 
+                                            themeColors.primary + "20" :
+                                            themeColors.surface_container
+                                }
+                                GradientStop { 
+                                    position: 1.0
+                                    color: parent.pressed ?
+                                        themeColors.primary + "20" :
+                                        parent.hovered ?
+                                            themeColors.primary + "10" :
+                                            themeColors.surface_container
+                                }
+                            }
+                            
+                            border.color: parent.hovered ? themeColors.primary : themeColors.outline
+                            border.width: parent.hovered ? 1.5 : 1
+                            
+                            // Inner highlight
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                radius: parent.radius - 1
+                                color: "transparent"
+                                border.color: themeColors.surface + "30"
+                                border.width: 1
+                                opacity: parent.parent.hovered ? 0.8 : 0.3
+                            }
+                            
+                            Behavior on border.width {
+                                NumberAnimation { duration: 150 }
+                            }
                         }
                         
                         contentItem: Text {
                             text: parent.text
                             font: parent.font
-                            color: themeColors.primary
+                            color: parent.hovered ? themeColors.primary : themeColors.on_surface
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
+                            
+                            style: Text.Raised
+                            styleColor: "#00000015"
+                            
+                            Behavior on color {
+                                ColorAnimation { duration: 150 }
+                            }
+                        }
+                        
+                        // Scale animation on press
+                        transform: Scale {
+                            origin.x: parent.width / 2
+                            origin.y: parent.height / 2
+                            xScale: parent.pressed ? 0.95 : 1.0
+                            yScale: parent.pressed ? 0.95 : 1.0
+                            
+                            Behavior on xScale { NumberAnimation { duration: 100 } }
+                            Behavior on yScale { NumberAnimation { duration: 100 } }
                         }
                         
                         onClicked: {
@@ -206,46 +328,129 @@ Rectangle {
             }
         }
         
-        // Dismiss button
+        // Premium dismiss button with sophisticated styling
         Button {
-            Layout.preferredWidth: 32
-            Layout.preferredHeight: 32
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
             Layout.alignment: Qt.AlignTop
+            z: 10  // Ensure button is above MouseArea
             
-            text: "×"
+            text: "✕"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 16
-            font.weight: Font.Bold
+            font.pixelSize: 14
+            font.weight: Font.ExtraBold
             
             background: Rectangle {
-                radius: 16
-                color: parent.hovered ? 
-                    "#ffb4ab20" :  // Error color with transparency
-                    "transparent"
+                radius: 20
+                
+                gradient: Gradient {
+                    GradientStop { 
+                        position: 0.0
+                        color: parent.pressed ?
+                            "#ffb4ab40" :
+                            parent.hovered ? 
+                                "#ffb4ab30" :
+                                "transparent"
+                    }
+                    GradientStop { 
+                        position: 1.0
+                        color: parent.pressed ?
+                            "#ffb4ab30" :
+                            parent.hovered ?
+                                "#ffb4ab20" :
+                                "transparent"
+                    }
+                }
+                
+                border.color: parent.hovered ? 
+                    "#ffb4ab" :
+                    themeColors.outline
+                border.width: parent.hovered ? 2 : 1
+                opacity: parent.hovered ? 1.0 : 0.6
+                
+                // Inner glow for hover state
+                Rectangle {
+                    visible: parent.parent.hovered
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: parent.radius - 2
+                    color: "transparent"
+                    border.color: "#ffb4ab"
+                    border.width: 1
+                    opacity: 0.5
+                }
+                
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on border.width { NumberAnimation { duration: 150 } }
             }
             
             contentItem: Text {
                 text: parent.text
                 font: parent.font
-                color: parent.hovered ? 
-                    "#ffb4ab" :  // Error color for hover state
-                    themeColors.on_surface
-                opacity: 0.6
+                color: parent.pressed ?
+                    "#65001a" :
+                    parent.hovered ? 
+                        "#ffb4ab" :
+                        themeColors.on_surface
+                opacity: parent.hovered ? 1.0 : 0.7
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
+                
+                // Premium text styling
+                style: Text.Raised
+                styleColor: parent.parent.hovered ? 
+                    "#ffb4ab20" :
+                    "#00000020"
+                
+                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on opacity { NumberAnimation { duration: 200 } }
             }
             
+            // Scale and rotation animation
+            transform: [
+                Scale {
+                    origin.x: 20; origin.y: 20
+                    xScale: parent.pressed ? 0.9 : parent.hovered ? 1.1 : 1.0
+                    yScale: parent.pressed ? 0.9 : parent.hovered ? 1.1 : 1.0
+                    
+                    Behavior on xScale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+                    Behavior on yScale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+                },
+                Rotation {
+                    origin.x: 20; origin.y: 20
+                    angle: parent.hovered ? 90 : 0
+                    
+                    Behavior on angle { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                }
+            ]
+            
             onClicked: {
-                dismissed(notification.id)
+                console.log("NotificationCard dismiss button clicked")
+                console.log("Notification object type:", typeof notification)
+                console.log("Notification object keys:", notification ? Object.keys(notification) : "null")
+                
+                // Use singleton service to remove notification directly
+                if (notification) {
+                    console.log("Calling Notifs.remove() for notification:", notification.summary)
+                    try {
+                        Notifs.remove(notification)
+                    } catch (e) {
+                        console.log("ERROR in Notifs.remove():", e)
+                    }
+                } else {
+                    console.log("ERROR: notification is null in NotificationCard")
+                }
             }
         }
     }
     
-    // Mouse area for card interaction
+    // Mouse area for card interaction (excluding dismiss button area)
     MouseArea {
         anchors.fill: parent
+        anchors.rightMargin: 50 // Exclude larger dismiss button area
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton
+        z: 1  // Below dismiss button
         
         onEntered: notificationCard.hovered = true
         onExited: notificationCard.hovered = false
@@ -253,24 +458,55 @@ Rectangle {
         onReleased: notificationCard.pressed = false
         
         onClicked: {
-            if (notification) {
-                clicked(notification.id)
+            console.log("NotificationCard clicked (not dismiss button) - this should NOT capture dismiss clicks")
+            // Card click functionality can be added here if needed
+        }
+    }
+    
+    // Premium entry animation with bounce effect
+    ParallelAnimation {
+        id: entryAnimation
+        
+        PropertyAnimation {
+            target: notificationCard
+            property: "x"
+            from: 450
+            to: 0
+            duration: 400
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.2
+        }
+        
+        PropertyAnimation {
+            target: notificationCard
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 300
+            easing.type: Easing.OutCubic
+        }
+        
+        SequentialAnimation {
+            PropertyAnimation {
+                target: notificationCard
+                property: "scale"
+                from: 0.8
+                to: 1.05
+                duration: 200
+                easing.type: Easing.OutBack
+            }
+            PropertyAnimation {
+                target: notificationCard
+                property: "scale"
+                from: 1.05
+                to: 1.0
+                duration: 150
+                easing.type: Easing.OutCubic
             }
         }
     }
     
-    // Entry animation
-    PropertyAnimation {
-        id: entryAnimation
-        target: notificationCard
-        property: "x"
-        from: 400
-        to: 0
-        duration: 300
-        easing.type: Easing.OutCubic
-    }
-    
-    // Dismiss animation
+    // Elegant dismiss animation with sophisticated easing
     SequentialAnimation {
         id: dismissAnimation
         
@@ -279,15 +515,23 @@ Rectangle {
                 target: notificationCard
                 property: "opacity"
                 to: 0
-                duration: 200
-                easing.type: Easing.OutCubic
+                duration: 250
+                easing.type: Easing.InCubic
             }
             PropertyAnimation {
                 target: notificationCard
                 property: "x"
-                to: 400
-                duration: 200
-                easing.type: Easing.OutCubic
+                to: 450
+                duration: 300
+                easing.type: Easing.InBack
+                easing.overshoot: 1.1
+            }
+            PropertyAnimation {
+                target: notificationCard
+                property: "scale"
+                to: 0.9
+                duration: 250
+                easing.type: Easing.InCubic
             }
         }
         
@@ -295,8 +539,8 @@ Rectangle {
             target: notificationCard
             property: "height"
             to: 0
-            duration: 150
-            easing.type: Easing.OutCubic
+            duration: 200
+            easing.type: Easing.InOutCubic
         }
         
         onFinished: {

@@ -4,11 +4,11 @@
 import QtQuick
 
 QtObject {
-    readonly property string background: "#111318"
-    readonly property string surface: "#111318"
-    readonly property string primary: "#adc6ff"
-    readonly property string on_surface: "#e2e2e9"
-    readonly property string outline: "#8e9099"
-    readonly property string surface_container: "#1e1f25"
-    readonly property string on_primary: "#102f60"
+    readonly property string background: "#131318"
+    readonly property string surface: "#131318"
+    readonly property string primary: "#bfc2ff"
+    readonly property string on_surface: "#e4e1e9"
+    readonly property string outline: "#918f9a"
+    readonly property string surface_container: "#1f1f25"
+    readonly property string on_primary: "#272b60"
 }

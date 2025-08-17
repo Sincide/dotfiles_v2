@@ -2,24 +2,47 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
+import "."
 
 Rectangle {
     id: weatherContainer
     property var colors: ({})
     property string temperature: "..."
     
-    color: colors.surface || "#1e1f25"
-    border.color: colors.outline || "#44474f"
-    border.width: 1
-    radius: 6
-    height: parent.height - 4
+    implicitHeight: 24
+    radius: 4
+    
+    // Premium gradient background matching Waybar's weather container (secondary theme)
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: themeColors.surface_container }
+        GradientStop { position: 1.0; color: themeColors.surface }
+    }
+    
+    border.color: themeColors.outline
+    border.width: weatherMouse.containsMouse ? 1.5 : 1
+    
+    // Inner highlight effect
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: parent.radius - 1
+        color: "transparent"
+        border.color: themeColors.surface + "40"
+        border.width: 1
+        opacity: 0.4
+    }
     
     Text {
         anchors.centerIn: parent
         text: "🌡️ " + temperature + "°C"
-        color: colors.on_surface || "#e2e2e9"
+        color: themeColors.on_surface
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 11
+        font.weight: Font.Medium
+        
+        // Premium text styling
+        style: Text.Raised
+        styleColor: themeColors.outline + "30"
     }
     
     Process {
@@ -50,10 +73,36 @@ Rectangle {
     }
     
     MouseArea {
+        id: weatherMouse
         anchors.fill: parent
         hoverEnabled: true
         
-        ToolTip.visible: containsMouse
-        ToolTip.text: "Weather from the void 🕳️"
+        onEntered: tooltip.show()
+        onExited: tooltip.hide()
+    }
+    
+    // Custom tooltip
+    CustomToolTip {
+        id: tooltip
+        tooltipText: "Weather Information"
+        delay: 500
+        themeColors: weatherContainer.colors
+    }
+    
+    // Premium hover effect
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: themeColors.primary + "15"
+        opacity: weatherMouse.containsMouse ? 0.4 : 0.0
+        
+        Behavior on opacity {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+    }
+    
+    // Smooth border animation
+    Behavior on border.width {
+        NumberAnimation { duration: 200 }
     }
 }
