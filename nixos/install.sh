@@ -54,27 +54,57 @@ check_root() {
 check_nixos() {
     if [[ ! -f /etc/NIXOS ]]; then
         log_error "This script must be run on NixOS!"
-        log_info "Please boot from NixOS installation media first."
+        log_info "This script sets up flake configuration for existing NixOS systems."
         exit 1
     fi
+    
+    log_success "Running on NixOS system"
 }
 
-# Enable flakes if not already enabled
+# Enable flakes automatically
 enable_flakes() {
-    log_section "ENABLING FLAKES AND MODERN NIX FEATURES"
+    log_section "ENABLING FLAKES AUTOMATICALLY"
     
     if ! nix --version | grep -q "nix (Nix)"; then
         log_error "Nix is not available!"
         exit 1
     fi
     
-    # Create nix config directory
-    sudo mkdir -p /etc/nix
+    # Check if flakes are already enabled
+    if nix flake --help &>/dev/null; then
+        log_success "Flakes are already enabled!"
+        return 0
+    fi
     
-    # Enable flakes system-wide
-    echo "experimental-features = nix-command flakes" | sudo tee -a /etc/nix/nix.conf > /dev/null
+    log_info "Flakes not enabled - enabling automatically..."
     
-    log_success "Flakes enabled!"
+    # Create temporary configuration file with flakes enabled
+    local temp_config="/tmp/nixos-config-with-flakes.nix"
+    
+    cat > "$temp_config" << 'EOF'
+{ config, pkgs, ... }:
+{
+  imports = [ /etc/nixos/configuration.nix ];
+  
+  # Enable flakes and modern Nix features
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+}
+EOF
+
+    log_info "Enabling flakes by rebuilding system..."
+    
+    # Rebuild system with flakes enabled
+    sudo nixos-rebuild switch -I nixos-config="$temp_config"
+    
+    # Verify flakes are now working
+    if nix flake --help &>/dev/null; then
+        log_success "Flakes successfully enabled!"
+        rm -f "$temp_config"
+    else
+        log_error "Failed to enable flakes automatically!"
+        log_info "Manual intervention required - please enable flakes in /etc/nixos/configuration.nix"
+        exit 1
+    fi
 }
 
 # Detect system type (VM or real hardware)
@@ -103,8 +133,8 @@ generate_hardware_config() {
     # Create host directory if it doesn't exist
     mkdir -p "$hardware_dir"
     
-    # Generate hardware configuration
-    sudo nixos-generate-config --root /mnt --show-hardware-config > "${hardware_dir}/hardware-configuration.nix"
+    # Generate hardware configuration for existing system (no /mnt needed)
+    sudo nixos-generate-config --show-hardware-config > "${hardware_dir}/hardware-configuration.nix"
     
     log_success "Hardware configuration generated at: ${hardware_dir}/hardware-configuration.nix"
 }
@@ -420,39 +450,49 @@ EOF
     log_success "Home Manager modules created"
 }
 
-# Install the system
-install_system() {
-    log_section "INSTALLING NIXOS SYSTEM"
+# Setup the flake configuration
+setup_system() {
+    log_section "SETTING UP NIXOS FLAKE CONFIGURATION"
     
-    log_info "Installing with flake: ${FLAKE_DIR}#${HOST_CONFIG}"
+    log_info "Setting up flake configuration: ${FLAKE_DIR}#${HOST_CONFIG}"
     
-    # Copy flake to /mnt/etc/nixos for installation
-    sudo cp -r "$FLAKE_DIR" /mnt/etc/nixos
+    # Copy flake configuration to /etc/nixos for system-wide access
+    log_info "Copying flake configuration to /etc/nixos..."
+    sudo cp -r "$FLAKE_DIR"/* /etc/nixos/
     
-    # Install NixOS
-    sudo nixos-install --root /mnt --flake "/mnt/etc/nixos#${HOST_CONFIG}"
+    # Set correct ownership
+    sudo chown -R root:root /etc/nixos
+    sudo chmod -R 755 /etc/nixos
     
-    log_success "NixOS installation completed!"
+    log_info "Flake configuration copied to /etc/nixos"
+    log_info "You can now run: sudo nixos-rebuild switch --flake /etc/nixos#${HOST_CONFIG}"
+    
+    # Ask if user wants to rebuild immediately
+    echo
+    read -p "Rebuild system now with new configuration? [y/N] " -n 1 -r
+    echo
+    
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        log_info "Rebuilding system..."
+        sudo nixos-rebuild switch --flake "/etc/nixos#${HOST_CONFIG}"
+        log_success "System rebuild completed!"
+    else
+        log_info "Skipping rebuild. Run manually with:"
+        log_info "sudo nixos-rebuild switch --flake /etc/nixos#${HOST_CONFIG}"
+    fi
 }
 
 # Post-install setup
 post_install() {
     log_section "POST-INSTALLATION SETUP"
     
-    log_info "Setting up dotfiles in the new system..."
+    log_info "Setting up dotfiles configuration..."
     
-    # Copy dotfiles to user directory in new system
-    sudo mkdir -p /mnt/home/martin/dotfiles
-    sudo cp -r "${DOTFILES_DIR}"/* /mnt/home/martin/dotfiles/
-    sudo chown -R 1000:100 /mnt/home/martin/dotfiles
+    # Create convenient symlink for easy access to NixOS config
+    mkdir -p "$HOME/.config"
+    ln -sf "$DOTFILES_DIR/nixos" "$HOME/.config/nixos"
     
-    log_info "Creating symbolic links for easy access..."
-    
-    # Create convenient symlink in new system
-    sudo mkdir -p /mnt/home/martin/.config
-    sudo ln -sf /home/martin/dotfiles/nixos /mnt/home/martin/.config/nixos
-    
-    log_success "Post-installation setup completed!"
+    log_success "Dotfiles configuration linked!"
 }
 
 # Main installation flow
@@ -490,12 +530,14 @@ main() {
         exit 0
     fi
     
-    # Install system
-    install_system
+    # Setup system configuration
+    setup_system
+    
+    # Final setup
     post_install
     
-    log_section "INSTALLATION COMPLETE!"
-    log_success "✅ NixOS installed with modern flakes + Home Manager"
+    log_section "SETUP COMPLETE!"
+    log_success "✅ NixOS flake configuration ready"
     log_success "✅ Hyprland desktop environment configured"
     log_success "✅ Your dotfiles architecture preserved"
     log_success "✅ AMD GPU settings fixed (stable ppfeaturemask)"
@@ -503,17 +545,17 @@ main() {
     
     echo
     log_info "Next steps:"
-    log_info "1. Reboot into your new NixOS system"
-    log_info "2. Log in and start Hyprland session"
-    log_info "3. Run: cd ~/dotfiles/nixos && nix develop"
+    log_info "1. If you didn't rebuild: sudo nixos-rebuild switch --flake /etc/nixos#${HOST_CONFIG}"
+    log_info "2. Reboot to activate new configuration"
+    log_info "3. Log in and start Hyprland session"
     log_info "4. Test: wallpaper-manager select"
     log_info "5. Configure your email in git config"
     
     echo
-    log_info "To rebuild system: sudo nixos-rebuild switch --flake ~/dotfiles/nixos"
+    log_info "To rebuild system: sudo nixos-rebuild switch --flake /etc/nixos"
     log_info "To update flake: cd ~/dotfiles/nixos && nix flake update"
     
-    log_success "🎉 Welcome to NixOS!"
+    log_success "🎉 Your NixOS is configured with flakes!"
 }
 
 # Run main function
