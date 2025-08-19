@@ -22,7 +22,6 @@ cat > "$HOME/.local/bin/restart-theme" <<'EOF'
 
 # Kill running themed applications
 pkill waybar 2>/dev/null || true
-pkill quickshell 2>/dev/null || true
 pkill dunst 2>/dev/null || true
 sleep 0.5
 
@@ -30,14 +29,6 @@ sleep 0.5
 (waybar >/dev/null 2>&1 &)
 if [[ -f "$HOME/.config/waybar/config-bottom" ]]; then
   waybar -c "$HOME/.config/waybar/config-bottom" -s "$HOME/.config/waybar/style-bottom.css" >/dev/null 2>&1 &
-fi
-
-# QuickShell (real-time theming - no restart needed)
-if command -v quickshell >/dev/null 2>&1 && [[ -f "$HOME/.config/quickshell/Bar.qml" ]]; then
-  if ! pgrep -x quickshell > /dev/null; then
-    (quickshell >/dev/null 2>&1 &)
-  fi
-  # Note: QuickShell updates colors in real-time via ThemeColors.qml import
 fi
 
 (dunst >/dev/null 2>&1 &)

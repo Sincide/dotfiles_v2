@@ -30,15 +30,6 @@ waybar > /dev/null 2>&1 &
 echo "  • Starting bottom Waybar (static config + style colors)..."
 waybar -c ~/.config/waybar/config-bottom -s ~/.config/waybar/style-bottom.css > /dev/null 2>&1 &
 
-# QuickShell (real-time theming - no restart needed) - DISABLED
-# if command -v quickshell >/dev/null 2>&1 && [[ -f "$HOME/.config/quickshell/Bar.qml" ]]; then
-#     if pgrep -x quickshell > /dev/null; then
-#         echo "  ✨ QuickShell detected - real-time theming (no restart needed)!"
-#     else
-#         echo "  • Starting QuickShell (real-time theming)..."
-#         quickshell > /dev/null 2>&1 &
-#     fi
-# fi
 
 # Restart Dunst
 if pgrep -x dunst > /dev/null; then
@@ -89,14 +80,13 @@ echo ""
 echo "✨ Optimized theme applied successfully!"
 echo "   🎨 Wallpaper: $(basename "$(cat $HOME/.cache/wallpaper/current_wallpaper 2>/dev/null || echo 'current wallpaper')")"
 echo "   🏗️  Architecture: Static configs preserved + dynamic colors updated"
-echo "   🌈 Material You colors generated for:"
-echo "      • Hyprland or Niri window manager"
-echo "      • Waybar dual bars (calendar colors + style)"
-echo "      • QuickShell (real-time via ThemeColors.qml)"
-echo "      • Kitty terminal"
-echo "      • Dunst notifications"
-echo "      • Rofi launcher"
-echo "      • GTK3/GTK4 applications"
+echo "   🌈 Material You colors generated for:
+      • Hyprland or Niri window manager
+      • Waybar dual bars (calendar colors + style)
+      • Kitty terminal
+      • Dunst notifications
+      • Rofi launcher
+      • GTK3/GTK4 applications"
 echo ""
 echo "   🔧 Safe Development: Static configs can be edited without losing changes!"
 echo "   💡 Some GTK applications may need to be restarted to see the new theme"

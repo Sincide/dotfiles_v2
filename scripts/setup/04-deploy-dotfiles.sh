@@ -241,7 +241,6 @@ get_config_directories() {
     local configs=(
         "config/wm/hypr"
         "config/ui/waybar"
-        "config/ui/quickshell"
         "config/editors/kitty"
         "config/shell/fish"
         "config/ui/dunst"
@@ -303,7 +302,7 @@ DESCRIPTION:
     by offering backup options and conflict resolution.
 
 CONFIGURATIONS DEPLOYED:
-    • hypr, waybar, quickshell, kitty, fish, dunst, rofi, swappy, matugen
+    • hypr, waybar, kitty, fish, dunst, rofi, swappy, matugen
     • GTK configurations (gtk-3.0, gtk-4.0)
     • starship.toml (single file)
     • themes directory (→ ~/.themes)

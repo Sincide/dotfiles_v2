@@ -52,17 +52,8 @@ input_path = "~/dotfiles/config/themes/matugen/templates/waybar-bottom-style.tem
 output_path = "~/dotfiles/config/ui/waybar/style-bottom.css"
 
 # Left System Monitor Waybar templates
-# Left waybar removed - will be replaced by QuickShell advanced features
+# Left waybar configuration
 
-# QuickShell theming
-[templates.quickshell]
-input_path = "~/dotfiles/config/themes/matugen/templates/quickshell.template"
-output_path = "~/.local/state/quickshell/user/generated/colors.json"
-
-# QuickShell bar is now static - only colors are generated
-[templates.quickshell-colors]
-input_path = "~/dotfiles/config/themes/matugen/templates/quickshell-colors.template"
-output_path = "~/dotfiles/config/ui/quickshell/ThemeColors.qml"
 
 
 # Starship removed - using native fish prompt
@@ -78,4 +69,5 @@ output_path = "~/dotfiles/config/wm/niri/config.kdl"
 [templates.hyprlock]
 input_path = "~/dotfiles/config/themes/matugen/templates/hyprlock.template"
 output_path = "~/dotfiles/config/wm/hypr/hyprlock.conf"
+
 
