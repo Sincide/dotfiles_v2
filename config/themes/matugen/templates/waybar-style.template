@@ -85,6 +85,7 @@ window#waybar.hidden {
 #custom-system-stats,
 #network,
 #pulseaudio,
+#custom-brightness,
 #tray,
 #custom-power {
     background: #{{colors.surface.default.hex_stripped}};
@@ -108,6 +109,7 @@ window#waybar.hidden {
 #custom-system-stats:hover,
 #network:hover,
 #pulseaudio:hover,
+#custom-brightness:hover,
 #custom-power:hover {
     background: #{{colors.surface_variant.default.hex_stripped}};
     border: 1px solid #{{colors.primary.default.hex_stripped}};
