@@ -440,6 +440,9 @@ EOF
 EOF
 
     # Create placeholder files for other modules
+    mkdir -p "${FLAKE_DIR}/home/services"
+    mkdir -p "${FLAKE_DIR}/home/theming"
+    
     touch "${FLAKE_DIR}/home/programs/kitty.nix"
     touch "${FLAKE_DIR}/home/programs/neovim.nix"
     touch "${FLAKE_DIR}/home/programs/rofi.nix"
