@@ -5,7 +5,7 @@
 set -euo pipefail
 
 readonly CACHE_FILE="/tmp/brightness_cache"
-readonly CACHE_TIMEOUT=10  # Only update every 10 seconds
+readonly CACHE_TIMEOUT=60  # Only update every 60 seconds to reduce ddcutil calls
 
 # Icons for brightness levels
 get_brightness_icon() {
@@ -37,9 +37,9 @@ get_brightness() {
         fi
     fi
     
-    # Try to get fresh value with timeout
+    # Try to get fresh value with shorter timeout and error handling
     local brightness
-    if brightness=$(timeout 3s ddcutil getvcp 10 --display 1 2>/dev/null | grep -o "current value = *[0-9]*" | grep -o "[0-9]*"); then
+    if brightness=$(timeout 2s ddcutil getvcp 10 --display 1 --sleep-multiplier 0.1 2>/dev/null | grep -o "current value = *[0-9]*" | grep -o "[0-9]*"); then
         echo "$brightness" > "$CACHE_FILE"
         echo "$brightness"
     else

@@ -1,7 +1,8 @@
 #!/bin/bash
 #
-# AMD Overdrive Enabler Script
-# Enables AMD GPU overclocking and power control features
+# AMD Overdrive Enabler Script (Stable Configuration)
+# Enables AMD GPU overclocking using ArchWiki recommended stable settings
+# Uses ppfeaturemask=0x4000 instead of 0xffffffff to prevent system hangs
 #
 
 set -e  # Exit on any error
@@ -61,20 +62,27 @@ apply_kernel_parameters() {
     for entry in "${entries[@]}"; do
         echo -e "${BLUE}Processing entry: $(basename "$entry")${RESET}"
         
-        # Skip if already configured
-        if grep -q "amdgpu.ppfeaturemask=0xffffffff" "$entry"; then
-            echo -e "${GREEN}AMD Overdrive already enabled in this entry.${RESET}"
-            continue
+        # Skip if already configured (check for any ppfeaturemask)
+        if grep -q "amdgpu.ppfeaturemask=" "$entry"; then
+            echo -e "${YELLOW}AMD ppfeaturemask already configured in this entry. Updating...${RESET}"
+            # Remove old ppfeaturemask parameter
+            sed -i 's/amdgpu\.ppfeaturemask=[^ ]*//' "$entry"
+            # Clean up any double spaces
+            sed -i 's/  / /g' "$entry"
         fi
         
         # Backup entry
         cp "$entry" "${entry}.backup"
         
+        # Calculate stable ppfeaturemask value (default + overdrive bit)
+        # This is the ArchWiki recommended approach instead of 0xffffffff
+        local stable_mask="0x4000"  # PP_OVERDRIVE_MASK bit only
+        
         # Add parameter to options line
         if grep -q "^options" "$entry"; then
-            sed -i 's/^options \(.*\)/options \1 amdgpu.ppfeaturemask=0xffffffff/' "$entry"
+            sed -i "s/^options \(.*\)/options \1 amdgpu.ppfeaturemask=${stable_mask}/" "$entry"
         else
-            echo "options amdgpu.ppfeaturemask=0xffffffff" >> "$entry"
+            echo "options amdgpu.ppfeaturemask=${stable_mask}" >> "$entry"
         fi
         
         echo -e "${GREEN}AMD Overdrive enabled in $(basename "$entry").${RESET}"
@@ -90,18 +98,22 @@ configure_modprobe() {
     # Create modprobe.d config file
     local config_file="/etc/modprobe.d/amdgpu-overdrive.conf"
     
+    # Use stable ppfeaturemask value
+    local stable_mask="0x4000"  # PP_OVERDRIVE_MASK bit only
+    
     # Check if file already exists with right content
-    if [ -f "$config_file" ] && grep -q "options amdgpu ppfeaturemask=0xffffffff" "$config_file"; then
+    if [ -f "$config_file" ] && grep -q "options amdgpu ppfeaturemask=${stable_mask}" "$config_file"; then
         echo -e "${GREEN}Modprobe configuration already exists.${RESET}"
     else
         # Backup if exists
         [ -f "$config_file" ] && cp "$config_file" "${config_file}.backup"
         
         # Create/overwrite the file
-        echo "# Enable AMD Overdrive features" > "$config_file"
-        echo "options amdgpu ppfeaturemask=0xffffffff" >> "$config_file"
+        echo "# Enable AMD Overdrive features (stable mask)" > "$config_file"
+        echo "# Using conservative ppfeaturemask per ArchWiki recommendations" >> "$config_file"
+        echo "options amdgpu ppfeaturemask=${stable_mask}" >> "$config_file"
         
-        echo -e "${GREEN}Created modprobe configuration for AMD Overdrive.${RESET}"
+        echo -e "${GREEN}Created stable modprobe configuration for AMD Overdrive.${RESET}"
     fi
 }
 
@@ -111,9 +123,11 @@ apply_runtime_settings() {
     
     if [ -d "/sys/module/amdgpu/parameters/" ]; then
         if [ -f "/sys/module/amdgpu/parameters/ppfeaturemask" ]; then
+            # Use stable ppfeaturemask value
+            local stable_mask="0x4000"  # PP_OVERDRIVE_MASK bit only
             # First try using tee which works better with sudo
-            if echo "0xffffffff" | sudo tee /sys/module/amdgpu/parameters/ppfeaturemask >/dev/null 2>&1; then
-                echo -e "${GREEN}Applied settings to running system! No reboot needed.${RESET}"
+            if echo "${stable_mask}" | sudo tee /sys/module/amdgpu/parameters/ppfeaturemask >/dev/null 2>&1; then
+                echo -e "${GREEN}Applied stable settings to running system! No reboot needed.${RESET}"
             else
                 echo -e "${YELLOW}Cannot modify running kernel parameters due to permissions.${RESET}"
                 echo -e "${YELLOW}This is normal on some systems with locked-down sysfs.${RESET}"
@@ -136,10 +150,13 @@ print_summary() {
     
     # Check current state
     local current_mask=""
+    local stable_mask="0x4000"
     if [ -f "/sys/module/amdgpu/parameters/ppfeaturemask" ]; then
         current_mask=$(cat /sys/module/amdgpu/parameters/ppfeaturemask)
-        if [ "$current_mask" = "0xffffffff" ]; then
-            echo -e "${GREEN}✓ AMD Overdrive is ACTIVE in current session${RESET}"
+        if [ "$current_mask" = "$stable_mask" ]; then
+            echo -e "${GREEN}✓ AMD Overdrive is ACTIVE in current session (stable configuration)${RESET}"
+        elif [ "$current_mask" = "0xffffffff" ]; then
+            echo -e "${YELLOW}✓ AMD Overdrive is active but using aggressive settings (reboot recommended)${RESET}"
         else
             echo -e "${YELLOW}✗ AMD Overdrive is NOT ACTIVE in current session (reboot required)${RESET}"
         fi
@@ -149,17 +166,18 @@ print_summary() {
     
     echo ""
     echo -e "${BOLD}What's next?${RESET}"
-    if [ "$current_mask" != "0xffffffff" ]; then
-        echo -e "${YELLOW}Please reboot your system to activate AMD Overdrive.${RESET}"
+    if [ "$current_mask" != "$stable_mask" ]; then
+        echo -e "${YELLOW}Please reboot your system to activate stable AMD Overdrive.${RESET}"
     fi
-    echo -e "After reboot, you can use tools like ${BOLD}CoreCtrl${RESET} or ${BOLD}radeon-profile${RESET} to manage your GPU settings."
-    echo -e "You can also check if Overdrive is enabled with: ${BOLD}cat /sys/module/amdgpu/parameters/ppfeaturemask${RESET}"
-    echo -e "The value should be ${BOLD}0xffffffff${RESET} when enabled."
+    echo -e "After reboot, you can safely use ${BOLD}CoreCtrl${RESET} or ${BOLD}radeon-profile${RESET} to manage your GPU settings."
+    echo -e "You can check if stable Overdrive is enabled with: ${BOLD}cat /sys/module/amdgpu/parameters/ppfeaturemask${RESET}"
+    echo -e "The stable value should be ${BOLD}${stable_mask}${RESET} (instead of the problematic 0xffffffff)."
 }
 
 # Main execution
-echo -e "${BLUE}${BOLD}=== AMD Overdrive Enabler for systemd-boot ===${RESET}"
-echo "This script will enable AMD GPU Overdrive features by setting kernel parameters."
+echo -e "${BLUE}${BOLD}=== AMD Overdrive Enabler for systemd-boot (Stable) ===${RESET}"
+echo "This script will enable AMD GPU Overdrive features using stable kernel parameters."
+echo "Using ArchWiki recommended ppfeaturemask=0x4000 instead of problematic 0xffffffff."
 echo -e "${YELLOW}This may void your warranty and could potentially damage your hardware if used improperly.${RESET}"
 read -p "Continue? [y/N] " response
 if [[ ! "$response" =~ ^[Yy]$ ]]; then

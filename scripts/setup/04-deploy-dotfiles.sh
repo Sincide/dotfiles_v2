@@ -246,6 +246,7 @@ get_config_directories() {
         "config/ui/dunst"
         "config/ui/rofi"
         "config/ui/swappy"
+        "config/ui/quickshell"
         "config/themes/matugen"
         "config/themes/gtk/gtk-3.0"
         "config/themes/gtk/gtk-4.0"

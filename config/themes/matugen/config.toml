@@ -71,3 +71,8 @@ input_path = "~/dotfiles/config/themes/matugen/templates/hyprlock.template"
 output_path = "~/dotfiles/config/wm/hypr/hyprlock.conf"
 
 
+# Quickshell theme singleton (Matugen → ~/.config/quickshell/Theme.qml)
+[templates.quickshell-theme]
+input_path = "~/dotfiles/config/themes/matugen/templates/quickshell-theme.template"
+output_path = "~/.config/quickshell/Theme.qml"
+
