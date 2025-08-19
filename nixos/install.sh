@@ -443,12 +443,17 @@ EOF
     mkdir -p "${FLAKE_DIR}/home/services"
     mkdir -p "${FLAKE_DIR}/home/theming"
     
-    touch "${FLAKE_DIR}/home/programs/kitty.nix"
-    touch "${FLAKE_DIR}/home/programs/neovim.nix"
-    touch "${FLAKE_DIR}/home/programs/rofi.nix"
-    touch "${FLAKE_DIR}/home/programs/waybar.nix"
-    touch "${FLAKE_DIR}/home/services/dunst.nix"
-    touch "${FLAKE_DIR}/home/theming/theme.nix"
+    # Create valid placeholder Nix expressions (not empty files)
+    for module in "programs/kitty.nix" "programs/neovim.nix" "programs/rofi.nix" "programs/waybar.nix" "services/dunst.nix" "theming/theme.nix"; do
+        cat > "${FLAKE_DIR}/home/${module}" << 'EOF'
+# Placeholder module - configure as needed
+{ config, pkgs, ... }:
+
+{
+  # Module configuration goes here
+}
+EOF
+    done
     
     log_success "Home Manager modules created"
 }
