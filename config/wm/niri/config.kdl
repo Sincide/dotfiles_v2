@@ -267,7 +267,7 @@ spawn-at-startup "bash" "-c" "waybar -c ~/.config/waybar/config-bottom -s ~/.con
 spawn-at-startup "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh restore"
 spawn-at-startup "swww-daemon"
 spawn-at-startup "dunst"
-spawn-at-startup "hyprpolkitagent"
+spawn-at-startup "/usr/lib/hyprpolkitagent/hyprpolkitagent"
 spawn-at-startup "bash" "-c" "cliphist wipe"
 spawn-at-startup "bash" "-c" "wl-paste --type text --watch cliphist store"
 spawn-at-startup "bash" "-c" "wl-paste --type image --watch cliphist store"
