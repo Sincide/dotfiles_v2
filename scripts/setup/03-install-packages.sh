@@ -217,7 +217,7 @@ get_essential_packages() {
         "slurp"
         "swappy"
         "wl-clipboard"
-        "hyprpolkitagent"
+        "polkit-gnome"
         "hypridle"
         "hyprlock"
         
@@ -487,6 +487,10 @@ get_optional_packages() {
         # Virtualization
         "qemu"
         "virt-manager"
+        
+        # Containerization
+        "docker"
+        "docker-compose"
         
         # Network utilities
         "putty"
