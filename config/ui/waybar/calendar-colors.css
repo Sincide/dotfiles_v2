@@ -2,21 +2,21 @@
 /* These classes are used in the static waybar config for calendar tooltips */
 
 .calendar-month {
-    color: #adc6ff;
+    color: #ffb597;
 }
 
 .calendar-day {
-    color: #e2e2e9;
+    color: #f1dfd9;
 }
 
 .calendar-week {
-    color: #bfc6dc;
+    color: #e7beae;
 }
 
 .calendar-weekday {
-    color: #debcdf;
+    color: #d3c78f;
 }
 
 .calendar-today {
-    color: #adc6ff;
+    color: #ffb597;
 }

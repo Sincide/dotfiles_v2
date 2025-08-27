@@ -213,6 +213,20 @@ window#waybar.hidden {
     border: 1px solid #{{colors.error.default.hex_stripped}};
 }
 
+#custom-brightness {
+    background: #{{colors.secondary_container.default.hex_stripped}};
+    color: #{{colors.on_secondary_container.default.hex_stripped}};
+    border: 1px solid #{{colors.secondary.default.hex_stripped}};
+    font-weight: 500;
+}
+
+#custom-brightness:hover {
+    background: #{{colors.secondary.default.hex_stripped}};
+    color: #{{colors.on_secondary.default.hex_stripped}};
+    border: 1px solid #{{colors.primary.default.hex_stripped}};
+    box-shadow: 0 2px 12px #{{colors.shadow.default.hex_stripped}};
+}
+
 #custom-power {
     background: #{{colors.error_container.default.hex_stripped}};
     color: #{{colors.on_error_container.default.hex_stripped}};
