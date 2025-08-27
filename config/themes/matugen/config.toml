@@ -38,6 +38,10 @@ output_path = "~/dotfiles/config/ui/dunst/dunstrc"
 input_path = "~/dotfiles/config/themes/matugen/templates/kitty.template"
 output_path = "~/dotfiles/config/editors/kitty/theme-dynamic.conf"
 
+[templates.fastfetch]
+input_path = "~/dotfiles/config/themes/matugen/templates/fastfetch.template"
+output_path = "~/dotfiles/config/cli/config.jsonc"
+
 # GTK theming templates (unified adw-gtk-theme)
 [templates.adw-gtk]
 input_path = "~/dotfiles/config/themes/matugen/templates/adw-gtk.template"
