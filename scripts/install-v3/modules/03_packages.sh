@@ -8,7 +8,7 @@ source "${DOTFILES_DIR}/scripts/install-v3/lib.sh"
 # Define curated package sets (lean but matching capabilities)
 core_pkgs=(
   wayland wayland-protocols xorg-xwayland qt5-wayland qt6-wayland
-  hyprland waybar dunst rofi-wayland grim slurp swappy wl-clipboard hyprpolkitagent hypridle hyprlock
+  hyprland waybar dunst rofi-wayland grim slurp swappy wl-clipboard polkit-gnome hypridle hyprlock
   pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol
   ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji ttf-liberation ttf-dejavu
   kitty fish tmux ripgrep fd fzf eza bat jq fastfetch htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist
