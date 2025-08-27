@@ -16,7 +16,7 @@ core_pkgs=(
 )
 
 # Development
-dev_pkgs=(python python-pytz nodejs npm rust go gcc clang cmake make ninja meson git-lfs github-cli lazygit neovim nano nano-syntax-highlighting zed)
+dev_pkgs=(python python-pytz nodejs npm rust go gcc clang cmake make ninja meson git-lfs github-cli lazygit neovim nano nano-syntax-highlighting zed docker docker-compose)
 
 # Theming (repo packages only; AUR handled below)
 theme_pkgs=(imagemagick swww papirus-icon-theme bibata-cursor-theme fontconfig)

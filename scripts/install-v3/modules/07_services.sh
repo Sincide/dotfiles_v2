@@ -10,6 +10,15 @@ ensure_sudo
 # System services
 run sudo systemctl enable --now NetworkManager || true
 
+# Docker service (if installed)
+if command -v docker >/dev/null 2>&1; then
+    _log STEP "Enabling Docker service"
+    run sudo systemctl enable --now docker || true
+    _log SUCCESS "Docker service enabled"
+else
+    _log INFO "Docker not installed, skipping service enablement"
+fi
+
 # User services
 run systemctl --user enable --now pipewire-pulse || true
 run systemctl --user enable --now wireplumber || true
