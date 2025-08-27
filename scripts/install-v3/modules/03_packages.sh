@@ -16,7 +16,7 @@ core_pkgs=(
 )
 
 # Development
-dev_pkgs=(python python-pytz nodejs npm rust go gcc clang cmake make ninja meson git-lfs github-cli lazygit neovim)
+dev_pkgs=(python python-pytz nodejs npm rust go gcc clang cmake make ninja meson git-lfs github-cli lazygit neovim nano nano-syntax-highlighting zed)
 
 # Theming (repo packages only; AUR handled below)
 theme_pkgs=(imagemagick swww papirus-icon-theme bibata-cursor-theme fontconfig)
@@ -25,7 +25,7 @@ theme_pkgs=(imagemagick swww papirus-icon-theme bibata-cursor-theme fontconfig)
 media_pkgs=(mpv ffmpeg gstreamer gst-plugins-base gst-plugins-good webp-pixbuf-loader yt-dlp vlc)
 
 # Gaming (optional)
-game_pkgs=(steam gamemode lib32-gamemode mangohud lib32-mangohud wine winetricks dxvk-bin vkd3d corectrl radeontop vulkan-tools mesa-utils ddcutil)
+game_pkgs=(steam gamemode lib32-gamemode mangohud lib32-mangohud wine winetricks dxvk-bin vkd3d corectrl radeontop vulkan-tools vulkan-radeon lib32-vulkan-radeon mesa-utils ddcutil)
 
 # Optional apps
 optional_pkgs=(brave-bin signal-desktop telegram-desktop rclone putty filezilla remmina bitwarden cpu-x gnome-disk-utility)
