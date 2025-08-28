@@ -1,9 +1,9 @@
 # Clean Fish Configuration - All-in-One
 # No plugins - just essential settings and functions
 
-# Use fastfetch as greeting
+# Use macchina as greeting
 function fish_greeting
-    fastfetch
+    macchina
 end
 
 # =============================================================================
@@ -40,7 +40,7 @@ alias l='eza -CF'
 
 # System utilities
 alias cls='clear'
-alias ff='fastfetch'
+alias ff='macchina'
 alias grep='grep --color=auto'
 alias df='df -h'
 alias du='du -h'

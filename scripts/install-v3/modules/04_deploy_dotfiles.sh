@@ -17,7 +17,7 @@ conf_map=(
   "${DOTFILES_DIR}/config/themes/gtk/gtk-3.0:${HOME}/.config/gtk-3.0"
   "${DOTFILES_DIR}/config/themes/gtk/gtk-4.0:${HOME}/.config/gtk-4.0"
   "${DOTFILES_DIR}/config/cli:${HOME}/.config/cli"
-  "${DOTFILES_DIR}/config/cli:${HOME}/.config/fastfetch"
+  "${DOTFILES_DIR}/config/cli/macchina.toml:${HOME}/.config/macchina/macchina.toml"
 )
 
 for pair in "${conf_map[@]}"; do

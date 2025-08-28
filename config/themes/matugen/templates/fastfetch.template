@@ -26,7 +26,7 @@
         },
         {
             "type": "separator",
-            "string": "─"
+            "string": "─────────"
         },
         {
             "type": "os",
@@ -44,7 +44,7 @@
         },
         {
             "type": "shell",
-            "key": " Shell",
+            "key": "🐚 Shell",
             "format": "{6} {7}"
         },
         {
@@ -53,7 +53,7 @@
         },
         {
             "type": "terminal",
-            "key": " Terminal",
+            "key": "󰆍 Terminal",
             "format": "{5}"
         },
         {
@@ -75,12 +75,25 @@
         },
         {
             "type": "disk",
-            "key": "󰋊 Disk",
-            "folders": ["/"]
+            "key": "󰋊 Root",
+            "folders": ["/"],
+            "showSubvolumes": false
+        },
+        {
+            "type": "disk", 
+            "key": "🎬 Media",
+            "folders": ["/mnt/Media"],
+            "showSubvolumes": false
+        },
+        {
+            "type": "disk",
+            "key": "📁 Stuff", 
+            "folders": ["/mnt/stuff"],
+            "showSubvolumes": false
         },
         {
             "type": "separator",
-            "string": "─"
+            "string": "─────────"
         },
         {
             "type": "colors",
