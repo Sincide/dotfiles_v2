@@ -13,16 +13,16 @@ configuration {
 
 * {
   /* Material Design 3 Colors */
-  background: #131318FF;
-  foreground: #e4e1e9FF;
-  accent: #bfc2ffFF;
-  container: #1f1f25FF;
-  container-high: #2a292fFF;
-  selected-background: #3e4278FF;
-  selected-foreground: #e0e0ffFF;
-  border-color: #46464fFF;
-  secondary-container: #444559FF;
-  on-secondary-container: #e1e0f9FF;
+  background: #1a110fFF;
+  foreground: #f1dfd9FF;
+  accent: #ffb59cFF;
+  container: #271d1aFF;
+  container-high: #322824FF;
+  selected-background: #72351fFF;
+  selected-foreground: #ffdbcfFF;
+  border-color: #53433eFF;
+  secondary-container: #5d4036FF;
+  on-secondary-container: #ffdbcfFF;
   error: #ffb4abFF;
   
   /* Theme Variables */
