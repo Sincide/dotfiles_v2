@@ -55,11 +55,8 @@ themegen-backups/
 .local/bin-backups/
 
 # Matugen/Generated configs (do not track)
-config/ui/waybar/config
-config/ui/waybar/config-bottom
+# Note: waybar main configs are now tracked, only colors.css is generated
 config/ui/waybar/colors.css
-config/ui/waybar/style.css
-config/ui/waybar/style-bottom.css
 config/ui/dunst/dunstrc
 config/ui/fuzzel/fuzzel.ini
 config/editors/kitty/theme-dynamic.conf
