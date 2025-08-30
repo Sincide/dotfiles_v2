@@ -182,10 +182,10 @@ layout {
         width 4
 
         // Color of the ring on the active monitor.
-        active-color "#ffdbcf"
+        active-color "#9ef2e3"
 
         // Color of the ring on inactive monitors.
-        inactive-color "#d8c2bb"
+        inactive-color "#bec9c5"
     }
 
     // You can also add a border. It's similar to the focus ring, but always visible.
@@ -195,8 +195,8 @@ layout {
         off
 
         width 4
-        active-color "#ffb59c"
-        inactive-color "#53433e"
+        active-color "#82d5c7"
+        inactive-color "#3f4946"
 
         // Color of the border around windows that request your attention.
         urgent-color "#ffb4ab"
@@ -267,7 +267,7 @@ spawn-at-startup "bash" "-c" "waybar -c ~/.config/waybar/config-bottom -s ~/.con
 spawn-at-startup "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh restore"
 spawn-at-startup "swww-daemon"
 spawn-at-startup "dunst"
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "hyprpolkitagent"
 spawn-at-startup "bash" "-c" "cliphist wipe"
 spawn-at-startup "bash" "-c" "wl-paste --type text --watch cliphist store"
 spawn-at-startup "bash" "-c" "wl-paste --type image --watch cliphist store"

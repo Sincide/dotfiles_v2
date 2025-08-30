@@ -57,7 +57,8 @@ themegen-backups/
 # Matugen/Generated configs (do not track)
 # Note: waybar main configs are now tracked, only colors.css is generated
 config/ui/waybar/colors.css
-config/ui/dunst/dunstrc
+# Dunst now uses drop-in system - main dunstrc is tracked
+# Only ignore generated colors in dunstrc.d/
 config/ui/fuzzel/fuzzel.ini
 config/editors/kitty/theme-dynamic.conf
 config/wm/hypr/conf/colors.conf
