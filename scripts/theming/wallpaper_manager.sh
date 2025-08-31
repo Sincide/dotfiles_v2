@@ -141,7 +141,7 @@ apply_wallpaper() {
     # echo "   🌈 Material You colors generated for:"
     # echo "      • Hyprland window manager"
     # echo "      • Waybar dual bars (top + bottom with AMDGPU)"
-    # echo "      • Kitty terminal"
+    # echo "      • Alacritty terminal"
     # echo "      • Dunst notifications"
     # echo "      • Fuzzel launcher"
     # echo "      • GTK3/GTK4 applications"

@@ -479,7 +479,7 @@ home.packages = with pkgs; [
     │   ├── fish.nix         # Shell configuration + aliases
     │   ├── git.nix          # Git configuration
     │   ├── tmux.nix         # Terminal multiplexer
-    │   └── kitty.nix        # Terminal emulator
+    │   └── alacritty.nix    # Terminal emulator
     ├── services/
     │   ├── user-services.nix # User systemd services
     │   └── desktop-services.nix # Desktop-specific services

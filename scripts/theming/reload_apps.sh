@@ -82,7 +82,7 @@ echo "   🏗️  Architecture: Static configs preserved + dynamic colors update
 echo "   🌈 Material You colors generated for:
       • Hyprland or Niri window manager
       • Waybar dual bars (calendar colors + style)
-      • Kitty terminal
+      • Alacritty terminal
       • Dunst notifications
       • Rofi launcher
       • GTK3/GTK4 applications"

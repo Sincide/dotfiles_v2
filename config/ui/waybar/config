@@ -118,7 +118,7 @@
         "exec": "top -bn1 | grep 'Cpu(s)' | sed 's/.*, *\\([0-9.]*\\)%* id.*/\\1/' | awk '{print 100 - $1}'",
         "tooltip": true,
         "tooltip-format": "System Status:\n🔥 CPU: {}%\n💀 Death Machine Power",
-        "on-click": "kitty -e htop"
+        "on-click": "alacritty -e htop"
     },
 
     "network": {
@@ -127,7 +127,7 @@
         "format-linked": "🔗 No IP",
         "format-disconnected": "💀 Offline",
         "tooltip-format-ethernet": "Ethernet Connection\nIP: {ipaddr}\nInterface: {ifname}\nGateway: {gwaddr}",
-        "on-click": "kitty -e nmtui"
+        "on-click": "alacritty -e nmtui"
     },
 
     "pulseaudio": {

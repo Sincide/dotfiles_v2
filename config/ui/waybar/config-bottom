@@ -39,7 +39,7 @@
         "exec": "~/dotfiles/config/ui/waybar/scripts/claude-status.fish",
         "tooltip": true,
         "tooltip-format": "🤖 Claude Code Monitor\n⚡ Real-time token usage tracking\n💀 Dynamic burn rate analysis\n🌌 Evil Space AI Power\n\n🖱️ Left Click: Open full monitor\n🖱️ Right Click: Refresh status",
-        "on-click": "kitty -e python3 ~/dotfiles/scripts/ai/claude_monitor.py",
+        "on-click": "alacritty -e python3 ~/dotfiles/scripts/ai/claude_monitor.py",
         "on-click-right": "pkill -RTMIN+8 waybar"
     },
 
@@ -50,7 +50,7 @@
         "exec-if": "exit 0",
         "tooltip": true,
         "tooltip-format": "📦 System Updates\n⚡ {} packages available\n💀 Keep the void updated",
-        "on-click": "kitty -e sudo pacman -Syu"
+        "on-click": "alacritty -e sudo pacman -Syu"
     },
 
     // ╭─────────────────────────────────────────────────────────╮
@@ -105,7 +105,7 @@
         "format": "📋",
         "tooltip": true,
         "tooltip-format": "🗒️ Quick Reference Guide\n\n🔥 Key Commands:\n• organize-media     → FileBot auto-rename (your video files!)\n• vaapi-convert      → GPU video encoding\n• log-analyzer live  → AI system monitoring\n• dashboard          → Web monitoring interface\n• appwall            → Wallpaper + auto-theming\n• claude-commit      → AI commit messages\n\n🖱️ Left Click: Full reference popup\n🖱️ Right Click: Quick command list",
-        "on-click": "kitty --class=quick-reference --title='Evil Space Quick Reference' --override font_size=11 --override background_opacity=0.95 --override window_padding_width=20 -e ~/dotfiles/config/ui/waybar/scripts/quick-reference.fish",
+        "on-click": "alacritty --class quick-reference --title='Evil Space Quick Reference' --option font.size=11.0 --option window.opacity=0.95 --option window.padding.x=20 --option window.padding.y=20 -e ~/dotfiles/config/ui/waybar/scripts/quick-reference.fish",
         "on-click-right": "notify-send '📋 Quick Commands' 'organize-media → FileBot auto-rename\nvaapi-convert → GPU encoding\nlog-analyzer live → AI monitoring\ndashboard → Web interface\nappwall → Wallpaper theming\nSuper+W → Wallpaper selector\nSuper+D → App launcher' -t 5000"
     },
 
@@ -153,6 +153,6 @@
         "tooltip": true,
         "tooltip-format": "🌪️ qBittorrent Status\n💀 Evil Torrent Control\n\n⬇️ Downloads: Active torrents\n🌱 Seeding: Upload activity\n⏸️ Paused: Inactive torrents\n💀 IDLE: No active transfers\n\n🖱️ Left Click: Open Media Stack\n🖱️ Right Click: Service Control",
         "on-click": "xdg-open file:///mnt/Media/media-stack.html",
-        "on-click-right": "kitty -e fish -c 'echo \"🌪️ qBittorrent Service Control\"; echo; systemctl --user status qbittorrent-nox.service; echo; echo \"Commands:\"; echo \"  Start:   systemctl --user start qbittorrent-nox\"; echo \"  Stop:    systemctl --user stop qbittorrent-nox\"; echo \"  Restart: systemctl --user restart qbittorrent-nox\"; echo \"  Logs:    journalctl --user -u qbittorrent-nox -f\"; echo; read -P \"Press Enter to continue...\"'"
+        "on-click-right": "alacritty -e fish -c 'echo \"🌪️ qBittorrent Service Control\"; echo; systemctl --user status qbittorrent-nox.service; echo; echo \"Commands:\"; echo \"  Start:   systemctl --user start qbittorrent-nox\"; echo \"  Stop:    systemctl --user stop qbittorrent-nox\"; echo \"  Restart: systemctl --user restart qbittorrent-nox\"; echo \"  Logs:    journalctl --user -u qbittorrent-nox -f\"; echo; read -P \"Press Enter to continue...\"'"
     }
 } 
