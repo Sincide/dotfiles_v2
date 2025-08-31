@@ -73,9 +73,11 @@ dotfiles/
 ├── config/                    # All configuration files organized by purpose
 │   ├── shell/                 # Shell configurations
 │   │   └── fish/              # Fish shell config and functions
-│   ├── editors/               # Text editors and terminals
-│   │   ├── nvim/              # Neovim configuration
-│   │   └── kitty/             # Kitty terminal configuration
+│   ├── editors/               # Text editors
+│   │   └── nvim/              # Neovim configuration
+│   ├── terminals/             # Terminal emulators
+│   │   └── alacritty/         # Alacritty configuration (dynamic MD3)
+│   ├── screensaver/           # Screensaver config (Alacritty theme)
 │   ├── ui/                    # User interface components
 │   │   ├── waybar/            # Status bar configuration
 │   │   ├── dunst/             # Notification daemon
@@ -85,8 +87,9 @@ dotfiles/
 │   │   ├── matugen/           # Material Design 3 color generation
 │   │   ├── gtk/               # GTK 3/4 theming
 │   │   └── assets/            # Theme assets and cached themes
-│   └── wm/                    # Window manager
-│       └── hypr/              # Hyprland configuration
+│   └── wm/                    # Window managers
+│       ├── hypr/              # Hyprland configuration
+│       └── niri/              # Niri configuration
 ├── apps/                      # Application-specific configurations
 │   ├── qbittorrent/           # BitTorrent client config
 │   └── dashboard/             # System monitoring dashboard
