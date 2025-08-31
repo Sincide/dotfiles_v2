@@ -122,7 +122,9 @@ dotfiles/
 
 ### ✏️ **Editor Configuration** (`config/editors/`)
 - **nvim/** - Complete Neovim setup with plugins and LSP
-- **kitty/** - GPU-accelerated terminal with dynamic theming
+
+### ⌨️ **Terminal Configuration** (`config/terminals/`)
+- **alacritty/** - Fast, GPU-accelerated terminal with dynamic MD3 theming
 
 ### 🎨 **UI Configuration** (`config/ui/`)
 - **waybar/** - Top and bottom status bars with GPU monitoring
@@ -249,7 +251,7 @@ If you're upgrading from the old structure, the installer will:
 - **Hyprland** - Wayland compositor
 - **Waybar** - Status bars with monitoring
 - **Rofi** - Application launcher
-- **Kitty** - GPU-accelerated terminal
+- **Alacritty** - GPU-accelerated terminal
 - **Fish Shell** - Smart command line
 - **Matugen** - Material Design 3 colors
 - **Ollama** - Local AI platform
@@ -291,7 +293,7 @@ If you're upgrading from the old structure, the installer will:
 ## 💡 Tips and Tricks
 
 ### Keyboard Shortcuts
-- `Super + Return` - Open terminal (Kitty)
+- `Super + Return` - Open terminal (Alacritty)
 - `Super + D` - Application launcher (Rofi)
 - `Super + W` - Wallpaper manager
 - `Super + Q` - Close window

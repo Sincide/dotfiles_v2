@@ -63,10 +63,10 @@ The screensaver follows this timing sequence:
 
 The screensaver uses dual input detection:
 
-1. **Hypridle** - Automatically detects mouse movement and system activity
-2. **Terminal input** - Script listens for keyboard input within screensaver terminals
+1. **Hypridle on-resume** — Dismisses the screensaver on any activity (mouse or keyboard) after the idle timeout has fired.
+2. **Terminal input** — The command script also listens for keyboard input inside the screensaver terminal to exit immediately on a keypress.
 
-This ensures the screensaver dismisses on any user activity, matching omarchy's behavior.
+Together, this ensures the screensaver dismisses on any user activity.
 
 ### Multi-Monitor Implementation
 
@@ -102,7 +102,7 @@ The screensaver respects the lock screen state using `pidof hyprlock ||` logic, 
 - Check if disabled: `ls ~/.local/state/nihilix/toggles/screensaver-off`
 
 ### Not Dismissing on Mouse Movement
-- Ensure no explicit `on-resume` in hypridle listener for screensaver
+- Ensure the first hypridle listener has `on-resume = pkill -f "alacritty --class Screensaver"`
 - Verify fullscreen window rule is applied
 - Check hypridle logs for input detection
 
@@ -115,8 +115,8 @@ The screensaver respects the lock screen state using `pidof hyprlock ||` logic, 
 
 ```
 ~/dotfiles/
-├── config/wm/hypr/hypridle.conf              # Idle timing configuration
-├── config/terminals/alacritty/screensaver.toml # Screensaver terminal config  
+├── config/wm/hypr/hypridle.conf               # Idle timing configuration
+├── config/screensaver/screensaver.toml         # Screensaver Alacritty config in repo
 ├── config/branding/screensaver.txt            # NIHILIX ASCII art
 ├── scripts/screensaver/                       # Screensaver scripts
 └── docs/SCREENSAVER.md                        # This documentation
