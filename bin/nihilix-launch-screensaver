@@ -23,13 +23,21 @@ mkdir -p ~/.local/state/nihilix/toggles
 # Get focused monitor to restore later
 focused=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true).name')
 
-# Launch screensaver on all monitors
-for m in $(hyprctl monitors -j | jq -r '.[] | .name'); do
-  hyprctl dispatch focusmonitor $m
+# Launch screensaver on all monitors using workspace targeting
+monitor_info=$(hyprctl monitors -j)
+for monitor_data in $(echo "$monitor_info" | jq -r '.[] | "\(.name):\(.activeWorkspace.id)"'); do
+  monitor_name=${monitor_data%%:*}
+  workspace_id=${monitor_data##*:}
+  
+  hyprctl dispatch focusmonitor "$monitor_name"
+  hyprctl dispatch workspace "$workspace_id"
+  # Launch directly without monitor specification since we're on the right workspace
   hyprctl dispatch exec -- \
     alacritty --class Screensaver \
     --config-file ~/.config/alacritty/screensaver.toml \
     -e "$HOME/.local/bin/nihilix-cmd-screensaver"
+  # Small delay to ensure proper monitor placement  
+  sleep 0.3
 done
 
 # Restore focus to original monitor
