@@ -1,0 +1,25 @@
+                                                                                                
+                                                                                               
+NNNNNNNN        NNNNNNNN  iiii hhhhhhh             iiii  lllllll   iiii                      
+N:::::::N       N::::::N i::::ih:::::h            i::::i l:::::l  i::::i                     
+N::::::::N      N::::::N  iiii h:::::h             iiii  l:::::l   iiii                      
+N:::::::::N     N::::::N       h:::::h                   l:::::l                             
+N::::::::::N    N::::::Niiiiiii h::::h hhhhh     iiiiiii  l::::l iiiiiii xxxxxxx      xxxxxxx
+N:::::::::::N   N::::::Ni:::::i h::::hh:::::hhh  i:::::i  l::::l i:::::i  x:::::x    x:::::x 
+N:::::::N::::N  N::::::N i::::i h::::::::::::::hh i::::i  l::::l  i::::i   x:::::x  x:::::x  
+N::::::N N::::N N::::::N i::::i h:::::::hhh::::::hi::::i  l::::l  i::::i    x:::::xx:::::x   
+N::::::N  N::::N:::::::N i::::i h::::::h   h::::::hi::::i  l::::l  i::::i     x::::::::::x    
+N::::::N   N:::::::::::N i::::i h:::::h     h:::::hi::::i  l::::l  i::::i      x::::::::x     
+N::::::N    N::::::::::N i::::i h:::::h     h:::::hi::::i  l::::l  i::::i      x::::::::x     
+N::::::N     N:::::::::N i::::i h:::::h     h:::::hi::::i  l::::l  i::::i     x::::::::::x    
+N::::::N      N::::::::Ni::::::ih:::::h     h:::::hi::::::il::::::li::::::i   x:::::xx:::::x   
+N::::::N       N:::::::Ni::::::ih:::::h     h:::::hi::::::il::::::li::::::i  x:::::x  x:::::x  
+N::::::N        N::::::Ni::::::ih:::::h     h:::::hi::::::il::::::li::::::i x:::::x    x:::::x 
+NNNNNNNN         NNNNNNNiiiiiiiihhhhhhh     hhhhhhhiiiiiiiilllllllliiiiiiiixxxxxxx      xxxxxxx
+                                                                                               
+                                                                                               
+                                                                                               
+                                                                                               
+                                                                                               
+                                                                                               
+                                                                                               

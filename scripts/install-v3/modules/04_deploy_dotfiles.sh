@@ -8,7 +8,7 @@ _log STEP "Deploying dotfiles to ~/.config via symlinks"
 conf_map=(
   "${DOTFILES_DIR}/config/wm/hypr:${HOME}/.config/hypr"
   "${DOTFILES_DIR}/config/ui/waybar:${HOME}/.config/waybar"
-  "${DOTFILES_DIR}/config/editors/kitty:${HOME}/.config/kitty"
+  "${DOTFILES_DIR}/config/terminals/alacritty:${HOME}/.config/alacritty"
   "${DOTFILES_DIR}/config/shell/fish:${HOME}/.config/fish"
   "${DOTFILES_DIR}/config/ui/dunst:${HOME}/.config/dunst"
   "${DOTFILES_DIR}/config/ui/rofi:${HOME}/.config/rofi"
@@ -18,6 +18,7 @@ conf_map=(
   "${DOTFILES_DIR}/config/themes/gtk/gtk-4.0:${HOME}/.config/gtk-4.0"
   "${DOTFILES_DIR}/config/cli:${HOME}/.config/cli"
   "${DOTFILES_DIR}/config/cli/macchina.toml:${HOME}/.config/macchina/macchina.toml"
+  "${DOTFILES_DIR}/config/branding:${HOME}/.config/branding"
 )
 
 for pair in "${conf_map[@]}"; do
@@ -31,6 +32,13 @@ done
 # Themes directory (special case)
 if [[ -d "${DOTFILES_DIR}/config/themes/assets" ]]; then
   symlink_safe "${DOTFILES_DIR}/config/themes/assets" "$HOME/.themes"
+fi
+
+# Bin directory (copy executables instead of symlinking)
+if [[ -d "${DOTFILES_DIR}/bin" ]]; then
+  run mkdir -p "${HOME}/.local/bin"
+  run cp -r "${DOTFILES_DIR}/bin/"* "${HOME}/.local/bin/"
+  _log SUCCESS "Copied bin scripts"
 fi
 
 _log SUCCESS "Dotfiles deployed"

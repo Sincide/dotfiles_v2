@@ -11,8 +11,8 @@ core_pkgs=(
   hyprland waybar dunst rofi-wayland grim slurp swappy wl-clipboard polkit-gnome hypridle hyprlock
   pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol
   ttf-jetbrains-mono-nerd ttf-firacode-nerd noto-fonts noto-fonts-emoji ttf-liberation ttf-dejavu
-  kitty fish tmux ripgrep fd fzf eza bat jq macchina htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist
-  swww
+  alacritty fish tmux ripgrep fd fzf eza bat jq macchina htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist
+  swww python-terminaltexteffects
 )
 
 # Development
@@ -69,7 +69,7 @@ fi
 
 # Validate critical package installation
 _log STEP "Validating critical package installation"
-critical_commands=(hyprland waybar dunst rofi macchina kitty fish)
+critical_commands=(hyprland waybar dunst rofi macchina alacritty fish)
 missing_commands=()
 
 for cmd in "${critical_commands[@]}"; do

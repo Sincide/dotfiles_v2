@@ -95,9 +95,8 @@ apply_wallpaper() {
     #     echo "  • Starting Dunst..."
     #     dunst > /dev/null 2>&1 &
     #     
-    #     # Reload Kitty configurations
-    #     echo "  • Reloading Kitty configurations..."
-    #     killall -USR1 kitty 2>/dev/null || echo "    (No kitty instances to reload)"
+    #     # Alacritty automatically reloads configuration when files change
+    #     echo "  • Alacritty configurations reload automatically"
     #     
     #     # Refresh GTK applications (this will make them pick up the new colors)
     #     echo "  • Refreshing GTK theme cache..."

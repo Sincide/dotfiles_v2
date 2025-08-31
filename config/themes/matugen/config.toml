@@ -30,13 +30,17 @@ output_path = "~/dotfiles/config/ui/rofi/colors.rasi"
 input_path = "~/dotfiles/config/themes/matugen/templates/dunst-colors.template"
 output_path = "~/.config/dunst/dunstrc.d/10-colors.conf"
 
-[templates.kitty]
-input_path = "~/dotfiles/config/themes/matugen/templates/kitty.template"
-output_path = "~/dotfiles/config/editors/kitty/theme-dynamic.conf"
+[templates.alacritty]
+input_path = "~/dotfiles/config/themes/matugen/templates/alacritty.template"
+output_path = "~/dotfiles/config/terminals/alacritty/theme-dynamic.toml"
 
 [templates.btop]
 input_path = "~/dotfiles/config/themes/matugen/templates/btop.template"
 output_path = "~/dotfiles/config/monitors/btop/themes/EvilSpace.theme"
+
+[templates.screensaver]
+input_path = "~/dotfiles/config/themes/matugen/templates/screensaver.template"
+output_path = "~/.config/alacritty/screensaver.toml"
 
 [templates.macchina-theme]
 input_path = "~/dotfiles/config/themes/matugen/templates/macchina-theme.template"

@@ -1,0 +1,22 @@
+#!/bin/bash
+# NIHILIX Screensaver Toggle
+# Toggle screensaver on/off
+
+TOGGLE_FILE="$HOME/.local/state/nihilix/toggles/screensaver-off"
+
+# Ensure state directory exists
+mkdir -p "$(dirname "$TOGGLE_FILE")"
+
+if [[ -f "$TOGGLE_FILE" ]]; then
+  # Screensaver is disabled, enable it
+  rm "$TOGGLE_FILE"
+  echo "✅ NIHILIX screensaver enabled"
+  notify-send "NIHILIX Screensaver" "Screensaver enabled" -i display
+else
+  # Screensaver is enabled, disable it
+  touch "$TOGGLE_FILE"
+  # Kill any running screensavers
+  pkill -f "alacritty --class Screensaver" 2>/dev/null
+  echo "❌ NIHILIX screensaver disabled"
+  notify-send "NIHILIX Screensaver" "Screensaver disabled" -i display
+fi

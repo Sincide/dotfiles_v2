@@ -182,10 +182,10 @@ layout {
         width 4
 
         // Color of the ring on the active monitor.
-        active-color "#9ef2e3"
+        active-color "#d8e2ff"
 
         // Color of the ring on inactive monitors.
-        inactive-color "#bec9c5"
+        inactive-color "#c4c6d0"
     }
 
     // You can also add a border. It's similar to the focus ring, but always visible.
@@ -195,8 +195,8 @@ layout {
         off
 
         width 4
-        active-color "#82d5c7"
-        inactive-color "#3f4946"
+        active-color "#adc6ff"
+        inactive-color "#44474f"
 
         // Color of the border around windows that request your attention.
         urgent-color "#ffb4ab"
@@ -358,8 +358,8 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
-    Mod+T hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
-    Super+Return hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+    Mod+T hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
+    Super+Return hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
     Mod+D hotkey-overlay-title="Run an Application: rofi" { spawn "rofi" "-show" "drun" "-theme" "~/.config/rofi/config.rasi"; }
     Mod+Shift+W hotkey-overlay-title="Change Wallpaper" { spawn "bash" "-c" "~/dotfiles/scripts/theming/wallpaper_manager.sh select"; }
     Mod+B hotkey-overlay-title="Open Browser: Brave" { spawn "brave" "--enable-features=UseOzonePlatform" "--ozone-platform=wayland"; }

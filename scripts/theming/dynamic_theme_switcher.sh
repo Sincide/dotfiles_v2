@@ -133,7 +133,7 @@ EOF
     # by the `reload_apps.sh` script, which is called by `wallpaper_manager.sh`.
     # No direct WM reload needed here.
     
-    # Generate Material You colors with matugen for rofi, waybar, kitty, etc.
+    # Generate Material You colors with matugen for rofi, waybar, alacritty, etc.
     if [[ -n "$wallpaper_path" ]]; then
         echo "🌈 Generating Material You colors..."
         if command -v matugen >/dev/null 2>&1; then

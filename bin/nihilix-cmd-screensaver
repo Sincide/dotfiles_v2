@@ -1,0 +1,27 @@
+#!/bin/bash
+# NIHILIX Screensaver Command
+# Runs animated terminal text effects with NIHILIX branding
+
+while true; do
+  # Get random effect from tte (using beams and later effects for better visuals)
+  effect=$(tte 2>&1 | grep -oP '{\K[^}]+' | tr ',' ' ' | tr ' ' '\n' | sed -n '/^beams$/,$p' | sort -u | shuf -n1)
+  
+  # Launch tte with NIHILIX ASCII art and random effect
+  tte -i ~/.config/branding/screensaver.txt \
+    --frame-rate 240 \
+    --canvas-width 0 \
+    --canvas-height $(($(tput lines) - 2)) \
+    --anchor-canvas c \
+    --anchor-text c \
+    "$effect" &
+
+  # Wait for tte to finish or user input
+  while pgrep -x tte >/dev/null; do
+    if read -n 1 -t 0.01; then
+      # User pressed a key - exit screensaver
+      pkill -x tte 2>/dev/null
+      pkill -f "alacritty --class Screensaver" 2>/dev/null
+      exit 0
+    fi
+  done
+done

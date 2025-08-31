@@ -1,0 +1,169 @@
+# EvilSpace Material Design 3 Alacritty Configuration
+# Static base configuration - colors imported from generated file
+
+# ══════════════════════════════════════════════════════════════
+#                        GENERAL SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[general]
+import = ["theme-dynamic.toml"]
+
+# ══════════════════════════════════════════════════════════════
+#                        WINDOW SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[window]
+opacity = 0.95
+blur = true
+padding = { x = 12, y = 12 }
+decorations = "none"
+startup_mode = "Windowed"
+dynamic_padding = true
+dynamic_title = true
+class = { instance = "Alacritty", general = "Alacritty" }
+
+# ══════════════════════════════════════════════════════════════
+#                         FONT SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[font]
+size = 13.0
+
+[font.normal]
+family = "JetBrainsMono Nerd Font"
+style = "Regular"
+
+[font.bold]
+family = "JetBrainsMono Nerd Font"
+style = "Bold"
+
+[font.italic]
+family = "JetBrainsMono Nerd Font"
+style = "Italic"
+
+[font.bold_italic]
+family = "JetBrainsMono Nerd Font"
+style = "Bold Italic"
+
+# ══════════════════════════════════════════════════════════════
+#                       CURSOR SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[cursor]
+style = { shape = "Block", blinking = "On" }
+blink_interval = 750
+blink_timeout = 5
+unfocused_hollow = true
+thickness = 0.15
+
+# ══════════════════════════════════════════════════════════════
+#                      SCROLLING SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[scrolling]
+history = 10000
+multiplier = 3
+
+# ══════════════════════════════════════════════════════════════
+#                       BELL SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[bell]
+animation = "EaseOutExpo"
+duration = 0
+color = "0xffffff"
+command = "None"
+
+# ══════════════════════════════════════════════════════════════
+#                      SELECTION SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[selection]
+semantic_escape_chars = ",│`|:\"' ()[]{}<>\t"
+save_to_clipboard = true
+
+# ══════════════════════════════════════════════════════════════
+#                        MOUSE SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[mouse]
+hide_when_typing = false
+
+[[mouse.bindings]]
+mouse = "Middle"
+action = "PasteSelection"
+
+[[mouse.bindings]]
+mouse = "Right"
+action = "PasteSelection"
+
+# ══════════════════════════════════════════════════════════════
+#                       KEYBOARD SHORTCUTS
+# ══════════════════════════════════════════════════════════════
+
+[[keyboard.bindings]]
+key = "C"
+mods = "Control|Shift"
+action = "Copy"
+
+[[keyboard.bindings]]
+key = "V"
+mods = "Control|Shift"
+action = "Paste"
+
+[[keyboard.bindings]]
+key = "Plus"
+mods = "Control"
+action = "IncreaseFontSize"
+
+[[keyboard.bindings]]
+key = "Minus"
+mods = "Control"
+action = "DecreaseFontSize"
+
+[[keyboard.bindings]]
+key = "Key0"
+mods = "Control"
+action = "ResetFontSize"
+
+[[keyboard.bindings]]
+key = "N"
+mods = "Control|Shift"
+action = "SpawnNewInstance"
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Control|Shift"
+action = "SpawnNewInstance"
+
+# ══════════════════════════════════════════════════════════════
+#                          HINTS
+# ══════════════════════════════════════════════════════════════
+
+[hints]
+alphabet = "jfkdls;ahgurieowpq"
+
+[[hints.enabled]]
+regex = "(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file:|git://|ssh:|ftp://)[^\u0000-\u001f\u007f-\u009f<>\"\\s{-}\\^⟨⟩`]+"
+command = "xdg-open"
+post_processing = true
+mouse.enabled = true
+binding = { key = "U", mods = "Control|Shift" }
+
+# ══════════════════════════════════════════════════════════════
+#                       TERMINAL SHELL
+# ══════════════════════════════════════════════════════════════
+
+[terminal.shell]
+program = "fish"
+args = ["-l"]
+
+# ══════════════════════════════════════════════════════════════
+#                         DEBUG SETTINGS
+# ══════════════════════════════════════════════════════════════
+
+[debug]
+render_timer = false
+persistent_logging = false
+log_level = "Warn"
+print_events = false

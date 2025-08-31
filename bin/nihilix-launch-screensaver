@@ -1,0 +1,36 @@
+#!/bin/bash
+# NIHILIX Screensaver Launcher
+# Launches animated terminal screensaver with NIHILIX branding
+
+# Exit early if we don't have tte
+if ! command -v tte &>/dev/null; then
+  echo "ERROR: tte (Terminal Text Effects) not installed"
+  echo "Install with: sudo pacman -S python-terminaltexteffects"
+  exit 1
+fi
+
+# Exit early if screensaver is already running
+pgrep -f "alacritty --class Screensaver" && exit 0
+
+# Allow screensaver to be turned off but also force started
+if [[ -f ~/.local/state/nihilix/toggles/screensaver-off ]] && [[ $1 != "force" ]]; then
+  exit 1
+fi
+
+# Ensure state directory exists
+mkdir -p ~/.local/state/nihilix/toggles
+
+# Get focused monitor to restore later
+focused=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true).name')
+
+# Launch screensaver on all monitors
+for m in $(hyprctl monitors -j | jq -r '.[] | .name'); do
+  hyprctl dispatch focusmonitor $m
+  hyprctl dispatch exec -- \
+    alacritty --class Screensaver \
+    --config-file ~/.config/alacritty/screensaver.toml \
+    -e "$HOME/.local/bin/nihilix-cmd-screensaver"
+done
+
+# Restore focus to original monitor
+hyprctl dispatch focusmonitor $focused
