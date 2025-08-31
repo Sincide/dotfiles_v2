@@ -24,8 +24,16 @@ run sudo usermod -aG kvm "$USER" || true
 run sudo systemctl enable --now libvirtd || true
 run sudo systemctl enable --now virtlogd || true
 
+# Resolve virsh path (avoid sudo secure_path issues)
+VIRSH_BIN="$(command -v virsh || echo /usr/bin/virsh)"
+if [[ ! -x "$VIRSH_BIN" ]]; then
+  _log ERROR "virsh not found even after installation (libvirt)"
+  _log INFO "Try re-running this module after relogin or ensure libvirt installed"
+  exit 1
+fi
+
 # Default network
-if ! sudo virsh net-list --all | grep -q default; then
+if ! "$VIRSH_BIN" net-list --all 2>/dev/null | grep -q default; then
   _log STEP "Creating default libvirt network"
   tmp=$(mktemp)
   cat > "$tmp" <<'XML'
@@ -40,9 +48,9 @@ if ! sudo virsh net-list --all | grep -q default; then
   </ip>
 </network>
 XML
-  run sudo virsh net-define "$tmp"
-  run sudo virsh net-start default
-  run sudo virsh net-autostart default
+  run sudo "$VIRSH_BIN" net-define "$tmp"
+  run sudo "$VIRSH_BIN" net-start default
+  run sudo "$VIRSH_BIN" net-autostart default
   run rm -f "$tmp"
 fi
 
