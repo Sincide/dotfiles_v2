@@ -7,75 +7,75 @@
 # ══════════════════════════════════════════════════════════════
 
 [colors.primary]
-background = "#111318"
-foreground = "#e2e2e9"
+background = "#0e1513"
+foreground = "#dde4e1"
 
 [colors.cursor]
-text = "#111318"
-cursor = "#adc6ff"
+text = "#0e1513"
+cursor = "#82d5c7"
 
 [colors.vi_mode_cursor]
-text = "#111318"
-cursor = "#bfc6dc"
+text = "#0e1513"
+cursor = "#b1ccc6"
 
 [colors.search.matches]
-foreground = "#102f60"
-background = "#adc6ff"
+foreground = "#003731"
+background = "#82d5c7"
 
 [colors.search.focused_match]
-foreground = "#d8e2ff"
-background = "#2b4678"
+foreground = "#9ef2e3"
+background = "#005047"
 
 [colors.footer_bar]
-foreground = "#e2e2e9"
-background = "#44474f"
+foreground = "#dde4e1"
+background = "#3f4946"
 
 [colors.hints.start]
-foreground = "#402843"
-background = "#debcdf"
+foreground = "#143349"
+background = "#adcae5"
 
 [colors.hints.end]
-foreground = "#fbd7fc"
-background = "#583e5b"
+foreground = "#cbe6ff"
+background = "#2d4a60"
 
 [colors.selection]
-text = "#d8e2ff"
-background = "#2b4678"
+text = "#9ef2e3"
+background = "#005047"
 
 # ══════════════════════════════════════════════════════════════
 #                      STANDARD COLORS
 # ══════════════════════════════════════════════════════════════
 
 [colors.normal]
-black = "#1e1f25"
+black = "#1a211f"
 red = "#ffb4ab"
-green = "#debcdf"
-yellow = "#bfc6dc"
-blue = "#adc6ff"
-magenta = "#debcdf"
-cyan = "#adc6ff"
-white = "#e2e2e9"
+green = "#adcae5"
+yellow = "#b1ccc6"
+blue = "#82d5c7"
+magenta = "#adcae5"
+cyan = "#82d5c7"
+white = "#dde4e1"
 
 [colors.bright]
-black = "#282a2f"
+black = "#252b2a"
 red = "#ffb4ab"
-green = "#fbd7fc"
-yellow = "#dbe2f9"
-blue = "#d8e2ff"
-magenta = "#fbd7fc"
-cyan = "#d8e2ff"
-white = "#e2e2e9"
+green = "#cbe6ff"
+yellow = "#cce8e2"
+blue = "#9ef2e3"
+magenta = "#cbe6ff"
+cyan = "#9ef2e3"
+white = "#dde4e1"
 
 # ══════════════════════════════════════════════════════════════
 #                        DIM COLORS
 # ══════════════════════════════════════════════════════════════
 
 [colors.dim]
-black = "#1a1b20"
+black = "#161d1b"
 red = "#93000a"
-green = "#583e5b"
-yellow = "#3f4759"
-blue = "#2b4678"
-magenta = "#583e5b"
-cyan = "#2b4678"
-white = "#c4c6d0"
+green = "#2d4a60"
+yellow = "#334b47"
+blue = "#005047"
+magenta = "#2d4a60"
+cyan = "#005047"
+white = "#bec9c5"

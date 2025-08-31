@@ -15,8 +15,8 @@ configuration {
 
 * {
   /* Theme Variables */
-  border-radius: 16px;
-  element-radius: 12px;
+  border-radius: 0px;
+  element-radius: 0px;
   spacing: 0px;
   background-color: transparent;
   text-color: @foreground;
@@ -139,7 +139,7 @@ listview {
 scrollbar {
   handle-width: 6px;
   handle-color: @accent;
-  border-radius: 8px;
+  border-radius: 0px;
   background-color: @container;
 }
 

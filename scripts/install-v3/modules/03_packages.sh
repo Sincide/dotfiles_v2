@@ -9,9 +9,9 @@ source "${DOTFILES_DIR}/scripts/install-v3/lib.sh"
 core_pkgs=(
   wayland wayland-protocols xorg-xwayland qt5-wayland qt6-wayland
   hyprland waybar dunst rofi-wayland grim slurp swappy wl-clipboard polkit-gnome hypridle hyprlock
-  pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol
+  pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber pavucontrol pamixer
   ttf-jetbrains-mono-nerd ttf-firacode-nerd noto-fonts noto-fonts-emoji ttf-liberation ttf-dejavu
-  alacritty fish tmux ripgrep fd fzf eza bat jq macchina htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist
+  alacritty fish tmux ripgrep fd fzf eza bat jq macchina htop btop tree unzip p7zip unrar brightnessctl libnotify cliphist nmap
   swww python-terminaltexteffects
 )
 
@@ -35,6 +35,9 @@ optional_pkgs=(telegram-desktop rclone putty filezilla remmina bitwarden gnome-d
 
 # Optional AUR packages
 optional_aur_pkgs=(brave-bin signal-desktop cpu-x)
+
+# Snapper + Limine integration AUR packages
+snapper_aur_pkgs=(limine-snapper-sync limine-mkinitcpio-hook)
 
 # Update package database with proper error handling
 if ! pac_update; then
@@ -63,6 +66,12 @@ if ! $MINIMAL; then
   # Install AUR packages separately
   yay_install "${game_aur_pkgs[@]}"
   yay_install "${optional_aur_pkgs[@]}"
+fi
+
+# Install snapper+limine integration (always install for system backup/recovery)
+_log STEP "Installing Snapper + Limine bootloader integration"
+yay_install "${snapper_aur_pkgs[@]}"
+
 else
   _log INFO "Minimal mode: skipping multimedia, gaming, optional"
 fi

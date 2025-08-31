@@ -53,13 +53,14 @@ PHASES=(
   "5|Theming|modules/05_theming.sh"
   "6|User Groups|modules/06_user_groups.sh"
   "7|Services|modules/07_services.sh"
-  "8|AI (optional)|modules/08_ai.sh"
-  "9|Virtualization (optional)|modules/09_virtualization.sh"
-  "10|Storage (optional)|modules/10_storage.sh"
-  "11|User Setup|modules/11_user_setup.sh"
-  "12|Claude Code (optional)|modules/12_claude_code.sh"
-  "13|Deploy Scripts|modules/13_deploy_scripts.sh"
-  "14|Dashboard (optional)|modules/14_dashboard.sh"
+  "8|Snapper + Limine|modules/08_snapper_limine.sh"
+  "9|AI (optional)|modules/09_ai.sh"
+  "10|Virtualization (optional)|modules/10_virtualization.sh"
+  "11|Storage (optional)|modules/11_storage.sh"
+  "12|User Setup|modules/12_user_setup.sh"
+  "13|Claude Code (optional)|modules/13_claude_code.sh"
+  "14|Deploy Scripts|modules/14_deploy_scripts.sh"
+  "15|Dashboard (optional)|modules/15_dashboard.sh"
 )
 
 save_state(){ echo "$1" > "$STATE_FILE"; }
@@ -86,7 +87,7 @@ post_install_checks() {
   _log SECTION "Post-install checks"
 
   # Core commands
-  local core_cmds=(hyprland waybar dunst rofi kitty fish neovim yay pipewire wireplumber)
+  local core_cmds=(hyprland waybar dunst rofi alacritty fish neovim yay pipewire wireplumber)
   local missing_cmds=()
   for c in "${core_cmds[@]}"; do
     command -v "$c" >/dev/null 2>&1 || missing_cmds+=("$c")
@@ -98,7 +99,7 @@ post_install_checks() {
   fi
 
   # Key symlinks
-  local cfgs=(hypr waybar kitty fish dunst rofi swappy matugen gtk-3.0 gtk-4.0)
+  local cfgs=(hypr waybar alacritty fish dunst rofi swappy matugen gtk-3.0 gtk-4.0)
   local missing_links=()
   for n in "${cfgs[@]}"; do
     local dst
