@@ -87,7 +87,7 @@ post_install_checks() {
   _log SECTION "Post-install checks"
 
   # Core commands
-  local core_cmds=(hyprland waybar dunst rofi alacritty fish neovim yay pipewire wireplumber)
+  local core_cmds=(hyprland waybar dunst rofi alacritty fish nvim yay pipewire wireplumber hypridle hyprlock)
   local missing_cmds=()
   for c in "${core_cmds[@]}"; do
     command -v "$c" >/dev/null 2>&1 || missing_cmds+=("$c")
@@ -133,6 +133,76 @@ post_install_checks() {
   if command -v ollama >/dev/null 2>&1; then
     systemctl --user is-enabled ollama.service >/dev/null 2>&1 && \
       _log SUCCESS "Ollama user service enabled" || _log WARN "Ollama user service not enabled"
+  fi
+
+  # Prepare optional screensaver runtime validation script
+  _log STEP "Preparing screensaver validation helper"
+  mkdir -p "$HOME/.local/bin"
+  cat > "$HOME/.local/bin/validate-screensaver" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+log() { echo "[validate] $*"; }
+
+# Only validate in a Hyprland Wayland session
+if [[ "${XDG_SESSION_TYPE:-}" != "wayland" ]] || ! command -v hyprctl >/dev/null 2>&1; then
+  echo "Not in a Hyprland Wayland session; skipping runtime validation."
+  exit 0
+fi
+
+# Ensure hypridle is running so on-resume triggers
+if ! pgrep -x hypridle >/dev/null 2>&1; then
+  log "Starting hypridle"
+  hypridle & disown
+  sleep 0.5
+fi
+
+# Clean any previous screensaver sessions
+pkill -f "alacritty --class Screensaver" 2>/dev/null || true
+sleep 0.2
+
+# Launch the screensaver
+log "Launching screensaver"
+if ! command -v nihilix-launch-screensaver >/dev/null 2>&1; then
+  if [[ -x "$HOME/.local/bin/nihilix-launch-screensaver" ]]; then
+    "$HOME/.local/bin/nihilix-launch-screensaver" force || true
+  else
+    echo "nihilix-launch-screensaver not found"; exit 1
+  fi
+else
+  nihilix-launch-screensaver force || true
+fi
+
+# Wait for it to appear
+for _ in {1..30}; do
+  pgrep -f "alacritty --class Screensaver" >/dev/null && break
+  sleep 0.1
+done
+if ! pgrep -f "alacritty --class Screensaver" >/dev/null; then
+  echo "Failed to launch screensaver"; exit 1
+fi
+echo "Screensaver launched. Move mouse within 10 seconds to dismiss..."
+
+# Wait for dismissal via on-resume
+for _ in {1..100}; do
+  if ! pgrep -f "alacritty --class Screensaver" >/dev/null; then
+    echo "Dismiss detected (on-resume). Success."; exit 0
+  fi
+  sleep 0.1
+done
+echo "Screensaver did not auto-dismiss; check hypridle on-resume."; exit 2
+EOF
+  chmod +x "$HOME/.local/bin/validate-screensaver" || true
+
+  # Optionally run now if in Hyprland session
+  if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] && command -v hyprctl >/dev/null 2>&1; then
+    if confirm "Run screensaver validation now?"; then
+      _log STEP "Running screensaver validation"
+      "$HOME/.local/bin/validate-screensaver" | tee -a "$MASTER_LOG" || true
+    else
+      _log INFO "You can run: validate-screensaver later from your session"
+    fi
+  else
+    _log INFO "Not in Hyprland session; validator installed as validate-screensaver"
   fi
 
   _log SUCCESS "Checks complete"
