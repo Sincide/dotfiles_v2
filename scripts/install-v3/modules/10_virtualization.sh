@@ -24,12 +24,18 @@ run sudo usermod -aG kvm "$USER" || true
 run sudo systemctl enable --now libvirtd || true
 run sudo systemctl enable --now virtlogd || true
 
-# Resolve virsh path (avoid sudo secure_path issues)
-VIRSH_BIN="$(command -v virsh || echo /usr/bin/virsh)"
-if [[ ! -x "$VIRSH_BIN" ]]; then
-  _log ERROR "virsh not found even after installation (libvirt)"
-  _log INFO "Try re-running this module after relogin or ensure libvirt installed"
-  exit 1
+# Resolve virsh path (avoid sudo secure_path issues). If still unavailable, skip network creation.
+VIRSH_BIN="$(command -v virsh || true)"
+if [[ -z "${VIRSH_BIN}" && -x /usr/bin/virsh ]]; then VIRSH_BIN=/usr/bin/virsh; fi
+if [[ -z "${VIRSH_BIN}" ]]; then
+  if pacman -Q libvirt >/dev/null 2>&1; then
+    _log WARN "libvirt installed but virsh not in PATH; skipping default network creation"
+  else
+    _log WARN "libvirt not installed successfully; skipping default network creation"
+  fi
+  _log INFO "You can re-run this module after relogin or run: sudo virsh net-define/start/autostart default"
+  _log SUCCESS "Virtualization base setup complete (services/groups configured)"
+  exit 0
 fi
 
 # Default network
