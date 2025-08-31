@@ -14,7 +14,22 @@ if pacman -Q iptables &>/dev/null && ! pacman -Q iptables-nft &>/dev/null; then
   run sudo pacman -S --noconfirm iptables-nft
 fi
 
-install_pkgs qemu-full libvirt virt-manager virt-viewer dnsmasq vde2 bridge-utils openbsd-netcat || true
+# Build package list, avoid netcat conflict
+virt_pkgs=(qemu-full libvirt virt-manager virt-viewer dnsmasq bridge-utils vde2)
+if pacman -Q gnu-netcat >/dev/null 2>&1; then
+  _log INFO "gnu-netcat present; skipping openbsd-netcat to avoid conflict"
+else
+  virt_pkgs+=(openbsd-netcat)
+fi
+
+install_pkgs "${virt_pkgs[@]}" || true
+
+# Verify core packages installed before continuing
+if ! pacman -Q libvirt >/dev/null 2>&1; then
+  _log ERROR "libvirt failed to install; cannot configure services or networks"
+  _log INFO "Resolve package conflicts (netcat) and re-run this module"
+  exit 1
+fi
 
 # Groups
 run sudo usermod -aG libvirt "$USER" || true
