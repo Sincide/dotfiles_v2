@@ -1,0 +1,27 @@
+#!/bin/bash
+# Simple screensaver - launches on all monitors, exits on mouse/keyboard activity
+
+# Kill any existing screensavers first
+pkill -f "screensaver-session" 2>/dev/null || true
+
+# Get all monitors and launch a screensaver on each
+hyprctl monitors -j | jq -r '.[] | .name' | while read -r monitor; do
+    hyprctl dispatch focusmonitor "$monitor" >/dev/null 2>&1
+    alacritty --class Screensaver -T screensaver-session \
+        --config-file ~/.config/alacritty/screensaver.toml \
+        -e bash -c 'while true; do tte -i ~/.config/branding/screensaver.txt --frame-rate 60 --canvas-width 0 --canvas-height $(($(tput lines) - 2)) --anchor-canvas c --anchor-text c $(tte 2>&1 | grep -oP "{\K[^}]+" | tr "," "\n" | shuf -n1) 2>/dev/null || sleep 1; done' &
+    sleep 0.5
+done
+
+# Watch for input and kill screensaver on any activity
+{
+    initial_pos=$(hyprctl cursorpos 2>/dev/null || echo "0 0")
+    while pgrep -f "screensaver-session" >/dev/null 2>&1; do
+        current_pos=$(hyprctl cursorpos 2>/dev/null || echo "0 0")
+        if [[ "$current_pos" != "$initial_pos" ]]; then
+            pkill -f "screensaver-session"
+            break
+        fi
+        sleep 0.1
+    done
+} &

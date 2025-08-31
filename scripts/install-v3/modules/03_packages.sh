@@ -72,13 +72,10 @@ fi
 _log STEP "Installing Snapper + Limine bootloader integration"
 yay_install "${snapper_aur_pkgs[@]}"
 
-else
-  _log INFO "Minimal mode: skipping multimedia, gaming, optional"
-fi
 
 # Validate critical package installation
 _log STEP "Validating critical package installation"
-critical_commands=(hyprland waybar dunst rofi macchina alacritty fish)
+critical_commands=(hyprland waybar dunst rofi macchina alacritty fish hypridle hyprlock)
 missing_commands=()
 
 for cmd in "${critical_commands[@]}"; do

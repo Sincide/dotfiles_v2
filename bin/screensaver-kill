@@ -1,0 +1,3 @@
+#!/bin/bash
+# Kill all screensaver instances
+pkill -f "screensaver-session" 2>/dev/null || true

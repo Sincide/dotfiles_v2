@@ -16,7 +16,7 @@ else
   # Screensaver is enabled, disable it
   touch "$TOGGLE_FILE"
   # Kill any running screensavers
-  pkill -f "alacritty --class Screensaver" 2>/dev/null
+  ~/.local/bin/nihilix-kill-screensaver || true
   echo "❌ NIHILIX screensaver disabled"
   notify-send "NIHILIX Screensaver" "Screensaver disabled" -i display
 fi

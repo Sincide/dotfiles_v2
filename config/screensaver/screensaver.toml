@@ -43,6 +43,7 @@ padding = { x = 0, y = 0 }
 decorations = "none"
 startup_mode = "Fullscreen"
 dynamic_padding = false
+class = { instance = "Screensaver", general = "Screensaver" }
 
 [scrolling]
 history = 0

@@ -3,15 +3,15 @@
 
 * {
   /* Material Design 3 Colors */
-  background: #0e1513FF;
-  foreground: #dde4e1FF;
-  accent: #82d5c7FF;
-  container: #1a211fFF;
-  container-high: #252b2aFF;
-  selected-background: #005047FF;
-  selected-foreground: #9ef2e3FF;
-  border-color: #3f4946FF;
-  secondary-container: #334b47FF;
-  on-secondary-container: #cce8e2FF;
+  background: #151218FF;
+  foreground: #e8e0e8FF;
+  accent: #d8bafaFF;
+  container: #211e24FF;
+  container-high: #2c292fFF;
+  selected-background: #543b72FF;
+  selected-foreground: #eedbffFF;
+  border-color: #4a454eFF;
+  secondary-container: #4c4357FF;
+  on-secondary-container: #ecddf7FF;
   error: #ffb4abFF;
 }

@@ -76,8 +76,7 @@ dotfiles/
 │   ├── editors/               # Text editors
 │   │   └── nvim/              # Neovim configuration
 │   ├── terminals/             # Terminal emulators
-│   │   └── alacritty/         # Alacritty configuration (dynamic MD3)
-│   ├── screensaver/           # Screensaver config (Alacritty theme)
+│   │   └── alacritty/         # Alacritty configuration (dynamic MD3 + screensaver)
 │   ├── ui/                    # User interface components
 │   │   ├── waybar/            # Status bar configuration
 │   │   ├── dunst/             # Notification daemon
@@ -127,7 +126,7 @@ dotfiles/
 - **nvim/** - Complete Neovim setup with plugins and LSP
 
 ### ⌨️ **Terminal Configuration** (`config/terminals/`)
-- **alacritty/** - Fast, GPU-accelerated terminal with dynamic MD3 theming
+- **alacritty/** - Fast, GPU-accelerated terminal with dynamic MD3 theming and screensaver
 
 ### 🎨 **UI Configuration** (`config/ui/`)
 - **waybar/** - Top and bottom status bars with GPU monitoring
@@ -202,6 +201,18 @@ dots
 ai-quick
 ```
 
+### Screensaver System
+```bash
+# Manual screensaver control
+screensaver      # Launch screensaver on all monitors
+screensaver-kill # Kill all screensaver instances
+
+# Automatic via hypridle (configured):
+# - 2.5min idle: Launches screensaver
+# - Mouse/keyboard: Instantly dismisses screensaver  
+# - 5min idle: Locks screen and kills screensaver
+```
+
 ### Shell Aliases
 ```bash
 # Git with AI
@@ -259,6 +270,7 @@ If you're upgrading from the old structure, the installer will:
 - **Matugen** - Material Design 3 colors
 - **Ollama** - Local AI platform
 - **Dunst** - Smart notifications
+- **Terminal Screensaver** - Multi-monitor animated screensaver with mouse dismissal
 
 ## 📚 Documentation
 

@@ -9,7 +9,6 @@ conf_map=(
   "${DOTFILES_DIR}/config/wm/hypr:${HOME}/.config/hypr"
   "${DOTFILES_DIR}/config/ui/waybar:${HOME}/.config/waybar"
   "${DOTFILES_DIR}/config/terminals/alacritty:${HOME}/.config/alacritty"
-  "${DOTFILES_DIR}/config/shell/fish:${HOME}/.config/fish"
   "${DOTFILES_DIR}/config/ui/dunst:${HOME}/.config/dunst"
   "${DOTFILES_DIR}/config/ui/rofi:${HOME}/.config/rofi"
   "${DOTFILES_DIR}/config/ui/swappy:${HOME}/.config/swappy"
@@ -19,6 +18,7 @@ conf_map=(
   "${DOTFILES_DIR}/config/cli:${HOME}/.config/cli"
   "${DOTFILES_DIR}/config/cli/macchina.toml:${HOME}/.config/macchina/macchina.toml"
   "${DOTFILES_DIR}/config/branding:${HOME}/.config/branding"
+  "${DOTFILES_DIR}/config/screensaver/screensaver.toml:${HOME}/.config/alacritty/screensaver.toml"
 )
 
 for pair in "${conf_map[@]}"; do
@@ -28,6 +28,17 @@ for pair in "${conf_map[@]}"; do
   symlink_safe "$src" "$dst"
   _log SUCCESS "Linked $(basename "$src")"
 done
+
+# Fish config: avoid overwriting user-specific fish_variables
+if [[ -d "${DOTFILES_DIR}/config/shell/fish" ]]; then
+  run mkdir -p "$HOME/.config/fish"
+  for item in config.fish functions; do
+    if [[ -e "${DOTFILES_DIR}/config/shell/fish/${item}" ]]; then
+      symlink_safe "${DOTFILES_DIR}/config/shell/fish/${item}" "$HOME/.config/fish/${item}"
+      _log SUCCESS "Linked fish ${item}"
+    fi
+  done
+fi
 
 # Themes directory (special case)
 if [[ -d "${DOTFILES_DIR}/config/themes/assets" ]]; then
