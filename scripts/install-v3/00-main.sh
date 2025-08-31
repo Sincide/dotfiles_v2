@@ -157,35 +157,35 @@ if ! pgrep -x hypridle >/dev/null 2>&1; then
 fi
 
 # Clean any previous screensaver sessions
-pkill -f "alacritty --class Screensaver" 2>/dev/null || true
+pkill -f "screensaver-session" 2>/dev/null || true
 sleep 0.2
 
 # Launch the screensaver
 log "Launching screensaver"
-if ! command -v nihilix-launch-screensaver >/dev/null 2>&1; then
-  if [[ -x "$HOME/.local/bin/nihilix-launch-screensaver" ]]; then
-    "$HOME/.local/bin/nihilix-launch-screensaver" force || true
+if ! command -v screensaver >/dev/null 2>&1; then
+  if [[ -x "$HOME/.local/bin/screensaver" ]]; then
+    "$HOME/.local/bin/screensaver" || true
   else
-    echo "nihilix-launch-screensaver not found"; exit 1
+    echo "screensaver command not found"; exit 1
   fi
 else
-  nihilix-launch-screensaver force || true
+  screensaver || true
 fi
 
 # Wait for it to appear
 for _ in {1..30}; do
-  pgrep -f "alacritty --class Screensaver" >/dev/null && break
+  pgrep -f "screensaver-session" >/dev/null && break
   sleep 0.1
 done
-if ! pgrep -f "alacritty --class Screensaver" >/dev/null; then
+if ! pgrep -f "screensaver-session" >/dev/null; then
   echo "Failed to launch screensaver"; exit 1
 fi
 echo "Screensaver launched. Move mouse within 10 seconds to dismiss..."
 
-# Wait for dismissal via on-resume
+# Wait for dismissal via mouse movement
 for _ in {1..100}; do
-  if ! pgrep -f "alacritty --class Screensaver" >/dev/null; then
-    echo "Dismiss detected (on-resume). Success."; exit 0
+  if ! pgrep -f "screensaver-session" >/dev/null; then
+    echo "Dismiss detected (mouse movement). Success."; exit 0
   fi
   sleep 0.1
 done

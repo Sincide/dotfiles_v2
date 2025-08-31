@@ -1,48 +1,39 @@
-# NIHILIX Screensaver System
+# Terminal Screensaver System
 
-EvilSpace features an animated terminal screensaver system with NIHILIX ASCII art branding, based on the proven omarchy implementation.
+EvilSpace features a simple, effective animated terminal screensaver system with multi-monitor support and instant mouse dismissal.
 
 ## Features
 
 - **Automatic activation** after 2.5 minutes of inactivity
-- **Multi-monitor support** - launches on all connected displays
-- **Auto-dismissal** on mouse movement or keyboard input
+- **Multi-monitor support** - launches on all connected displays simultaneously
+- **Instant dismissal** on mouse movement
 - **Animated ASCII art** using Terminal Text Effects (TTE)
 - **Material Design 3 theming** for screensaver terminals
-- **Toggle functionality** to enable/disable screensaver
-- **Integration with system lock** - won't interfere with hyprlock
+- **Seamless integration** with hypridle and hyprlock
 
 ## Components
 
 ### Scripts
 
-- **`nihilix-launch-screensaver`** - Main launcher script for multi-monitor screensaver
-- **`nihilix-cmd-screensaver`** - Command script that runs TTE animations with input detection
-- **`nihilix-toggle-screensaver`** - Toggle screensaver on/off functionality
+- **`screensaver`** - Simple launcher that starts screensaver on all monitors and watches for mouse movement
+- **`screensaver-kill`** - Kills all screensaver instances
 
 ### Configuration Files
 
-- **`hypridle.conf`** - Idle management with omarchy timing (2.5/5/5.5 min intervals)
+- **`hypridle.conf`** - Idle management with 2.5/5/5.5 minute intervals
 - **`screensaver.toml`** - Alacritty configuration for screensaver terminals
 - **`screensaver.txt`** - NIHILIX ASCII art branding file
-
-### Window Rules
-
-- **`windowrule = fullscreen, class:^(Screensaver)$`** - Ensures proper fullscreen behavior
 
 ## Usage
 
 ### Manual Control
 
 ```bash
-# Launch screensaver manually (force)
-nihilix-launch-screensaver force
+# Launch screensaver manually
+screensaver
 
-# Toggle screensaver on/off
-nihilix-toggle-screensaver
-
-# Check if screensaver is disabled
-ls ~/.local/state/nihilix/toggles/screensaver-off
+# Kill screensaver manually  
+screensaver-kill
 ```
 
 ### Keyboard Shortcuts
@@ -53,38 +44,31 @@ ls ~/.local/state/nihilix/toggles/screensaver-off
 
 The screensaver follows this timing sequence:
 
-1. **2.5 minutes idle** → Launch NIHILIX screensaver (if not already locked)
-2. **5.0 minutes idle** → Lock screen with hyprlock
-3. **5.5 minutes idle** → Turn off displays
+1. **2.5 minutes idle** → Launch screensaver (if not already locked)
+2. **Mouse movement** → Instantly dismiss screensaver
+3. **5.0 minutes idle** → Lock screen with hyprlock
+4. **5.5 minutes idle** → Turn off displays
 
 ## Technical Details
 
-### Input Detection
+### Simple Architecture
 
-The screensaver uses dual input detection:
-
-1. **Hypridle on-resume** — Dismisses the screensaver on any activity (mouse or keyboard) after the idle timeout has fired.
-2. **Terminal input** — The command script also listens for keyboard input inside the screensaver terminal to exit immediately on a keypress.
-
-Together, this ensures the screensaver dismisses on any user activity.
+The new system is deliberately simple:
+1. **Single launch script** iterates through all monitors and launches a screensaver on each
+2. **Built-in mouse detection** watches cursor position and kills screensaver on movement
+3. **Process-based identification** uses "screensaver-session" title for easy management
 
 ### Multi-Monitor Implementation
 
 The launcher script:
-1. Saves the currently focused monitor
-2. Iterates through all connected monitors
-3. Focuses each monitor and launches alacritty screensaver
-4. Restores focus to the original monitor
-
-### State Management
-
-Screensaver state is managed via filesystem toggles:
-- **Enabled**: No toggle file present
-- **Disabled**: `~/.local/state/nihilix/toggles/screensaver-off` exists
+1. Gets all monitor names using `hyprctl monitors -j | jq -r '.[] | .name'`
+2. Focuses each monitor in turn and launches alacritty with screensaver config
+3. All instances run simultaneously across monitors
+4. Mouse movement detection kills all instances at once
 
 ### Integration with Lock Screen
 
-The screensaver respects the lock screen state using `pidof hyprlock ||` logic, preventing conflicts when the screen is already locked.
+The screensaver respects the lock screen state using `pidof hyprlock ||` logic in hypridle, preventing conflicts when the screen is already locked.
 
 ## Dependencies
 
@@ -99,25 +83,25 @@ The screensaver respects the lock screen state using `pidof hyprlock ||` logic, 
 ### Screensaver Not Starting
 - Check if TTE is installed: `which tte`
 - Verify hypridle is running: `pgrep hypridle`
-- Check if disabled: `ls ~/.local/state/nihilix/toggles/screensaver-off`
+- Test manual launch: `screensaver`
 
 ### Not Dismissing on Mouse Movement
-- Ensure the first hypridle listener has `on-resume = pkill -f "alacritty --class Screensaver"`
-- Verify fullscreen window rule is applied
-- Check hypridle logs for input detection
+- Check if screensaver processes are running: `pgrep -f "screensaver-session"`
+- Test manual kill: `screensaver-kill`
+- Verify mouse cursor movement detection
 
 ### Multi-Monitor Issues
 - Verify all monitors detected: `hyprctl monitors -j | jq -r '.[] | .name'`
-- Check if screensaver processes launched: `pgrep -f "alacritty --class Screensaver"`
-- Ensure proper monitor focus restoration
+- Check if screensaver launched on all monitors: `hyprctl clients -j | jq -r '.[] | select(.class=="Screensaver")'`
 
 ## Configuration Locations
 
 ```
 ~/dotfiles/
-├── config/wm/hypr/hypridle.conf               # Idle timing configuration
-├── config/screensaver/screensaver.toml         # Screensaver Alacritty config in repo
-├── config/branding/screensaver.txt            # NIHILIX ASCII art
-├── scripts/screensaver/                       # Screensaver scripts
-└── docs/SCREENSAVER.md                        # This documentation
+├── bin/screensaver                                 # Main launcher script
+├── bin/screensaver-kill                           # Kill script  
+├── config/wm/hypr/hypridle.conf                   # Idle timing configuration
+├── config/terminals/alacritty/screensaver.toml    # Screensaver Alacritty config
+├── config/branding/screensaver.txt                # NIHILIX ASCII art
+└── docs/SCREENSAVER.md                            # This documentation
 ```
