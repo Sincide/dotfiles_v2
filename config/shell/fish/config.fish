@@ -206,3 +206,6 @@ end
 
 set -gx PATH $HOME/.local/bin $PATH
 fish_add_path $HOME/.local/bin
+
+# Added by codex installer: ensure npm global bin is first in PATH
+set -gx PATH $HOME/.npm-global/bin $PATH
