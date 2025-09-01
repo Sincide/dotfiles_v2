@@ -1,0 +1,158 @@
+#!/bin/bash
+# Monitor brightness control using ddcutil with rofi selector
+# Part of the omarchy dotfiles theming system
+
+set -euo pipefail
+
+# Brightness levels to offer
+BRIGHTNESS_LEVELS=("10" "25" "50" "75" "100")
+
+# Get primary monitor (first detected external monitor)
+get_primary_monitor() {
+    ddcutil detect --brief 2>/dev/null | grep -E "^Display [0-9]+" | head -n1 | awk '{print $2}'
+}
+
+# Set brightness for all detected monitors
+set_brightness() {
+    local brightness="$1"
+    echo "Setting brightness to ${brightness}%..." >&2
+    
+    # Get all detected monitors
+    local monitors
+    monitors=$(ddcutil detect --brief 2>/dev/null | grep -E "^Display [0-9]+" | awk '{print $2}' || true)
+    
+    if [ -z "$monitors" ]; then
+        echo "No external monitors detected with DDC/CI support" >&2
+        exit 1
+    fi
+    
+    # Set brightness for each monitor
+    for monitor in $monitors; do
+        echo "Setting brightness for display $monitor..." >&2
+        ddcutil setvcp 10 "$brightness" --display "$monitor" 2>/dev/null || {
+            echo "Failed to set brightness for display $monitor" >&2
+        }
+    done
+    
+    echo "Brightness set to ${brightness}%" >&2
+}
+
+# Get current brightness of primary monitor
+get_current_brightness() {
+    local monitor
+    monitor=$(get_primary_monitor)
+    
+    if [ -n "$monitor" ]; then
+        ddcutil getvcp 10 --display "$monitor" 2>/dev/null | grep -oP "current value =\s*\K\d+" || echo "50"
+    else
+        echo "50"
+    fi
+}
+
+# Get brightness with appropriate icon for waybar
+get_brightness_with_icon() {
+    local brightness
+    brightness=$(get_current_brightness)
+    local icon="💡"
+    
+    # Choose icon based on brightness level
+    if [ "$brightness" -le 15 ]; then
+        icon="🔅"
+    elif [ "$brightness" -le 35 ]; then
+        icon="🔆"
+    elif [ "$brightness" -le 65 ]; then
+        icon="☀️"
+    elif [ "$brightness" -le 85 ]; then
+        icon="🌟"
+    else
+        icon="💡"
+    fi
+    
+    echo "${icon} ${brightness}%"
+}
+
+# Show rofi brightness selector
+show_rofi_selector() {
+    local current_brightness
+    current_brightness=$(get_current_brightness)
+    
+    # Create rofi options with icons and current indicator
+    local rofi_options=""
+    for level in "${BRIGHTNESS_LEVELS[@]}"; do
+        local icon="🔆"
+        local indicator=""
+        
+        # Different icons for different brightness levels
+        case "$level" in
+            "10") icon="🔅" ;;
+            "25") icon="🔆" ;;
+            "50") icon="☀️" ;;
+            "75") icon="🌟" ;;
+            "100") icon="💡" ;;
+        esac
+        
+        # Mark current brightness level
+        if [ "$level" -eq "$current_brightness" ] 2>/dev/null; then
+            indicator=" (current)"
+        fi
+        
+        rofi_options+="${icon} ${level}%${indicator}\n"
+    done
+    
+    # Show rofi selector positioned at top-right
+    echo -e "$rofi_options" | rofi -dmenu \
+        -p "💀 Brightness" \
+        -theme-str 'window { location: northeast; anchor: northeast; x-offset: -16px; y-offset: 48px; width: 300px; }' \
+        -theme-str 'listview { lines: 5; }' \
+        -no-custom \
+        -selected-row 0
+}
+
+# Main execution
+main() {
+    case "${1:-}" in
+        "set")
+            if [ -n "${2:-}" ]; then
+                set_brightness "$2"
+            else
+                echo "Usage: $0 set <brightness>" >&2
+                exit 1
+            fi
+            ;;
+        "get")
+            get_current_brightness
+            ;;
+        "waybar")
+            get_brightness_with_icon
+            ;;
+        "rofi"|"")
+            # Show rofi selector and set brightness based on selection
+            local selection
+            selection=$(show_rofi_selector)
+            
+            if [ -n "$selection" ]; then
+                # Extract brightness value from selection (e.g., "🔆 25% (current)" -> "25")
+                local brightness
+                brightness=$(echo "$selection" | grep -oP '\d+(?=%)')
+                
+                if [ -n "$brightness" ]; then
+                    set_brightness "$brightness"
+                    # Send notification
+                    if command -v notify-send >/dev/null 2>&1; then
+                        notify-send "💀 Brightness" "Set to ${brightness}%" --expire-time=2000
+                    fi
+                fi
+            fi
+            ;;
+        *)
+            echo "Usage: $0 [rofi|set <brightness>|get|waybar]" >&2
+            echo "  rofi: Show brightness selector (default)" >&2
+            echo "  set <brightness>: Set brightness to specific value (10-100)" >&2
+            echo "  get: Get current brightness" >&2
+            echo "  waybar: Get brightness with appropriate icon for waybar" >&2
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"

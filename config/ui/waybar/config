@@ -21,14 +21,11 @@
     "modules-right": [
         "custom/system-stats",
         "network", 
-        "pulseaudio",
         "tray",
+        "custom/brightness",
+        "pulseaudio",
         "custom/power"
     ],
-
-    // ╭─────────────────────────────────────────────────────────╮
-    // │                    LEFT MODULES                         │
-    // ╰─────────────────────────────────────────────────────────╯
 
     "custom/launcher": {
         "format": "💀",
@@ -75,10 +72,6 @@
         }
     },
 
-    // ╭─────────────────────────────────────────────────────────╮
-    // │                   CENTER MODULES                        │
-    // ╰─────────────────────────────────────────────────────────╯
-
     "custom/weather": {
         "format": "🌡️ {}°C",
         "tooltip": true,
@@ -108,10 +101,6 @@
         }
     },
 
-    // ╭─────────────────────────────────────────────────────────╮
-    // │                   RIGHT MODULES                         │
-    // ╰─────────────────────────────────────────────────────────╯
-
     "custom/system-stats": {
         "format": "💀 CPU: {}%",
         "interval": 5,
@@ -119,6 +108,15 @@
         "tooltip": true,
         "tooltip-format": "System Status:\n🔥 CPU: {}%\n💀 Death Machine Power",
         "on-click": "alacritty -e htop"
+    },
+
+    "custom/brightness": {
+        "format": "{}",
+        "interval": 30,
+        "exec": "/home/martin/dotfiles/bin/brightness-control waybar",
+        "tooltip": true,
+        "tooltip-format": "🌟 Monitor Brightness\nClick to adjust brightness",
+        "on-click": "/home/martin/dotfiles/bin/brightness-control rofi"
     },
 
     "network": {
@@ -159,4 +157,4 @@
         "on-click": "wlogout",
         "on-click-right": "systemctl suspend"
     }
-} 
+}
